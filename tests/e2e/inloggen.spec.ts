@@ -38,7 +38,7 @@ test("foute TOTP-code wordt geweigerd, juiste code geeft toegang", async ({ page
   await expect(page.locator("form").getByRole("alert")).toBeVisible();
   await page.getByLabel("Code uit je authenticator-app").fill(totpCode(leesGegevens().totpGeheimen.managerHhw!));
   await page.getByRole("button", { name: "Bevestigen" }).click();
-  await expect(page.getByRole("heading", { name: "Proefitems" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Welkom/ })).toBeVisible();
 });
 
 test("te veel foute wachtwoorden → tijdelijk geblokkeerd", async ({ page, baseURL }) => {
@@ -91,7 +91,7 @@ test("eerste keer inloggen: tweestapsverificatie instellen is verplicht", async 
 
   await page.getByLabel("Code uit je authenticator-app").fill(totpCode(geheimUitUri(totpURI)));
   await page.getByRole("button", { name: /Bevestigen|Activeren/ }).click();
-  await expect(page.getByRole("heading", { name: "Proefitems" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Welkom/ })).toBeVisible();
 });
 
 test("uitloggen beëindigt de sessie", async ({ page }) => {

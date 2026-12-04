@@ -11,6 +11,7 @@ const pdf = { name: "nieuw.pdf", mimeType: "application/pdf", buffer: Buffer.fro
 test.describe("UI", () => {
   test("manager HHW ziet alleen HHW en kan niets aanmaken", async ({ page }) => {
     await logIn(page, "managerHhw");
+    await page.goto("/proef");
     const lijst = page.getByRole("list", { name: "Proefitems" });
     await expect(lijst.getByText("Proefitem HHW")).toBeVisible();
     await expect(page.getByText("Proefitem HEI")).toHaveCount(0);
@@ -20,12 +21,14 @@ test.describe("UI", () => {
 
   test("manager HEI ziet alleen HEI", async ({ page }) => {
     await logIn(page, "managerHei");
+    await page.goto("/proef");
     await expect(page.getByText("Proefitem HEI")).toBeVisible();
     await expect(page.getByText("Proefitem HHW")).toHaveCount(0);
   });
 
   test("beheerder ziet beide vestigingen en kan een item met bijlage aanmaken", async ({ page }) => {
     await logIn(page, "beheerder");
+    await page.goto("/proef");
     await expect(page.getByText("Proefitem HHW")).toBeVisible();
     await expect(page.getByText("Proefitem HEI")).toBeVisible();
     await page.getByLabel("Vestiging").selectOption({ label: "Heiloo" });

@@ -4,7 +4,8 @@ import { expect, test } from "./fixtures";
 test("testinlogknop: manager HHW is direct binnen en ziet alleen HHW", async ({ page }) => {
   await page.goto("/inloggen");
   await page.getByRole("button", { name: "Inloggen als Test Manager HHW" }).click();
-  await expect(page.getByRole("heading", { name: "Proefitems" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Welkom/ })).toBeVisible();
+  await page.goto("/proef");
   await expect(page.getByText("Proefitem HHW")).toBeVisible();
   await expect(page.getByText("Proefitem HEI")).toHaveCount(0);
   expect((await page.request.get(`/api/proef/items`)).status()).toBe(200);

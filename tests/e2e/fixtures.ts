@@ -31,5 +31,5 @@ export async function logIn(page: Page, sleutel: string) {
   await expect(page).toHaveURL(/\/inloggen\/tweestaps$/);
   await page.getByLabel("Code uit je authenticator-app").fill(totpCode(leesGegevens().totpGeheimen[sleutel]!));
   await page.getByRole("button", { name: "Bevestigen" }).click();
-  await expect(page.getByRole("heading", { name: "Proefitems" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Welkom/ })).toBeVisible();
 }

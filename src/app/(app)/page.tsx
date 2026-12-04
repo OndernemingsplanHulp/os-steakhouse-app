@@ -1,37 +1,48 @@
+import { BarChart3, BookOpen, ClipboardList, Clock, FlaskConical, Settings } from "lucide-react";
 import { vereisGebruiker } from "@/kern/auth/sessie";
-import { lijstItems, vestigingenVoorBewerken } from "@/modules/proef/service";
-import { NieuwItem } from "./nieuw-item";
+import { isBeheerder } from "@/kern/rechten";
+import { mijnToewijzingen } from "@/kern/rechten/eigen";
+import { Tegel, type TegelGegevens } from "./tegel";
 
-/** TIJDELIJK (M0): proefscherm voor de autorisatieproef. Wordt in M1 het startscherm. */
-export default async function Proefpagina() {
+/**
+ * Startscherm (SPEC §10.4): grote tegels naar de onderdelen waar de gebruiker recht op heeft.
+ * Onderdelen die nog niet gebouwd zijn staan er als "binnenkort" (besluit 2026-12-04).
+ */
+export default async function Startscherm() {
   const gebruiker = await vereisGebruiker();
-  const [items, bewerkbaar] = await Promise.all([lijstItems(gebruiker.id), vestigingenVoorBewerken(gebruiker.id)]);
+  const beheerder = isBeheerder(await mijnToewijzingen(gebruiker.id));
+
+  const tegels: TegelGegevens[] = [
+    { titel: "Handboek", omschrijving: "Werkwijzen, recepten en afspraken", icoon: BookOpen },
+    { titel: "Registraties", omschrijving: "Formulieren invullen en terugzien", icoon: ClipboardList },
+    ...(beheerder
+      ? [
+          { titel: "Dashboard", omschrijving: "Financieel overzicht per vestiging", icoon: BarChart3 },
+          { titel: "Beheer", omschrijving: "Gebruikers, vestigingen en instellingen", icoon: Settings },
+        ]
+      : []),
+    { titel: "Nostradamus", omschrijving: "Rooster en inklokken", icoon: Clock },
+    {
+      titel: "Proefitems",
+      omschrijving: "Autorisatieproef (verdwijnt bij het handboek)",
+      icoon: FlaskConical,
+      href: "/proef",
+      tijdelijk: true,
+    },
+  ];
 
   return (
     <main className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold">Proefitems</h1>
-      {items.length === 0 ? (
-        <p className="text-muted-foreground">Nog geen items.</p>
-      ) : (
-        <ul className="flex flex-col gap-3" aria-label="Proefitems">
-          {items.map((item) => (
-            <li key={item.id} className="rounded-xl border border-border bg-card p-4">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-medium">{item.titel}</span>
-                <span className="rounded-md border border-border px-2 py-1 text-sm text-muted-foreground">
-                  {item.vestigingNaam}
-                </span>
-              </div>
-              {item.bijlagen.map((b) => (
-                <a key={b.id} href={`/api/proef/bijlagen/${b.id}`} className="mt-2 inline-block text-messing underline">
-                  {b.bestandsnaam}
-                </a>
-              ))}
+      <h1 className="text-2xl font-semibold">Welkom, {gebruiker.naam}</h1>
+      <nav aria-label="Onderdelen">
+        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {tegels.map((t) => (
+            <li key={t.titel}>
+              <Tegel {...t} />
             </li>
           ))}
         </ul>
-      )}
-      {bewerkbaar.length > 0 && <NieuwItem vestigingen={bewerkbaar} />}
+      </nav>
     </main>
   );
 }

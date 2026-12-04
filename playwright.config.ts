@@ -33,10 +33,10 @@ export default defineConfig({
     { name: "desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } },
     {
       name: "tablet",
-      testMatch: /smoke\.spec\.ts/,
+      testMatch: /(smoke|startscherm)\.spec\.ts/,
       use: { ...devices["Desktop Chrome"], viewport: { width: 1024, height: 768 }, hasTouch: true },
     },
-    { name: "ipad", testMatch: /smoke\.spec\.ts/, use: { ...devices["iPad (gen 7) landscape"] } },
+    { name: "ipad", testMatch: /(smoke|startscherm)\.spec\.ts/, use: { ...devices["iPad (gen 7) landscape"] } },
   ],
   webServer: {
     command: `pnpm exec next dev --port ${POORT}`,

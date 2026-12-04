@@ -11,8 +11,11 @@ test("inlogscherm: logo, labels en grote knoppen", async ({ page }) => {
   expect((await page.getByLabel("Naam").boundingBox())!.height).toBeGreaterThanOrEqual(48);
 });
 
-test("inloggen en proefscherm zonder horizontaal scrollen", async ({ page }) => {
+test("startscherm en proefscherm zonder horizontaal scrollen", async ({ page }) => {
   await logIn(page, "beheerder");
+  await expect(page.getByTestId("tegel").first()).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  await page.getByRole("link", { name: /Proefitems/ }).click();
   await expect(page.getByRole("heading", { name: "Nieuw proefitem" })).toBeVisible();
   const breedte = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(breedte).toBeLessThanOrEqual(0);

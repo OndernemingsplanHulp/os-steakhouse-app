@@ -51,3 +51,8 @@ export function vereisRecht(
 ): void {
   if (!kan(toewijzingen, recht, vestigingId)) throw new GeenToegangFout();
 }
+
+/** Organisatiebrede beheerder (rol zonder vestiging)? Voor onderdelen die niet per vestiging zijn. */
+export function isBeheerder(toewijzingen: readonly RolToewijzing[]): boolean {
+  return toewijzingen.some((t) => t.rol === "org_beheerder" && t.vestigingId === null);
+}

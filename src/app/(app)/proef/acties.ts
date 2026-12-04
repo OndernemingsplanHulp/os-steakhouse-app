@@ -27,6 +27,6 @@ export async function maakProefItemActie(_vorige: ActieResultaat, formData: Form
     if (fout instanceof ZodError) return { fout: fout.issues[0]?.message ?? "Ongeldige invoer" };
     return { fout: "Er ging iets mis" };
   }
-  revalidatePath("/");
+  revalidatePath("/proef");
   return { fout: null };
 }

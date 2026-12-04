@@ -13,3 +13,4 @@ Eén regel per afgeronde taak. Nieuwste onderaan.
 | 2026-12-04 | M0 | Playwright-tests voor inloggen, blokkade en autorisatie (UI/API/bestand) op desktop, tablet en iPad |
 | 2026-12-04 | M0 | CI-workflow (GitHub Actions), README, BEHEER en besluiten M0 |
 | 2026-12-04 | M0 | Tijdelijke testinlogknoppen op het inlogscherm (testfase) |
+| 2026-12-04 | M1 | Startscherm met tegels per rol (nog niet gebouwde onderdelen als "Binnenkort"); proefscherm naar /proef |

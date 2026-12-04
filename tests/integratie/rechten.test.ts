@@ -43,3 +43,13 @@ describe("rechtenlaag (code)", () => {
     expect(kan(vreemd, "proef.bekijken", HEI)).toBe(false);
   });
 });
+
+describe("isBeheerder", () => {
+  it("alleen organisatiebrede beheerdersrol", async () => {
+    const { isBeheerder } = await import("@/kern/rechten");
+    expect(isBeheerder(beheerder)).toBe(true);
+    expect(isBeheerder(managerHhw)).toBe(false);
+    expect(isBeheerder([{ rol: "org_beheerder", vestigingId: HHW }])).toBe(false);
+    expect(isBeheerder([])).toBe(false);
+  });
+});
