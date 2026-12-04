@@ -1,0 +1,18 @@
+# Optioneel: lokale PostgreSQL + Mailpit via Docker of Podman, als alternatief voor een
+# lokale installatie. Daarna: `pnpm db:init` (zelfde stap als bij een lokale installatie).
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_PASSWORD: ${PG_SUPERUSER_WACHTWOORD:?zet PG_SUPERUSER_WACHTWOORD in .env.local}
+    ports:
+      - "5432:5432"
+    volumes:
+      - os-postgres:/var/lib/postgresql/data
+  mailpit:
+    image: axllent/mailpit
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+volumes:
+  os-postgres:
