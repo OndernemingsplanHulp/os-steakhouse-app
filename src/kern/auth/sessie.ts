@@ -45,3 +45,9 @@ export async function apiGebruiker(
   }
   return { gebruiker };
 }
+
+/** Voor server actions: de gebruiker, of null als niet (volledig) ingelogd. */
+export async function actieGebruiker(): Promise<IngelogdeGebruiker | null> {
+  const gebruiker = await huidigeSessie(await headers());
+  return gebruiker?.tweeStapsAan ? gebruiker : null;
+}

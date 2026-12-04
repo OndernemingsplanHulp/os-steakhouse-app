@@ -5,14 +5,22 @@
 export const ROLLEN = ["org_beheerder", "vestigingsmanager", "medewerker"] as const;
 export type Rol = (typeof ROLLEN)[number];
 
-// M0: alleen de proefrechten. M1 vult aan met de rechtenlijst uit SPEC §4.1.
-export const RECHTEN = ["proef.bekijken", "proef.bewerken"] as const;
+// SPEC §4.1 (deel dat gebouwd is). Handboek: algemene pagina's = algemeen.*, vestigingspagina's = vestiging.*.
+export const RECHTEN = [
+  "algemeen.bekijken",
+  "algemeen.bewerken",
+  "vestiging.bekijken",
+  "vestiging.bewerken",
+  "proef.bekijken",
+  "proef.bewerken",
+] as const;
 export type Recht = (typeof RECHTEN)[number];
 
+// SPEC §4.2. Medewerker: welke onderdelen precies is nog open (§13.2); M4.
 const ROL_RECHTEN: Record<Rol, readonly Recht[]> = {
   org_beheerder: RECHTEN,
-  vestigingsmanager: ["proef.bekijken"],
-  medewerker: ["proef.bekijken"],
+  vestigingsmanager: ["algemeen.bekijken", "vestiging.bekijken", "proef.bekijken"],
+  medewerker: ["algemeen.bekijken", "vestiging.bekijken", "proef.bekijken"],
 };
 
 export type RolToewijzing = { rol: Rol; vestigingId: string | null };
@@ -24,12 +32,16 @@ export class GeenToegangFout extends Error {
   }
 }
 
-/** Mag de gebruiker (met deze rol-toewijzingen) dit recht uitoefenen op deze vestiging? */
-export function kan(toewijzingen: readonly RolToewijzing[], recht: Recht, vestigingId: string): boolean {
+/**
+ * Mag de gebruiker (met deze rol-toewijzingen) dit recht uitoefenen?
+ * `vestigingId` = de vestiging van het object; `null` = algemeen (organisatiebreed object):
+ * dan volstaat het recht vanuit elke rol.
+ */
+export function kan(toewijzingen: readonly RolToewijzing[], recht: Recht, vestigingId: string | null): boolean {
   return toewijzingen.some(
     (t) =>
       ROL_RECHTEN[t.rol].includes(recht) &&
-      ((t.rol === "org_beheerder" && t.vestigingId === null) || t.vestigingId === vestigingId),
+      (vestigingId === null || (t.rol === "org_beheerder" && t.vestigingId === null) || t.vestigingId === vestigingId),
   );
 }
 
@@ -47,7 +59,7 @@ export function toegestaneVestigingen(
 export function vereisRecht(
   toewijzingen: readonly RolToewijzing[],
   recht: Recht,
-  vestigingId: string,
+  vestigingId: string | null,
 ): void {
   if (!kan(toewijzingen, recht, vestigingId)) throw new GeenToegangFout();
 }

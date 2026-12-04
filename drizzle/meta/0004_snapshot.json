@@ -1,0 +1,1431 @@
+{
+  "id": "11ce5aa5-126d-4642-9148-dfe629252beb",
+  "prevId": "d21b8fe1-b9e7-4f23-976a-957502b9ebea",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.account": {
+      "name": "account",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "account_id": {
+          "name": "account_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "provider_id": {
+          "name": "provider_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "access_token": {
+          "name": "access_token",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "refresh_token": {
+          "name": "refresh_token",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "id_token": {
+          "name": "id_token",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "access_token_expires_at": {
+          "name": "access_token_expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "refresh_token_expires_at": {
+          "name": "refresh_token_expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "scope": {
+          "name": "scope",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "password": {
+          "name": "password",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "account_user_id_idx": {
+          "name": "account_user_id_idx",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "account_user_id_gebruiker_id_fk": {
+          "name": "account_user_id_gebruiker_id_fk",
+          "tableFrom": "account",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "tableTo": "gebruiker",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.gebruiker": {
+      "name": "gebruiker",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "email_verified": {
+          "name": "email_verified",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "image": {
+          "name": "image",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "username": {
+          "name": "username",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "two_factor_enabled": {
+          "name": "two_factor_enabled",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "gebruiker_email_unique": {
+          "name": "gebruiker_email_unique",
+          "columns": [
+            "email"
+          ],
+          "nullsNotDistinct": false
+        },
+        "gebruiker_username_unique": {
+          "name": "gebruiker_username_unique",
+          "columns": [
+            "username"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.rate_limit": {
+      "name": "rate_limit",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "key": {
+          "name": "key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "count": {
+          "name": "count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "last_request": {
+          "name": "last_request",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "rate_limit_key_unique": {
+          "name": "rate_limit_key_unique",
+          "columns": [
+            "key"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.sessie": {
+      "name": "sessie",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "token": {
+          "name": "token",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ip_address": {
+          "name": "ip_address",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "user_agent": {
+          "name": "user_agent",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "test_inlog": {
+          "name": "test_inlog",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "sessie_user_id_idx": {
+          "name": "sessie_user_id_idx",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "sessie_user_id_gebruiker_id_fk": {
+          "name": "sessie_user_id_gebruiker_id_fk",
+          "tableFrom": "sessie",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "tableTo": "gebruiker",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "sessie_token_unique": {
+          "name": "sessie_token_unique",
+          "columns": [
+            "token"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.twee_factor": {
+      "name": "twee_factor",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "secret": {
+          "name": "secret",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "backup_codes": {
+          "name": "backup_codes",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "verified": {
+          "name": "verified",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": true
+        },
+        "failed_verification_count": {
+          "name": "failed_verification_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "default": 0
+        },
+        "locked_until": {
+          "name": "locked_until",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "twee_factor_user_id_idx": {
+          "name": "twee_factor_user_id_idx",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        },
+        "twee_factor_secret_idx": {
+          "name": "twee_factor_secret_idx",
+          "columns": [
+            {
+              "expression": "secret",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "twee_factor_user_id_gebruiker_id_fk": {
+          "name": "twee_factor_user_id_gebruiker_id_fk",
+          "tableFrom": "twee_factor",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "tableTo": "gebruiker",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.verificatie": {
+      "name": "verificatie",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "identifier": {
+          "name": "identifier",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "value": {
+          "name": "value",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "verificatie_identifier_idx": {
+          "name": "verificatie_identifier_idx",
+          "columns": [
+            {
+              "expression": "identifier",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.handboek_hoofdstuk": {
+      "name": "handboek_hoofdstuk",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "naam": {
+          "name": "naam",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "omschrijving": {
+          "name": "omschrijving",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "icoon": {
+          "name": "icoon",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'boek'"
+        },
+        "volgorde": {
+          "name": "volgorde",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "gearchiveerd": {
+          "name": "gearchiveerd",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "aangemaakt_op": {
+          "name": "aangemaakt_op",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.handboek_pagina": {
+      "name": "handboek_pagina",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "hoofdstuk_id": {
+          "name": "hoofdstuk_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "vestiging_id": {
+          "name": "vestiging_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "titel": {
+          "name": "titel",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "volgorde": {
+          "name": "volgorde",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "gepubliceerde_versie_id": {
+          "name": "gepubliceerde_versie_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "gearchiveerd": {
+          "name": "gearchiveerd",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "aangemaakt_door": {
+          "name": "aangemaakt_door",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "aangemaakt_op": {
+          "name": "aangemaakt_op",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "handboek_pagina_hoofdstuk_idx": {
+          "name": "handboek_pagina_hoofdstuk_idx",
+          "columns": [
+            {
+              "expression": "hoofdstuk_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        },
+        "handboek_pagina_vestiging_idx": {
+          "name": "handboek_pagina_vestiging_idx",
+          "columns": [
+            {
+              "expression": "vestiging_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "handboek_pagina_hoofdstuk_id_handboek_hoofdstuk_id_fk": {
+          "name": "handboek_pagina_hoofdstuk_id_handboek_hoofdstuk_id_fk",
+          "tableFrom": "handboek_pagina",
+          "columnsFrom": [
+            "hoofdstuk_id"
+          ],
+          "tableTo": "handboek_hoofdstuk",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "handboek_pagina_vestiging_id_vestiging_id_fk": {
+          "name": "handboek_pagina_vestiging_id_vestiging_id_fk",
+          "tableFrom": "handboek_pagina",
+          "columnsFrom": [
+            "vestiging_id"
+          ],
+          "tableTo": "vestiging",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "handboek_pagina_gepubliceerde_versie_id_handboek_versie_id_fk": {
+          "name": "handboek_pagina_gepubliceerde_versie_id_handboek_versie_id_fk",
+          "tableFrom": "handboek_pagina",
+          "columnsFrom": [
+            "gepubliceerde_versie_id"
+          ],
+          "tableTo": "handboek_versie",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "handboek_pagina_aangemaakt_door_gebruiker_id_fk": {
+          "name": "handboek_pagina_aangemaakt_door_gebruiker_id_fk",
+          "tableFrom": "handboek_pagina",
+          "columnsFrom": [
+            "aangemaakt_door"
+          ],
+          "tableTo": "gebruiker",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.handboek_publicatie": {
+      "name": "handboek_publicatie",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "pagina_id": {
+          "name": "pagina_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "versie_id": {
+          "name": "versie_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "actie": {
+          "name": "actie",
+          "type": "handboek_publicatie_actie",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "door": {
+          "name": "door",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "op": {
+          "name": "op",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "handboek_publicatie_pagina_idx": {
+          "name": "handboek_publicatie_pagina_idx",
+          "columns": [
+            {
+              "expression": "pagina_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "handboek_publicatie_pagina_id_handboek_pagina_id_fk": {
+          "name": "handboek_publicatie_pagina_id_handboek_pagina_id_fk",
+          "tableFrom": "handboek_publicatie",
+          "columnsFrom": [
+            "pagina_id"
+          ],
+          "tableTo": "handboek_pagina",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "handboek_publicatie_door_gebruiker_id_fk": {
+          "name": "handboek_publicatie_door_gebruiker_id_fk",
+          "tableFrom": "handboek_publicatie",
+          "columnsFrom": [
+            "door"
+          ],
+          "tableTo": "gebruiker",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "handboek_publicatie_versie_fk": {
+          "name": "handboek_publicatie_versie_fk",
+          "tableFrom": "handboek_publicatie",
+          "columnsFrom": [
+            "pagina_id",
+            "versie_id"
+          ],
+          "tableTo": "handboek_versie",
+          "columnsTo": [
+            "pagina_id",
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.handboek_versie": {
+      "name": "handboek_versie",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "pagina_id": {
+          "name": "pagina_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "versienummer": {
+          "name": "versienummer",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "titel": {
+          "name": "titel",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "inhoud": {
+          "name": "inhoud",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "bron": {
+          "name": "bron",
+          "type": "handboek_bron",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'handmatig'"
+        },
+        "hersteld_van_id": {
+          "name": "hersteld_van_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "gewijzigd_door": {
+          "name": "gewijzigd_door",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "gewijzigd_op": {
+          "name": "gewijzigd_op",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "handboek_versie_pagina_id_handboek_pagina_id_fk": {
+          "name": "handboek_versie_pagina_id_handboek_pagina_id_fk",
+          "tableFrom": "handboek_versie",
+          "columnsFrom": [
+            "pagina_id"
+          ],
+          "tableTo": "handboek_pagina",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "handboek_versie_gewijzigd_door_gebruiker_id_fk": {
+          "name": "handboek_versie_gewijzigd_door_gebruiker_id_fk",
+          "tableFrom": "handboek_versie",
+          "columnsFrom": [
+            "gewijzigd_door"
+          ],
+          "tableTo": "gebruiker",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "handboek_versie_nummer": {
+          "name": "handboek_versie_nummer",
+          "columns": [
+            "pagina_id",
+            "versienummer"
+          ],
+          "nullsNotDistinct": false
+        },
+        "handboek_versie_pagina_id": {
+          "name": "handboek_versie_pagina_id",
+          "columns": [
+            "pagina_id",
+            "id"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.gebruiker_rol": {
+      "name": "gebruiker_rol",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "gebruiker_id": {
+          "name": "gebruiker_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "rol": {
+          "name": "rol",
+          "type": "rol",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "vestiging_id": {
+          "name": "vestiging_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "toegekend_door": {
+          "name": "toegekend_door",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "toegekend_op": {
+          "name": "toegekend_op",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "gebruiker_rol_gebruiker_vestiging_idx": {
+          "name": "gebruiker_rol_gebruiker_vestiging_idx",
+          "columns": [
+            {
+              "expression": "gebruiker_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "vestiging_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "gebruiker_rol_gebruiker_id_gebruiker_id_fk": {
+          "name": "gebruiker_rol_gebruiker_id_gebruiker_id_fk",
+          "tableFrom": "gebruiker_rol",
+          "columnsFrom": [
+            "gebruiker_id"
+          ],
+          "tableTo": "gebruiker",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "gebruiker_rol_vestiging_id_vestiging_id_fk": {
+          "name": "gebruiker_rol_vestiging_id_vestiging_id_fk",
+          "tableFrom": "gebruiker_rol",
+          "columnsFrom": [
+            "vestiging_id"
+          ],
+          "tableTo": "vestiging",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "gebruiker_rol_toegekend_door_gebruiker_id_fk": {
+          "name": "gebruiker_rol_toegekend_door_gebruiker_id_fk",
+          "tableFrom": "gebruiker_rol",
+          "columnsFrom": [
+            "toegekend_door"
+          ],
+          "tableTo": "gebruiker",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "gebruiker_rol_uniek": {
+          "name": "gebruiker_rol_uniek",
+          "columns": [
+            "gebruiker_id",
+            "rol",
+            "vestiging_id"
+          ],
+          "nullsNotDistinct": true
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "gebruiker_rol_bereik": {
+          "name": "gebruiker_rol_bereik",
+          "value": "(\"gebruiker_rol\".\"rol\" = 'org_beheerder' and \"gebruiker_rol\".\"vestiging_id\" is null) or (\"gebruiker_rol\".\"rol\" <> 'org_beheerder' and \"gebruiker_rol\".\"vestiging_id\" is not null)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.vestiging": {
+      "name": "vestiging",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "code": {
+          "name": "code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "naam": {
+          "name": "naam",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "actief": {
+          "name": "actief",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "aangemaakt_op": {
+          "name": "aangemaakt_op",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "vestiging_code_unique": {
+          "name": "vestiging_code_unique",
+          "columns": [
+            "code"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.proef_bijlage": {
+      "name": "proef_bijlage",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "proef_item_id": {
+          "name": "proef_item_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "vestiging_id": {
+          "name": "vestiging_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "opslag_sleutel": {
+          "name": "opslag_sleutel",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "bestandsnaam": {
+          "name": "bestandsnaam",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "mime_type": {
+          "name": "mime_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "grootte": {
+          "name": "grootte",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "geupload_door": {
+          "name": "geupload_door",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "geupload_op": {
+          "name": "geupload_op",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "proef_bijlage_vestiging_idx": {
+          "name": "proef_bijlage_vestiging_idx",
+          "columns": [
+            {
+              "expression": "vestiging_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "proef_bijlage_vestiging_id_vestiging_id_fk": {
+          "name": "proef_bijlage_vestiging_id_vestiging_id_fk",
+          "tableFrom": "proef_bijlage",
+          "columnsFrom": [
+            "vestiging_id"
+          ],
+          "tableTo": "vestiging",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "proef_bijlage_geupload_door_gebruiker_id_fk": {
+          "name": "proef_bijlage_geupload_door_gebruiker_id_fk",
+          "tableFrom": "proef_bijlage",
+          "columnsFrom": [
+            "geupload_door"
+          ],
+          "tableTo": "gebruiker",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "proef_bijlage_item_vestiging_fk": {
+          "name": "proef_bijlage_item_vestiging_fk",
+          "tableFrom": "proef_bijlage",
+          "columnsFrom": [
+            "proef_item_id",
+            "vestiging_id"
+          ],
+          "tableTo": "proef_item",
+          "columnsTo": [
+            "id",
+            "vestiging_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "proef_bijlage_opslagSleutel_unique": {
+          "name": "proef_bijlage_opslagSleutel_unique",
+          "columns": [
+            "opslag_sleutel"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.proef_item": {
+      "name": "proef_item",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "vestiging_id": {
+          "name": "vestiging_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "titel": {
+          "name": "titel",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "aangemaakt_door": {
+          "name": "aangemaakt_door",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "aangemaakt_op": {
+          "name": "aangemaakt_op",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "proef_item_vestiging_idx": {
+          "name": "proef_item_vestiging_idx",
+          "columns": [
+            {
+              "expression": "vestiging_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "proef_item_vestiging_id_vestiging_id_fk": {
+          "name": "proef_item_vestiging_id_vestiging_id_fk",
+          "tableFrom": "proef_item",
+          "columnsFrom": [
+            "vestiging_id"
+          ],
+          "tableTo": "vestiging",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "proef_item_aangemaakt_door_gebruiker_id_fk": {
+          "name": "proef_item_aangemaakt_door_gebruiker_id_fk",
+          "tableFrom": "proef_item",
+          "columnsFrom": [
+            "aangemaakt_door"
+          ],
+          "tableTo": "gebruiker",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "proef_item_id_vestiging": {
+          "name": "proef_item_id_vestiging",
+          "columns": [
+            "id",
+            "vestiging_id"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {
+    "public.handboek_bron": {
+      "name": "handboek_bron",
+      "schema": "public",
+      "values": [
+        "handmatig",
+        "import",
+        "ai",
+        "herstel"
+      ]
+    },
+    "public.handboek_publicatie_actie": {
+      "name": "handboek_publicatie_actie",
+      "schema": "public",
+      "values": [
+        "gepubliceerd",
+        "ingetrokken"
+      ]
+    },
+    "public.rol": {
+      "name": "rol",
+      "schema": "public",
+      "values": [
+        "org_beheerder",
+        "vestigingsmanager",
+        "medewerker"
+      ]
+    }
+  },
+  "schemas": {},
+  "views": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

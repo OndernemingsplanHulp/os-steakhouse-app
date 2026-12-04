@@ -1,0 +1,130 @@
+/**
+ * Handboek (SPEC §10.1). Hoofdstukken zijn organisatiebreed; pagina's hebben een bereik
+ * (vestiging_id NULL = algemeen). Elke opslag is een nieuwe versie (append-only); welke versie
+ * zichtbaar is voor lezers staat in `gepubliceerde_versie_id`, met een append-only
+ * publicatiegeschiedenis zodat te achterhalen is wat er op een datum stond.
+ */
+import {
+  boolean,
+  foreignKey,
+  index,
+  integer,
+  jsonb,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  unique,
+  uuid,
+  type AnyPgColumn,
+} from "drizzle-orm/pg-core";
+import { gebruiker } from "./auth";
+import { vestiging } from "./kern";
+
+const tijd = () => timestamp({ withTimezone: true });
+
+export const handboekHoofdstuk = pgTable("handboek_hoofdstuk", {
+  id: uuid().primaryKey().defaultRandom(),
+  naam: text().notNull(),
+  omschrijving: text(),
+  icoon: text().notNull().default("boek"),
+  volgorde: integer().notNull().default(0),
+  gearchiveerd: boolean().notNull().default(false),
+  aangemaaktOp: tijd().notNull().defaultNow(),
+});
+
+export const handboekPagina = pgTable(
+  "handboek_pagina",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    hoofdstukId: uuid()
+      .notNull()
+      .references(() => handboekHoofdstuk.id),
+    // NULL = algemeen (alle vestigingen).
+    vestigingId: uuid().references(() => vestiging.id),
+    titel: text().notNull(),
+    volgorde: integer().notNull().default(0),
+    gepubliceerdeVersieId: uuid().references((): AnyPgColumn => handboekVersie.id),
+    gearchiveerd: boolean().notNull().default(false),
+    aangemaaktDoor: text()
+      .notNull()
+      .references(() => gebruiker.id),
+    aangemaaktOp: tijd().notNull().defaultNow(),
+  },
+  (t) => [
+    index("handboek_pagina_hoofdstuk_idx").on(t.hoofdstukId),
+    index("handboek_pagina_vestiging_idx").on(t.vestigingId),
+  ],
+);
+
+export const handboekBronEnum = pgEnum("handboek_bron", ["handmatig", "import", "ai", "herstel"]);
+
+export const handboekVersie = pgTable(
+  "handboek_versie",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    paginaId: uuid()
+      .notNull()
+      .references(() => handboekPagina.id),
+    versienummer: integer().notNull(),
+    titel: text().notNull(),
+    inhoud: jsonb().notNull(),
+    bron: handboekBronEnum().notNull().default("handmatig"),
+    // Bij herstel: de versie waarvan de inhoud is overgenomen.
+    hersteldVanId: uuid(),
+    gewijzigdDoor: text()
+      .notNull()
+      .references(() => gebruiker.id),
+    gewijzigdOp: tijd().notNull().defaultNow(),
+  },
+  (t) => [
+    unique("handboek_versie_nummer").on(t.paginaId, t.versienummer),
+    unique("handboek_versie_pagina_id").on(t.paginaId, t.id),
+  ],
+);
+
+export const handboekPublicatieActieEnum = pgEnum("handboek_publicatie_actie", ["gepubliceerd", "ingetrokken"]);
+
+export const handboekPublicatie = pgTable(
+  "handboek_publicatie",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    paginaId: uuid()
+      .notNull()
+      .references(() => handboekPagina.id),
+    versieId: uuid(),
+    actie: handboekPublicatieActieEnum().notNull(),
+    door: text()
+      .notNull()
+      .references(() => gebruiker.id),
+    op: tijd().notNull().defaultNow(),
+  },
+  (t) => [
+    index("handboek_publicatie_pagina_idx").on(t.paginaId),
+    foreignKey({
+      name: "handboek_publicatie_versie_fk",
+      columns: [t.paginaId, t.versieId],
+      foreignColumns: [handboekVersie.paginaId, handboekVersie.id],
+    }),
+  ],
+);
+
+/** Bestanden bij een pagina (afbeeldingen in de tekst, later ook pdf-bijlagen). */
+export const handboekBijlage = pgTable(
+  "handboek_bijlage",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    paginaId: uuid()
+      .notNull()
+      .references(() => handboekPagina.id),
+    opslagSleutel: text().notNull().unique(),
+    bestandsnaam: text().notNull(),
+    mimeType: text().notNull(),
+    grootte: integer().notNull(),
+    geuploadDoor: text()
+      .notNull()
+      .references(() => gebruiker.id),
+    geuploadOp: tijd().notNull().defaultNow(),
+  },
+  (t) => [index("handboek_bijlage_pagina_idx").on(t.paginaId)],
+);

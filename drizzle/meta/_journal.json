@@ -22,6 +22,34 @@
       "when": 1796403665784,
       "tag": "0002_sessie_testinlog",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796404364074,
+      "tag": "0003_handboek",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796404386155,
+      "tag": "0004_handboek_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796404444436,
+      "tag": "0005_handboek_bijlage",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796404445338,
+      "tag": "0006_handboek_bijlage_rls",
+      "breakpoints": true
     }
   ]
 }
