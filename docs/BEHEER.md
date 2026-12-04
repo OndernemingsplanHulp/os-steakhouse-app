@@ -1,0 +1,57 @@
+# Beheer — OS Steakhouse platform
+
+Praktische informatie voor beheer en overdracht. Wordt per mijlpaal aangevuld; secties met *(M5)* worden bij de livegang ingevuld.
+
+## Accounts en eigendom
+
+- **Git-repository:** moet onder een account of organisatie van Os staan (SPEC §9.9). *Nog vast te stellen.*
+- **Hosting, database, opslag, e-mail:** *(M5)*. Accounts staan op naam van Os.
+- **Contactpersonen:** *nog in te vullen* (eigenaren als beheerder van de app; technisch contactpersoon).
+
+## Omgevingen
+
+| Omgeving | Waar | Database |
+|---|---|---|
+| Lokaal | `pnpm dev`, poort 3000 | `os_dev` |
+| Test (automatisch) | Vitest en Playwright (poort 3100) | `os_test` |
+| CI | GitHub Actions, wegwerp-PostgreSQL | `os_dev` / `os_test` |
+| Online test / productie | *(M5)* | *(M5)* |
+
+## Database
+
+- **`os_beheer`**: eigenaar van het schema; draait migraties. Alleen voor migraties, seed en installatie.
+- **`os_app`**: waarmee de app draait. Géén `SUPERUSER`, géén `BYPASSRLS`, alleen lezen/schrijven op tabellen. Dit wordt getest.
+- Alle queries op gebruikersdata lopen via `withGebruiker` (`src/kern/db/withGebruiker.ts`), dat `app.gebruiker_id` per transactie zet. RLS-policies staan in `drizzle/0001_rls_en_hulpfuncties.sql`.
+- Let op: tabellen met `FORCE ROW LEVEL SECURITY` gelden ook voor `os_beheer`. Gegevens in die tabellen zetten gaat daarom via de app-rol met de context van een beheerder (zie `scripts/seed-basis.ts`).
+- Nieuwe migratie: schema aanpassen in `src/kern/db/schema/`, dan `pnpm db:generate`, controleren, en `pnpm db:migrate`. RLS-policies schrijf je als eigen migratie (`pnpm db:generate --custom`).
+
+## Geheimen en instellingen
+
+Alleen via omgevingsvariabelen (lokaal: `.env.local`, nooit in Git). Overzicht in `.env.example`.
+
+| Sleutel | Doel |
+|---|---|
+| `DATABASE_URL_APP` / `DATABASE_URL_BEHEER` | Verbinding app-rol / beheerrol |
+| `BETTER_AUTH_SECRET` | Ondertekening van sessies en versleuteling van TOTP-geheimen. **Niet wijzigen** zonder plan: alle TOTP-instellingen worden dan onbruikbaar. |
+| `BETTER_AUTH_URL` | Publieke basis-URL van de app |
+| `AUTH_IP_HEADER` | Alleen zetten achter een vertrouwde proxy (bijv. `x-forwarded-for`); anders delen alle bezoekers één inloglimiet. In te vullen bij de hostingkeuze *(M5)*. |
+| `OPSLAG_MAP` | Lokale bestandsopslag (dev/test). Online: S3-compatibele opslag *(M5)*. |
+| `SMTP_HOST` / `SMTP_PORT` | E-mail (lokaal Mailpit) |
+
+## Inloggen en beveiliging
+
+- Beheerders en managers: naam + wachtwoord (min. 12 tekens) + TOTP. Zonder TOTP geen toegang.
+- Sessies: 30 minuten, verlengd bij gebruik. Uitloggen trekt de sessie direct in.
+- Blokkade: 10 inlogpogingen per 15 minuten per IP-adres; na 5 foute TOTP-codes is het account 15 minuten geblokkeerd.
+- Telefoon kwijt: herstelcodes (eenmalig getoond bij instellen). Tweestaps resetten door een beheerder volgt in M1.
+
+## Deploy *(M5)*
+
+## Back-up en herstel *(M5)*
+
+## Export *(M5)*
+
+## Onderhoud
+
+- Na elke wijziging: `pnpm lint && pnpm typecheck && pnpm test`; per mijlpaal ook `pnpm test:e2e`.
+- Afhankelijkheden bijwerken: *(werkwijze vastleggen in M5)*.
