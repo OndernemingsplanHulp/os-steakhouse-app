@@ -1,0 +1,1 @@
+ALTER TABLE "sessie" ADD COLUMN "test_inlog" boolean DEFAULT false NOT NULL;

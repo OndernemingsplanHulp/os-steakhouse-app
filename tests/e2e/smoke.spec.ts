@@ -5,7 +5,7 @@ test("inlogscherm: logo, labels en grote knoppen", async ({ page }) => {
   await page.goto("/inloggen");
   await expect(page.getByRole("img", { name: "OS Steakhouse" })).toBeVisible();
   await expect(page.getByLabel("Naam")).toBeVisible();
-  const knop = page.getByRole("button", { name: "Inloggen" });
+  const knop = page.getByRole("button", { name: "Inloggen", exact: true });
   const vak = await knop.boundingBox();
   expect(vak!.height).toBeGreaterThanOrEqual(48);
   expect((await page.getByLabel("Naam").boundingBox())!.height).toBeGreaterThanOrEqual(48);

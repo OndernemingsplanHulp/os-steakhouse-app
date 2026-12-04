@@ -22,7 +22,7 @@ export async function vulWachtwoordIn(page: Page, naam: string, wachtwoord = TES
   await page.goto("/inloggen");
   await page.getByLabel("Naam").fill(naam);
   await page.getByLabel("Wachtwoord").fill(wachtwoord);
-  await page.getByRole("button", { name: "Inloggen" }).click();
+  await page.getByRole("button", { name: "Inloggen", exact: true }).click();
 }
 
 /** Volledige inlog met wachtwoord + TOTP. */

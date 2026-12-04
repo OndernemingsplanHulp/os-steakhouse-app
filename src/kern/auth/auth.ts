@@ -6,6 +6,7 @@ import { twoFactor, username } from "better-auth/plugins";
 import { db } from "@/kern/db/client";
 import * as schema from "@/kern/db/schema";
 import { isGeldigeNaam, normaliseerNaam } from "./naam";
+import { testInlog } from "./testinlog";
 
 /**
  * Inloggen via Better Auth (SPEC §6, §9.8). Zo weinig mogelijk eigen logica:
@@ -38,6 +39,8 @@ export const auth = betterAuth({
     modelName: "sessie",
     expiresIn: 60 * 30,
     updateAge: 60 * 5,
+    // TIJDELIJK (testfase): markeert sessies van de testinlogknop.
+    additionalFields: { testInlog: { type: "boolean", defaultValue: false, input: false } },
   },
   emailAndPassword: {
     enabled: true,
@@ -75,6 +78,8 @@ export const auth = betterAuth({
       schema: { twoFactor: { modelName: "twee_factor" } },
       accountLockout: { enabled: true, maxFailedAttempts: 5, durationSeconds: 15 * 60 },
     }),
+    // TIJDELIJK (testfase): inloggen zonder wachtwoord; nooit in een productieversie.
+    ...(process.env.NODE_ENV !== "production" ? [testInlog()] : []),
     nextCookies(),
   ],
 });

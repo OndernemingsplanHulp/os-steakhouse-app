@@ -11,7 +11,10 @@ async function huidigeSessie(h: Headers): Promise<IngelogdeGebruiker | null> {
   return {
     id: sessie.user.id,
     naam: sessie.user.name,
-    tweeStapsAan: sessie.user.twoFactorEnabled === true,
+    tweeStapsAan:
+      sessie.user.twoFactorEnabled === true ||
+      // TIJDELIJK (testfase): sessie via de testinlogknop slaat tweestaps over; nooit in productie.
+      (process.env.NODE_ENV !== "production" && sessie.session.testInlog === true),
   };
 }
 

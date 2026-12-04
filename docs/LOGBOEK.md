@@ -12,3 +12,4 @@ Eén regel per afgeronde taak. Nieuwste onderaan.
 | 2026-12-04 | M0 | Seed met nepdata; integratietests voor rechten, RLS, opslag, sessies en modulegrens |
 | 2026-12-04 | M0 | Playwright-tests voor inloggen, blokkade en autorisatie (UI/API/bestand) op desktop, tablet en iPad |
 | 2026-12-04 | M0 | CI-workflow (GitHub Actions), README, BEHEER en besluiten M0 |
+| 2026-12-04 | M0 | Tijdelijke testinlogknoppen op het inlogscherm (testfase) |

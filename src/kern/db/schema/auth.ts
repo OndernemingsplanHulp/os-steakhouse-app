@@ -29,6 +29,8 @@ export const sessie = pgTable(
     updatedAt: tijd().notNull(),
     ipAddress: text(),
     userAgent: text(),
+    // TIJDELIJK (testfase): sessie via de testinlogknop. Weghalen vóór livegang (M5).
+    testInlog: boolean().notNull().default(false),
     userId: text()
       .notNull()
       .references(() => gebruiker.id, { onDelete: "cascade" }),
