@@ -1,0 +1,35 @@
+import { expect, test as basis, type Page } from "@playwright/test";
+import { TEST_WACHTWOORD, testGebruiker } from "../helpers/testdata";
+import { totpCode } from "../helpers/totp";
+import { leesGegevens } from "./gegevens";
+
+/** Elke test een eigen (nep-)IP via x-forwarded-for, zodat inloglimieten per test gelden. */
+export const test = basis.extend({
+  extraHTTPHeaders: async ({}, gebruik, info) => {
+    const n = (info.workerIndex * 1000 + info.repeatEachIndex * 100 + hash(info.testId)) % 65000;
+    await gebruik({ "x-forwarded-for": `10.${(n >> 8) & 255}.${n & 255}.${(Date.now() % 250) + 1}` });
+  },
+});
+export { expect };
+
+function hash(tekst: string): number {
+  let h = 0;
+  for (const c of tekst) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return h;
+}
+
+export async function vulWachtwoordIn(page: Page, naam: string, wachtwoord = TEST_WACHTWOORD) {
+  await page.goto("/inloggen");
+  await page.getByLabel("Naam").fill(naam);
+  await page.getByLabel("Wachtwoord").fill(wachtwoord);
+  await page.getByRole("button", { name: "Inloggen" }).click();
+}
+
+/** Volledige inlog met wachtwoord + TOTP. */
+export async function logIn(page: Page, sleutel: string) {
+  await vulWachtwoordIn(page, testGebruiker(sleutel).naam);
+  await expect(page).toHaveURL(/\/inloggen\/tweestaps$/);
+  await page.getByLabel("Code uit je authenticator-app").fill(totpCode(leesGegevens().totpGeheimen[sleutel]!));
+  await page.getByRole("button", { name: "Bevestigen" }).click();
+  await expect(page.getByRole("heading", { name: "Proefitems" })).toBeVisible();
+}

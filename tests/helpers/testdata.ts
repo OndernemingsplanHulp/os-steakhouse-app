@@ -22,3 +22,15 @@ export const TEST_GEBRUIKERS: readonly TestGebruiker[] = [
   { sleutel: "managerHhw", naam: "Test Manager HHW", email: "manager.hhw@voorbeeld.invalid", rol: "vestigingsmanager", vestiging: "HHW" },
   { sleutel: "managerHei", naam: "Test Manager HEI", email: "manager.hei@voorbeeld.invalid", rol: "vestigingsmanager", vestiging: "HEI" },
 ];
+
+/** Extra accounts alleen voor e2e: één zonder tweestaps (instellen testen), één voor de blokkade. */
+export const E2E_EXTRA_GEBRUIKERS: readonly TestGebruiker[] = [
+  { sleutel: "nieuw", naam: "Test Nieuwe Manager HHW", email: "nieuw.hhw@voorbeeld.invalid", rol: "vestigingsmanager", vestiging: "HHW" },
+  { sleutel: "slot", naam: "Test Blokkade Manager HHW", email: "blokkade.hhw@voorbeeld.invalid", rol: "vestigingsmanager", vestiging: "HHW" },
+];
+
+export function testGebruiker(sleutel: string): TestGebruiker {
+  const g = [...TEST_GEBRUIKERS, ...E2E_EXTRA_GEBRUIKERS].find((x) => x.sleutel === sleutel);
+  if (!g) throw new Error(`Onbekende testgebruiker: ${sleutel}`);
+  return g;
+}

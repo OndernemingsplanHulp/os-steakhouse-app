@@ -1,0 +1,28 @@
+/** Rooktest op desktop, tablet (1024×768) en iPad (WebKit). */
+import { expect, logIn, test } from "./fixtures";
+
+test("inlogscherm: logo, labels en grote knoppen", async ({ page }) => {
+  await page.goto("/inloggen");
+  await expect(page.getByRole("img", { name: "OS Steakhouse" })).toBeVisible();
+  await expect(page.getByLabel("Naam")).toBeVisible();
+  const knop = page.getByRole("button", { name: "Inloggen" });
+  const vak = await knop.boundingBox();
+  expect(vak!.height).toBeGreaterThanOrEqual(48);
+  expect((await page.getByLabel("Naam").boundingBox())!.height).toBeGreaterThanOrEqual(48);
+});
+
+test("inloggen en proefscherm zonder horizontaal scrollen", async ({ page }) => {
+  await logIn(page, "beheerder");
+  await expect(page.getByRole("heading", { name: "Nieuw proefitem" })).toBeVisible();
+  const breedte = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(breedte).toBeLessThanOrEqual(0);
+});
+
+test("beveiligingsheaders aanwezig", async ({ request }) => {
+  const res = await request.get("/inloggen");
+  const h = res.headers();
+  expect(h["x-frame-options"]).toBe("DENY");
+  expect(h["x-content-type-options"]).toBe("nosniff");
+  expect(h["content-security-policy"]).toContain("frame-ancestors 'none'");
+  expect(h["x-powered-by"]).toBeUndefined();
+});
