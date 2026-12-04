@@ -1,5 +1,8 @@
-import { ZodError } from "zod";
+import { z, ZodError } from "zod";
 import { GeenToegangFout } from "@/kern/rechten";
+
+// Standaardmeldingen van Zod in het Nederlands (UI-taal).
+z.config(z.locales.nl());
 
 /** Fout met een melding die de gebruiker mag zien (bijv. "Hoofdstuk is niet leeg"). */
 export class GebruikersFout extends Error {

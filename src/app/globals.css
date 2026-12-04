@@ -77,3 +77,37 @@
     cursor: pointer;
   }
 }
+
+/* Weergave van handboekinhoud (lezen én editor). Rustig, goed leesbaar op iPad. */
+.handboek-inhoud {
+  font-size: 1.0625rem;
+  line-height: 1.7;
+  color: var(--foreground);
+  overflow-wrap: anywhere;
+}
+.handboek-inhoud > * + * { margin-top: 0.9em; }
+.handboek-inhoud h2 { font-size: 1.4rem; font-weight: 600; letter-spacing: 0.02em; margin-top: 1.6em; }
+.handboek-inhoud h3 { font-size: 1.2rem; font-weight: 600; margin-top: 1.4em; }
+.handboek-inhoud h4 { font-size: 1.05rem; font-weight: 600; color: var(--muted-foreground); margin-top: 1.2em; }
+.handboek-inhoud ul { list-style: disc; padding-left: 1.5em; }
+.handboek-inhoud ol { list-style: decimal; padding-left: 1.5em; }
+.handboek-inhoud li + li { margin-top: 0.3em; }
+.handboek-inhoud li > p { margin: 0; }
+.handboek-inhoud a { color: var(--messing); text-decoration: underline; text-underline-offset: 3px; }
+.handboek-inhoud blockquote { border-left: 3px solid var(--messing); padding-left: 1em; color: var(--muted-foreground); }
+.handboek-inhoud hr { border: 0; border-top: 1px solid var(--border); margin: 2em 0; }
+.handboek-inhoud img { max-width: 100%; height: auto; border-radius: 0.5rem; }
+.handboek-inhoud img.ProseMirror-selectednode { outline: 3px solid var(--messing); }
+.handboek-inhoud table { width: 100%; border-collapse: collapse; font-size: 0.95rem; display: block; overflow-x: auto; }
+.handboek-inhoud th, .handboek-inhoud td { border: 1px solid var(--border); padding: 0.5em 0.75em; text-align: left; vertical-align: top; min-width: 6em; }
+.handboek-inhoud th { background: var(--card); font-weight: 600; }
+.handboek-inhoud td > p, .handboek-inhoud th > p { margin: 0; }
+.handboek-inhoud .selectedCell { background: color-mix(in srgb, var(--messing) 20%, transparent); }
+.handboek-inhoud.ProseMirror { min-height: 50vh; outline: none; }
+.handboek-inhoud.ProseMirror p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  color: var(--muted-foreground);
+  float: left;
+  height: 0;
+  pointer-events: none;
+}

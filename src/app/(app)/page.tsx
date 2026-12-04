@@ -13,7 +13,7 @@ export default async function Startscherm() {
   const beheerder = isBeheerder(await mijnToewijzingen(gebruiker.id));
 
   const tegels: TegelGegevens[] = [
-    { titel: "Handboek", omschrijving: "Werkwijzen, recepten en afspraken", icoon: BookOpen },
+    { titel: "Handboek", omschrijving: "Werkwijzen, recepten en afspraken", icoon: BookOpen, href: "/handboek" },
     { titel: "Registraties", omschrijving: "Formulieren invullen en terugzien", icoon: ClipboardList },
     ...(beheerder
       ? [

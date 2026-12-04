@@ -1,0 +1,110 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Archive, ChevronDown, ChevronRight, ChevronUp } from "lucide-react";
+import { vereisGebruiker } from "@/kern/auth/sessie";
+import { Paginakop } from "@/kern/ui/kop";
+import { Kruimelpad } from "@/kern/ui/kruimelpad";
+import { BereikLabel, StatusLabel } from "@/kern/ui/labels";
+import { cn } from "@/kern/ui/utils";
+import { hoofdstukMetPaginas, vestigingenVoorBereik } from "@/modules/handboek/service";
+import { ActieKnop } from "../actie-knop";
+import { archiveerPaginaActie, verplaatsPaginaActie } from "../acties";
+import { HoofdstukIcoon } from "../icoon";
+import { NieuwePagina } from "./nieuwe-pagina";
+
+export default async function Hoofdstuk({ params }: PageProps<"/handboek/[hoofdstukId]">) {
+  const gebruiker = await vereisGebruiker();
+  const { hoofdstukId } = await params;
+  const data = await hoofdstukMetPaginas(gebruiker.id, hoofdstukId);
+  if (!data) notFound();
+  const { beheerder, hoofdstuk, paginas } = data;
+  const vestigingen = beheerder ? await vestigingenVoorBereik(gebruiker.id) : [];
+  const actief = paginas.filter((p) => !p.gearchiveerd);
+  const archief = paginas.filter((p) => p.gearchiveerd);
+
+  return (
+    <main className="flex flex-col gap-6">
+      <Kruimelpad
+        stappen={[{ label: "Start", href: "/" }, { label: "Handboek", href: "/handboek" }, { label: hoofdstuk.naam }]}
+      />
+      <Paginakop
+        titel={hoofdstuk.naam}
+        onder={
+          <div className="flex items-center gap-2 text-muted-foreground">
+            <HoofdstukIcoon naam={hoofdstuk.icoon} className="size-5 text-messing" />
+            {hoofdstuk.omschrijving}
+          </div>
+        }
+      />
+
+      {actief.length === 0 ? (
+        <p className="rounded-2xl border border-dashed border-border p-8 text-center text-muted-foreground">
+          Nog geen pagina&apos;s in dit hoofdstuk.
+        </p>
+      ) : (
+        <ul className="flex flex-col gap-2" aria-label="Pagina's">
+          {actief.map((p, i) => (
+            <li key={p.id} className="flex items-center gap-2">
+              <Link
+                href={`/handboek/pagina/${p.id}`}
+                className="flex min-h-16 flex-1 items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 transition-colors hover:border-messing/60 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/60"
+              >
+                <span className="flex min-w-0 flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-3">
+                  <span className="font-medium">{p.titel}</span>
+                  <span className="flex flex-wrap gap-2">
+                    <BereikLabel vestigingNaam={p.vestigingNaam} />
+                    {beheerder && p.heeftConcept && <StatusLabel status="concept" />}
+                  </span>
+                </span>
+                <ChevronRight aria-hidden className="size-5 shrink-0 text-muted-foreground" />
+              </Link>
+              {beheerder && (
+                <span className="flex gap-1">
+                  <ActieKnop
+                    actie={verplaatsPaginaActie.bind(null, p.id, "omhoog")}
+                    label={`${p.titel} omhoog`}
+                    size="icon"
+                    variant="ghost"
+                  >
+                    <ChevronUp aria-hidden className={cn(i === 0 && "opacity-30")} />
+                  </ActieKnop>
+                  <ActieKnop
+                    actie={verplaatsPaginaActie.bind(null, p.id, "omlaag")}
+                    label={`${p.titel} omlaag`}
+                    size="icon"
+                    variant="ghost"
+                  >
+                    <ChevronDown aria-hidden className={cn(i === actief.length - 1 && "opacity-30")} />
+                  </ActieKnop>
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {beheerder && <NieuwePagina hoofdstukId={hoofdstuk.id} vestigingen={vestigingen} />}
+
+      {beheerder && archief.length > 0 && (
+        <section className="flex flex-col gap-2">
+          <h2 className="flex items-center gap-2 text-sm font-semibold tracking-wide text-muted-foreground uppercase">
+            <Archive aria-hidden className="size-4" /> Archief
+          </h2>
+          <ul className="flex flex-col gap-2">
+            {archief.map((p) => (
+              <li
+                key={p.id}
+                className="flex items-center justify-between gap-3 rounded-xl border border-dashed border-border px-4 py-2 text-muted-foreground"
+              >
+                <Link href={`/handboek/pagina/${p.id}`} className="min-h-12 content-center hover:text-foreground">
+                  {p.titel}
+                </Link>
+                <ActieKnop actie={archiveerPaginaActie.bind(null, p.id, false)}>Terugzetten</ActieKnop>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </main>
+  );
+}
