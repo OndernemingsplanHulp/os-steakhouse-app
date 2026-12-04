@@ -1,105 +1,117 @@
 /**
- * Autorisatieproef M0 via de echte app: UI-, API- en bestandsniveau
- * (databaseniveau: tests/integratie/database.test.ts).
+ * Autorisatie via de echte app (handboek): UI-, API- en bestandsniveau.
+ * Databaseniveau: tests/integratie/database.test.ts en handboek.test.ts.
  */
 import { expect, logIn, test } from "./fixtures";
 import { leesGegevens } from "./gegevens";
 
 const ONBEKEND_ID = "00000000-0000-4000-8000-000000000000";
-const pdf = { name: "nieuw.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4 nep\n%%EOF\n") };
+const png = {
+  name: "nieuw.png",
+  mimeType: "image/png",
+  buffer: Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+    "base64",
+  ),
+};
+const upload = (paginaId: string) => `/api/handboek/paginas/${paginaId}/afbeeldingen`;
+const bestand = (id: string) => `/api/handboek/bestanden/${id}`;
 
 test.describe("UI", () => {
-  test("manager HHW ziet alleen HHW en kan niets aanmaken", async ({ page }) => {
+  test("manager HHW ziet algemeen + HHW, geen HEI, geen concepten en geen beheer", async ({ page }) => {
     await logIn(page, "managerHhw");
-    await page.goto("/proef");
-    const lijst = page.getByRole("list", { name: "Proefitems" });
-    await expect(lijst.getByText("Proefitem HHW")).toBeVisible();
-    await expect(page.getByText("Proefitem HEI")).toHaveCount(0);
-    await expect(page.getByText("Heiloo")).toHaveCount(0);
-    await expect(page.getByRole("heading", { name: "Nieuw proefitem" })).toHaveCount(0);
+    await page.goto("/handboek");
+    await expect(page.getByRole("link", { name: "Hoofdstukken beheren" })).toHaveCount(0);
+    await page.getByRole("link", { name: /Testhoofdstuk/ }).click();
+    const lijst = page.getByRole("list", { name: "Pagina's" });
+    await expect(lijst.getByText("Testpagina algemeen")).toBeVisible();
+    await expect(lijst.getByText("Testpagina HHW")).toBeVisible();
+    await expect(page.getByText("Testpagina HEI")).toHaveCount(0);
+    await expect(page.getByText("Testconcept HHW")).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Nieuwe pagina" })).toHaveCount(0);
   });
 
-  test("manager HEI ziet alleen HEI", async ({ page }) => {
+  test("manager HEI ziet algemeen + HEI, niet HHW", async ({ page }) => {
     await logIn(page, "managerHei");
-    await page.goto("/proef");
-    await expect(page.getByText("Proefitem HEI")).toBeVisible();
-    await expect(page.getByText("Proefitem HHW")).toHaveCount(0);
+    await page.goto("/handboek");
+    await page.getByRole("link", { name: /Testhoofdstuk/ }).click();
+    await expect(page.getByText("Testpagina HEI")).toBeVisible();
+    await expect(page.getByText("Testpagina algemeen")).toBeVisible();
+    await expect(page.getByText("Testpagina HHW")).toHaveCount(0);
   });
 
-  test("beheerder ziet beide vestigingen en kan een item met bijlage aanmaken", async ({ page }) => {
+  test("manager: directe URL naar andermans pagina, concept of beheer → niet gevonden", async ({ page }) => {
+    await logIn(page, "managerHhw");
+    const { paginas } = leesGegevens();
+    for (const url of [
+      `/handboek/pagina/${paginas.HEI}`,
+      `/handboek/pagina/${paginas.conceptHHW}`,
+      `/handboek/pagina/${paginas.HHW}/bewerken`,
+      `/handboek/pagina/${paginas.HHW}/versies`,
+      "/handboek/hoofdstukken",
+    ]) {
+      await page.goto(url);
+      await expect(page.getByRole("heading", { name: "Pagina niet gevonden" })).toBeVisible();
+    }
+  });
+
+  test("beheerder ziet alles, ook het concept", async ({ page }) => {
     await logIn(page, "beheerder");
-    await page.goto("/proef");
-    await expect(page.getByText("Proefitem HHW")).toBeVisible();
-    await expect(page.getByText("Proefitem HEI")).toBeVisible();
-    await page.getByLabel("Vestiging").selectOption({ label: "Heiloo" });
-    await page.getByLabel("Titel").fill("Nieuw via UI");
-    await page.getByLabel(/Bijlage/).setInputFiles(pdf);
-    await page.getByRole("button", { name: "Opslaan" }).click();
-    await expect(page.getByText("Nieuw via UI")).toBeVisible();
-    await expect(page.getByRole("link", { name: "nieuw.pdf" })).toBeVisible();
+    await page.goto("/handboek");
+    await page.getByRole("link", { name: /Testhoofdstuk/ }).click();
+    for (const t of ["Testpagina algemeen", "Testpagina HHW", "Testpagina HEI", "Testconcept HHW"]) {
+      await expect(page.getByRole("list", { name: "Pagina's" }).getByText(t)).toBeVisible();
+    }
   });
 });
 
 test.describe("API (directe aanroepen)", () => {
   test("niet ingelogd → 401", async ({ request }) => {
-    expect((await request.get("/api/proef/items")).status()).toBe(401);
-    expect((await request.post("/api/proef/items", { multipart: { titel: "x" } })).status()).toBe(401);
+    const res = await request.post(upload(leesGegevens().paginas.HHW!), { multipart: { bestand: png } });
+    expect(res.status()).toBe(401);
   });
 
-  test("manager HHW krijgt via de API alleen HHW", async ({ page }) => {
+  test("manager: afbeelding uploaden → 403, ook op de eigen vestiging", async ({ page }) => {
     await logIn(page, "managerHhw");
-    const res = await page.request.get("/api/proef/items");
-    expect(res.status()).toBe(200);
-    const items = (await res.json()) as { vestigingId: string }[];
-    expect(items.length).toBeGreaterThan(0);
-    expect(items.every((i) => i.vestigingId === leesGegevens().vestigingen.HHW)).toBe(true);
-  });
-
-  test("manager HHW: aanmaken → 403, ook met gemanipuleerd vestiging_id", async ({ page }) => {
-    await logIn(page, "managerHhw");
-    const { vestigingen } = leesGegevens();
-    for (const vestigingId of [vestigingen.HHW!, vestigingen.HEI!]) {
-      const res = await page.request.post("/api/proef/items", {
-        multipart: { vestigingId, titel: "Mag niet", bestand: pdf },
-      });
-      expect(res.status()).toBe(403);
+    const { paginas } = leesGegevens();
+    for (const id of [paginas.HHW!, paginas.algemeen!, paginas.HEI!]) {
+      expect((await page.request.post(upload(id), { multipart: { bestand: png } })).status()).toBe(403);
     }
   });
 
-  test("beheerder: aanmaken via API → 201", async ({ page }) => {
+  test("beheerder: afbeelding uploaden → 201", async ({ page }) => {
     await logIn(page, "beheerder");
-    const res = await page.request.post("/api/proef/items", {
-      multipart: { vestigingId: leesGegevens().vestigingen.HHW!, titel: "Via API" },
-    });
+    const res = await page.request.post(upload(leesGegevens().paginas.HHW!), { multipart: { bestand: png } });
     expect(res.status()).toBe(201);
+    expect(((await res.json()) as { url: string }).url).toMatch(/^\/api\/handboek\/bestanden\/[0-9a-f-]{36}$/);
   });
 
   test("ongeldige invoer → 400", async ({ page }) => {
     await logIn(page, "beheerder");
-    const res = await page.request.post("/api/proef/items", { multipart: { vestigingId: "HHW", titel: "" } });
+    const tekst = { name: "x.txt", mimeType: "text/plain", buffer: Buffer.from("geen afbeelding") };
+    const res = await page.request.post(upload(leesGegevens().paginas.HHW!), { multipart: { bestand: tekst } });
     expect(res.status()).toBe(400);
   });
 });
 
 test.describe("Bestanden", () => {
   test("niet ingelogd → 401", async ({ request }) => {
-    expect((await request.get(`/api/proef/bijlagen/${leesGegevens().bijlagen.HHW}`)).status()).toBe(401);
+    expect((await request.get(bestand(leesGegevens().bijlagen.HHW!))).status()).toBe(401);
   });
 
-  test("manager HHW downloadt eigen bijlage", async ({ page }) => {
+  test("manager HHW haalt de afbeelding van de eigen vestiging op", async ({ page }) => {
     await logIn(page, "managerHhw");
-    const res = await page.request.get(`/api/proef/bijlagen/${leesGegevens().bijlagen.HHW}`);
+    const res = await page.request.get(bestand(leesGegevens().bijlagen.HHW!));
     expect(res.status()).toBe(200);
-    expect(res.headers()["content-disposition"]).toMatch(/^attachment;/);
+    expect(res.headers()["content-type"]).toBe("image/png");
     expect(res.headers()["cache-control"]).toContain("no-store");
-    expect((await res.body()).toString()).toContain("%PDF");
   });
 
-  test("manager HHW: HEI-bijlage → 403; onbekend id → ook 403", async ({ page }) => {
+  test("manager HHW: HEI-afbeelding → 403; onbekend of raar id → ook 403", async ({ page }) => {
     await logIn(page, "managerHhw");
-    expect((await page.request.get(`/api/proef/bijlagen/${leesGegevens().bijlagen.HEI}`)).status()).toBe(403);
-    expect((await page.request.get(`/api/proef/bijlagen/${ONBEKEND_ID}`)).status()).toBe(403);
-    expect((await page.request.get("/api/proef/bijlagen/..%2F..%2F.env.local")).status()).toBe(403);
+    expect((await page.request.get(bestand(leesGegevens().bijlagen.HEI!))).status()).toBe(403);
+    expect((await page.request.get(bestand(ONBEKEND_ID))).status()).toBe(403);
+    expect((await page.request.get(bestand("..%2F..%2F.env.local"))).status()).toBe(403);
   });
 
   test("bestanden zijn niet rechtstreeks bereikbaar", async ({ request }) => {

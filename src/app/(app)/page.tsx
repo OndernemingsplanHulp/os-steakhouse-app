@@ -1,4 +1,4 @@
-import { BarChart3, BookOpen, ClipboardList, Clock, FlaskConical, Settings } from "lucide-react";
+import { BarChart3, BookOpen, ClipboardList, Clock, Settings } from "lucide-react";
 import { vereisGebruiker } from "@/kern/auth/sessie";
 import { isBeheerder } from "@/kern/rechten";
 import { mijnToewijzingen } from "@/kern/rechten/eigen";
@@ -22,13 +22,6 @@ export default async function Startscherm() {
         ]
       : []),
     { titel: "Nostradamus", omschrijving: "Rooster en inklokken", icoon: Clock },
-    {
-      titel: "Proefitems",
-      omschrijving: "Autorisatieproef (verdwijnt bij het handboek)",
-      icoon: FlaskConical,
-      href: "/proef",
-      tijdelijk: true,
-    },
   ];
 
   return (

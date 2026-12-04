@@ -34,7 +34,7 @@ async function main() {
     totpGeheimen[sleutel] = geheim;
   }
 
-  const gegevens: E2eGegevens = { totpGeheimen, bijlagen: seed.bijlagen, vestigingen: seed.vestigingen };
+  const gegevens: E2eGegevens = { totpGeheimen, bijlagen: seed.bijlagen, paginas: seed.paginas, vestigingen: seed.vestigingen };
   mkdirSync(path.dirname(GEGEVENS_BESTAND), { recursive: true });
   writeFileSync(GEGEVENS_BESTAND, JSON.stringify(gegevens), "utf8");
 

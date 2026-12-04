@@ -6,6 +6,7 @@ export const GEGEVENS_BESTAND = "playwright/.cache/e2e-gegevens.json";
 export type E2eGegevens = {
   totpGeheimen: Record<string, string>;
   bijlagen: Record<string, string>;
+  paginas: Record<string, string>;
   vestigingen: Record<string, string>;
 };
 

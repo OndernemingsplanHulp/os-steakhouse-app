@@ -11,14 +11,18 @@ test("inlogscherm: logo, labels en grote knoppen", async ({ page }) => {
   expect((await page.getByLabel("Naam").boundingBox())!.height).toBeGreaterThanOrEqual(48);
 });
 
-test("startscherm en proefscherm zonder horizontaal scrollen", async ({ page }) => {
+test("startscherm en handboek zonder horizontaal scrollen", async ({ page }) => {
+  const breedte = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   await logIn(page, "beheerder");
   await expect(page.getByTestId("tegel").first()).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
-  await page.getByRole("link", { name: /Proefitems/ }).click();
-  await expect(page.getByRole("heading", { name: "Nieuw proefitem" })).toBeVisible();
-  const breedte = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-  expect(breedte).toBeLessThanOrEqual(0);
+  expect(await breedte()).toBeLessThanOrEqual(0);
+  await page.getByRole("link", { name: /Handboek/ }).click();
+  await page.getByRole("link", { name: /Testhoofdstuk/ }).click();
+  await expect(page.getByRole("heading", { name: "Nieuwe pagina" })).toBeVisible();
+  expect(await breedte()).toBeLessThanOrEqual(0);
+  await page.getByRole("link", { name: /Testpagina HHW/ }).click();
+  await expect(page.getByRole("img", { name: "Testafbeelding HHW" })).toBeVisible();
+  expect(await breedte()).toBeLessThanOrEqual(0);
 });
 
 test("beveiligingsheaders aanwezig", async ({ request }) => {

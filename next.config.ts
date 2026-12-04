@@ -16,6 +16,8 @@ const csp = [
 ].join("; ");
 
 const nextConfig: NextConfig = {
+  // e2e draait met een eigen bouwmap, zodat het naast `pnpm dev` kan (Next staat één dev-server per map toe).
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   poweredByHeader: false,
   turbopack: {
     rules: {

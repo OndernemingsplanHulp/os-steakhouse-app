@@ -13,4 +13,7 @@ Eén regel per afgeronde taak. Nieuwste onderaan.
 | 2026-12-04 | M0 | Playwright-tests voor inloggen, blokkade en autorisatie (UI/API/bestand) op desktop, tablet en iPad |
 | 2026-12-04 | M0 | CI-workflow (GitHub Actions), README, BEHEER en besluiten M0 |
 | 2026-12-04 | M0 | Tijdelijke testinlogknoppen op het inlogscherm (testfase) |
-| 2026-12-04 | M1 | Startscherm met tegels per rol (nog niet gebouwde onderdelen als "Binnenkort"); proefscherm naar /proef |
+| 2026-12-04 | M1 | Startscherm met tegels per rol (nog niet gebouwde onderdelen als "Binnenkort"); proefscherm naar /proef (later verwijderd) |
+| 2026-12-04 | M1 | Handboek: datamodel met RLS, append-only versies, publicatielog en service met rechtencontrole |
+| 2026-12-04 | M1 | Handboek-schermen: hoofdstukken, pagina's, editor (tabellen, afbeeldingen), publiceren, versies terugzetten |
+| 2026-12-04 | M1 | Proefmodule verwijderd; tests (integratie + e2e desktop/tablet/iPad) op het handboek; eigen 404-pagina |

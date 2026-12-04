@@ -1,24 +1,30 @@
 /**
- * Autorisatieproef op databaseniveau (M0): app-rol zonder bypass, RLS dwingt
- * vestigingsafscherming en "schrijven alleen beheerder" af, ook als de code zou falen.
+ * Autorisatie op databaseniveau: app-rol zonder bypass, RLS dwingt vestigingsafscherming
+ * en "schrijven alleen beheerder" af, ook als de code zou falen (hier met handboekpagina's).
  */
 import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { db, pool } from "@/kern/db/client";
-import { gebruikerRol, proefItem, vestiging } from "@/kern/db/schema";
+import { gebruikerRol, handboekPagina, vestiging } from "@/kern/db/schema";
 import { withGebruiker } from "@/kern/db/withGebruiker";
+import * as handboek from "@/modules/handboek/service";
 import { maakBasis, type Basis } from "../helpers/database";
 
 let b: Basis;
+let hoofdstukId: string;
 
 beforeAll(async () => {
   b = await maakBasis();
-  await withGebruiker(b.beheerder, (tx) =>
-    tx.insert(proefItem).values([
-      { vestigingId: b.hhw, titel: "Item HHW", aangemaaktDoor: b.beheerder },
-      { vestigingId: b.hei, titel: "Item HEI", aangemaaktDoor: b.beheerder },
-    ]),
-  );
+  const h = await handboek.maakHoofdstuk(b.beheerder, { naam: "Test", icoon: "info", omschrijving: "" });
+  hoofdstukId = h.id;
+  for (const [titel, vestigingId] of [
+    ["Item HHW", b.hhw],
+    ["Item HEI", b.hei],
+  ] as const) {
+    const p = await handboek.maakPagina(b.beheerder, { hoofdstukId: h.id, titel, vestigingId });
+    const { versie } = (await handboek.paginaWeergave(b.beheerder, p.id))!;
+    await handboek.publiceer(b.beheerder, p.id, versie.id, true);
+  }
 });
 afterAll(() => pool.end());
 
@@ -33,9 +39,9 @@ describe("app-databaserol", () => {
   it("vestigingstabellen hebben ENABLE + FORCE ROW LEVEL SECURITY", async () => {
     const res = await db.execute<{ relname: string; relrowsecurity: boolean; relforcerowsecurity: boolean }>(
       sql`select relname, relrowsecurity, relforcerowsecurity from pg_class
-          where relname in ('vestiging', 'proef_item', 'proef_bijlage') order by relname`,
+          where relname in ('vestiging', 'handboek_pagina', 'handboek_versie', 'handboek_bijlage') order by relname`,
     );
-    expect(res.rows).toHaveLength(3);
+    expect(res.rows).toHaveLength(4);
     for (const r of res.rows) expect([r.relname, r.relrowsecurity, r.relforcerowsecurity]).toEqual([r.relname, true, true]);
   });
 
@@ -50,7 +56,7 @@ describe("app-databaserol", () => {
 describe("RLS zonder gebruikerscontext", () => {
   it("geeft 0 rijen terug", async () => {
     expect(await db.select().from(vestiging)).toHaveLength(0);
-    expect(await db.select().from(proefItem)).toHaveLength(0);
+    expect(await db.select().from(handboekPagina)).toHaveLength(0);
     expect(await db.select().from(gebruikerRol)).toHaveLength(0);
   });
 
@@ -60,46 +66,52 @@ describe("RLS zonder gebruikerscontext", () => {
 
   it("context blijft niet hangen na de transactie", async () => {
     await withGebruiker(b.beheerder, async () => undefined);
-    expect(await db.select().from(proefItem)).toHaveLength(0);
+    expect(await db.select().from(handboekPagina)).toHaveLength(0);
   });
 });
 
 describe("RLS met gebruikerscontext (via withGebruiker)", () => {
   it("manager HHW ziet 0 HEI-rijen, ook zonder filter in de query", async () => {
-    const items = await withGebruiker(b.managerHhw, (tx) => tx.select().from(proefItem));
+    const items = await withGebruiker(b.managerHhw, (tx) => tx.select().from(handboekPagina));
     expect(items.map((i) => i.titel)).toEqual(["Item HHW"]);
     const vestigingen = await withGebruiker(b.managerHhw, (tx) => tx.select().from(vestiging));
     expect(vestigingen.map((v) => v.code)).toEqual(["HHW"]);
   });
 
   it("manager HEI ziet alleen HEI", async () => {
-    const items = await withGebruiker(b.managerHei, (tx) => tx.select().from(proefItem));
+    const items = await withGebruiker(b.managerHei, (tx) => tx.select().from(handboekPagina));
     expect(items.map((i) => i.titel)).toEqual(["Item HEI"]);
   });
 
   it("beheerder ziet beide vestigingen", async () => {
-    const items = await withGebruiker(b.beheerder, (tx) => tx.select().from(proefItem));
+    const items = await withGebruiker(b.beheerder, (tx) => tx.select().from(handboekPagina));
     expect(items.map((i) => i.titel).sort()).toEqual(["Item HEI", "Item HHW"]);
   });
 
   it("gebruiker zonder rol ziet niets", async () => {
-    expect(await withGebruiker(b.zonderRol, (tx) => tx.select().from(proefItem))).toHaveLength(0);
+    expect(await withGebruiker(b.zonderRol, (tx) => tx.select().from(handboekPagina))).toHaveLength(0);
   });
 
   it("manager kan niet schrijven, ook niet op de eigen vestiging", async () => {
     await expect(
       withGebruiker(b.managerHhw, (tx) =>
-        tx.insert(proefItem).values({ vestigingId: b.hhw, titel: "Mag niet", aangemaaktDoor: b.managerHhw }),
+        tx.insert(handboekPagina).values({
+          hoofdstukId,
+          vestigingId: b.hhw,
+          titel: "Mag niet",
+          volgorde: 99,
+          aangemaaktDoor: b.managerHhw,
+        }),
       ),
     ).rejects.toThrow();
   });
 
   it("manager kan niet wijzigen of verwijderen (0 rijen geraakt)", async () => {
     const gewijzigd = await withGebruiker(b.managerHhw, (tx) =>
-      tx.update(proefItem).set({ titel: "Gekaapt" }).returning(),
+      tx.update(handboekPagina).set({ titel: "Gekaapt" }).returning(),
     );
     expect(gewijzigd).toHaveLength(0);
-    const verwijderd = await withGebruiker(b.managerHhw, (tx) => tx.delete(proefItem).returning());
+    const verwijderd = await withGebruiker(b.managerHhw, (tx) => tx.delete(handboekPagina).returning());
     expect(verwijderd).toHaveLength(0);
   });
 

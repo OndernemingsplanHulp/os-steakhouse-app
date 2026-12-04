@@ -1,5 +1,5 @@
 /**
- * `pnpm db:seed` — nepdata voor lokaal (vestigingen HHW/HEI, testgebruikers, proefitems).
+ * `pnpm db:seed` — nepdata voor lokaal (vestigingen HHW/HEI, testgebruikers, testhoofdstuk in het handboek).
  * `--opnieuw` leegt eerst de tabellen. Tweestapsverificatie stel je bij de eerste keer
  * inloggen zelf in via de app.
  */

@@ -9,14 +9,13 @@ export type TegelGegevens = {
   /** Zonder href: onderdeel bestaat nog niet en wordt als "binnenkort" getoond. */
   href?: string;
   extern?: boolean;
-  tijdelijk?: boolean;
 };
 
 const basis =
   "flex min-h-36 flex-col gap-3 rounded-2xl border border-border bg-card p-5 text-left transition-colors";
 
 /** Grote tegel op het startscherm (SPEC §10.4). */
-export function Tegel({ titel, omschrijving, icoon: Icoon, href, extern, tijdelijk }: TegelGegevens) {
+export function Tegel({ titel, omschrijving, icoon: Icoon, href, extern }: TegelGegevens) {
   const inhoud = (
     <>
       <div className="flex items-center justify-between gap-2">
@@ -24,11 +23,6 @@ export function Tegel({ titel, omschrijving, icoon: Icoon, href, extern, tijdeli
         {!href && (
           <span className="rounded-md border border-border px-2 py-0.5 text-xs text-muted-foreground">
             Binnenkort
-          </span>
-        )}
-        {tijdelijk && (
-          <span className="rounded-md border border-dashed border-messing/60 px-2 py-0.5 text-xs text-messing">
-            Tijdelijk
           </span>
         )}
       </div>

@@ -25,7 +25,7 @@ const eslintConfig = defineConfig([
   ...(moduleZones.length > 0
     ? [{ rules: { "import/no-restricted-paths": ["error", { zones: moduleZones }] } }]
     : []),
-  globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts", "drizzle/**"]),
+  globalIgnores([".next/**", ".next-e2e/**", "out/**", "build/**", "next-env.d.ts", "drizzle/**"]),
 ]);
 
 export default eslintConfig;

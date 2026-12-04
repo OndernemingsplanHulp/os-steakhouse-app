@@ -12,28 +12,27 @@ test("beheerder ziet alle tegels, inclusief Dashboard en Beheer", async ({ page 
     "Dashboard",
     "Beheer",
     "Nostradamus",
-    "Proefitems",
   ]);
 });
 
 test("manager ziet geen Dashboard en geen Beheer", async ({ page }) => {
   await logIn(page, "managerHhw");
-  expect(await tegelTitels(page)).toEqual(["Handboek", "Registraties", "Nostradamus", "Proefitems"]);
+  expect(await tegelTitels(page)).toEqual(["Handboek", "Registraties", "Nostradamus"]);
 });
 
 test("onderdelen die nog niet bestaan zijn niet klikbaar en tonen 'Binnenkort'", async ({ page }) => {
   await logIn(page, "beheerder");
-  for (const titel of ["Handboek", "Registraties", "Dashboard", "Beheer", "Nostradamus"]) {
+  for (const titel of ["Registraties", "Dashboard", "Beheer", "Nostradamus"]) {
     const tegel = page.getByTestId("tegel").filter({ has: page.getByRole("heading", { name: titel }) });
     await expect(tegel).toHaveAttribute("aria-disabled", "true");
     await expect(tegel.getByText("Binnenkort")).toBeVisible();
   }
 });
 
-test("Proefitems-tegel opent het proefscherm; logo gaat terug naar start", async ({ page }) => {
+test("Handboek-tegel opent het handboek; logo gaat terug naar start", async ({ page }) => {
   await logIn(page, "managerHei");
-  await page.getByRole("link", { name: /Proefitems/ }).click();
-  await expect(page.getByRole("heading", { name: "Proefitems" })).toBeVisible();
+  await page.getByRole("link", { name: /Handboek/ }).click();
+  await expect(page.getByRole("heading", { name: "Handboek" })).toBeVisible();
   await page.getByRole("link", { name: "Naar het startscherm" }).click();
   await expect(page.getByRole("heading", { name: /^Welkom/ })).toBeVisible();
 });

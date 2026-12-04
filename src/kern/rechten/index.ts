@@ -11,16 +11,14 @@ export const RECHTEN = [
   "algemeen.bewerken",
   "vestiging.bekijken",
   "vestiging.bewerken",
-  "proef.bekijken",
-  "proef.bewerken",
 ] as const;
 export type Recht = (typeof RECHTEN)[number];
 
 // SPEC §4.2. Medewerker: welke onderdelen precies is nog open (§13.2); M4.
 const ROL_RECHTEN: Record<Rol, readonly Recht[]> = {
   org_beheerder: RECHTEN,
-  vestigingsmanager: ["algemeen.bekijken", "vestiging.bekijken", "proef.bekijken"],
-  medewerker: ["algemeen.bekijken", "vestiging.bekijken", "proef.bekijken"],
+  vestigingsmanager: ["algemeen.bekijken", "vestiging.bekijken"],
+  medewerker: ["algemeen.bekijken", "vestiging.bekijken"],
 };
 
 export type RolToewijzing = { rol: Rol; vestigingId: string | null };

@@ -3,7 +3,7 @@
  * (vanwege `server-only`) en verwacht DATABASE_URL_APP in de omgeving.
  *
  * Volgorde volgt de echte rechten: alleen de eerste beheerdersrol wordt met de beheerrol
- * gezet (gebruiker_rol heeft geen FORCE RLS); vestigingen, overige rollen en proefitems gaan
+ * gezet (gebruiker_rol heeft geen FORCE RLS); vestigingen, overige rollen en handboekinhoud gaan
  * via de app-rol met `withGebruiker`, dus door RLS heen.
  */
 import { sql } from "drizzle-orm";
@@ -20,15 +20,20 @@ export function controleerLokaal(url: string): void {
   if (!LOKAAL.has(host)) throw new Error(`Seed alleen op een lokale database (nu: ${host}).`);
 }
 
-// Minimale geldige PDF als nepbijlage.
-const NEP_PDF = new TextEncoder().encode(
-  "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[]/Count 0>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n",
+// 1×1-pixel PNG als nepafbeelding.
+const NEP_PNG = Uint8Array.from(
+  Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64"),
 );
+
+const tekst = (t: string) => ({ type: "paragraph" as const, content: [{ type: "text" as const, text: t }] });
 
 export type SeedResultaat = {
   gebruikers: Record<string, string>;
   vestigingen: Record<string, string>;
+  /** Afbeelding per vestiging (HHW/HEI), op de gepubliceerde vestigingspagina. */
   bijlagen: Record<string, string>;
+  /** Pagina-ids: algemeen, HHW, HEI (gepubliceerd) en conceptHHW (nooit gepubliceerd). */
+  paginas: Record<string, string>;
 };
 
 export async function zaaiBasis(
@@ -44,13 +49,13 @@ export async function zaaiBasis(
   const { maakGebruikerMetWachtwoord } = await import("../src/kern/auth/aanmaken");
   const { withGebruiker } = await import("../src/kern/db/withGebruiker");
   const { gebruikerRol, vestiging } = await import("../src/kern/db/schema");
-  const { maakItem } = await import("../src/modules/proef/service");
+  const handboek = await import("../src/modules/handboek/service");
 
   const beheerPool = new Pool({ connectionString: beheerUrl, max: 1 });
   const beheer = drizzle(beheerPool, { casing: "snake_case" });
   try {
     if (opties.opnieuw) {
-      await beheer.execute(sql`truncate handboek_publicatie, handboek_bijlage, handboek_versie, handboek_pagina, handboek_hoofdstuk, proef_bijlage, proef_item, gebruiker_rol, vestiging,
+      await beheer.execute(sql`truncate handboek_publicatie, handboek_bijlage, handboek_versie, handboek_pagina, handboek_hoofdstuk, gebruiker_rol, vestiging,
         sessie, account, verificatie, twee_factor, rate_limit, gebruiker cascade`);
     } else {
       const res = await beheer.execute<{ aantal: number }>(sql`select count(*)::int as aantal from gebruiker`);
@@ -73,7 +78,6 @@ export async function zaaiBasis(
     await beheer.insert(gebruikerRol).values({ gebruikerId: beheerderId, rol: "org_beheerder" });
 
     const vestigingen: Record<string, string> = {};
-    const bijlagen: Record<string, string> = {};
     await withGebruiker(beheerderId, async (tx) => {
       const rijen = await tx
         .insert(vestiging)
@@ -94,22 +98,40 @@ export async function zaaiBasis(
       }
     });
 
-    for (const v of TEST_VESTIGINGEN) {
-      await maakItem(beheerderId, {
-        vestigingId: vestigingen[v.code]!,
-        titel: `Proefitem ${v.code}`,
-        bestand: { naam: `proef-${v.code.toLowerCase()}.pdf`, type: "application/pdf", data: NEP_PDF },
+    // Handboek: één testhoofdstuk met nep-inhoud (geen echte bedrijfsprocedures).
+    const hoofdstuk = await handboek.maakHoofdstuk(beheerderId, {
+      naam: "Testhoofdstuk",
+      icoon: "info",
+      omschrijving: "Nep-inhoud voor de test",
+    });
+    const paginas: Record<string, string> = {};
+    const bijlagen: Record<string, string> = {};
+    const pagina = async (sleutel: string, titel: string, vestigingId: string | null, publiceren: boolean) => {
+      const p = await handboek.maakPagina(beheerderId, { hoofdstukId: hoofdstuk.id, titel, vestigingId });
+      paginas[sleutel] = p.id;
+      const inhoud: Record<string, unknown>[] = [tekst(`Nep-inhoud van ${titel}.`)];
+      if (sleutel === "HHW" || sleutel === "HEI") {
+        const { url } = await handboek.uploadAfbeelding(beheerderId, p.id, {
+          naam: `test-${sleutel.toLowerCase()}.png`,
+          type: "image/png",
+          data: NEP_PNG,
+        });
+        bijlagen[sleutel] = url.split("/").pop()!;
+        inhoud.push({ type: "image", attrs: { src: url, alt: `Testafbeelding ${sleutel}` } });
+      }
+      const v = await handboek.slaPaginaOp(beheerderId, p.id, {
+        titel,
+        inhoud: { type: "doc", content: inhoud } as never,
+        basisVersie: 1,
       });
-      // Id van de zojuist gemaakte bijlage (via de app-rol, als beheerder).
-      const res = await withGebruiker(beheerderId, (tx) =>
-        tx.execute<{ id: string }>(
-          sql`select id from proef_bijlage where vestiging_id = ${vestigingen[v.code]!}`,
-        ),
-      );
-      bijlagen[v.code] = res.rows[0]!.id;
-    }
+      if (publiceren) await handboek.publiceer(beheerderId, p.id, v.id, true);
+    };
+    await pagina("algemeen", "Testpagina algemeen", null, true);
+    await pagina("HHW", "Testpagina HHW", vestigingen.HHW!, true);
+    await pagina("HEI", "Testpagina HEI", vestigingen.HEI!, true);
+    await pagina("conceptHHW", "Testconcept HHW", vestigingen.HHW!, false);
 
-    return { gebruikers, vestigingen, bijlagen };
+    return { gebruikers, vestigingen, bijlagen, paginas };
   } finally {
     await beheerPool.end();
   }

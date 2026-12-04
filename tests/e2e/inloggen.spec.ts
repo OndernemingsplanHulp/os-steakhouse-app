@@ -27,7 +27,7 @@ test("zonder TOTP-code geen toegang", async ({ page }) => {
   await expect(page).toHaveURL(/\/inloggen\/tweestaps$/);
   await page.goto("/");
   await expect(page).toHaveURL(/\/inloggen$/);
-  const api = await page.request.get("/api/proef/items");
+  const api = await page.request.get(`/api/handboek/bestanden/${leesGegevens().bijlagen.HHW}`);
   expect(api.status()).toBe(401);
 });
 
@@ -80,7 +80,7 @@ test("eerste keer inloggen: tweestapsverificatie instellen is verplicht", async 
   await vulWachtwoordIn(page, testGebruiker("nieuw").naam);
   await expect(page).toHaveURL(/\/tweestaps-instellen$/);
   // Zonder tweestaps geen data via de API.
-  expect((await page.request.get("/api/proef/items")).status()).toBe(403);
+  expect((await page.request.get(`/api/handboek/bestanden/${leesGegevens().bijlagen.HHW}`)).status()).toBe(403);
 
   const antwoord = page.waitForResponse((r) => r.url().endsWith("/api/auth/two-factor/enable"));
   await page.getByLabel("Wachtwoord").fill(TEST_WACHTWOORD);
@@ -98,5 +98,5 @@ test("uitloggen beëindigt de sessie", async ({ page }) => {
   await logIn(page, "managerHei");
   await page.getByRole("button", { name: "Uitloggen" }).click();
   await expect(page).toHaveURL(/\/inloggen$/);
-  expect((await page.request.get("/api/proef/items")).status()).toBe(401);
+  expect((await page.request.get(`/api/handboek/bestanden/${leesGegevens().bijlagen.HHW}`)).status()).toBe(401);
 });

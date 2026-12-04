@@ -15,6 +15,7 @@ export const E2E_OMGEVING: Record<string, string> = {
   // Alleen in test: elke test krijgt een eigen IP, zodat de inloglimiet per test telt.
   AUTH_IP_HEADER: "x-forwarded-for",
   OPSLAG_MAP: "./opslag/e2e",
+  NEXT_DIST_DIR: ".next-e2e",
 };
 
 export default defineConfig({
@@ -33,10 +34,10 @@ export default defineConfig({
     { name: "desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } },
     {
       name: "tablet",
-      testMatch: /(smoke|startscherm)\.spec\.ts/,
+      testMatch: /(smoke|startscherm|handboek)\.spec\.ts/,
       use: { ...devices["Desktop Chrome"], viewport: { width: 1024, height: 768 }, hasTouch: true },
     },
-    { name: "ipad", testMatch: /(smoke|startscherm)\.spec\.ts/, use: { ...devices["iPad (gen 7) landscape"] } },
+    { name: "ipad", testMatch: /(smoke|startscherm|handboek)\.spec\.ts/, use: { ...devices["iPad (gen 7) landscape"] } },
   ],
   webServer: {
     command: `pnpm exec next dev --port ${POORT}`,

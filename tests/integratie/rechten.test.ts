@@ -10,37 +10,37 @@ const medewerkerHei: RolToewijzing[] = [{ rol: "medewerker", vestigingId: HEI }]
 describe("rechtenlaag (code)", () => {
   it("beheerder mag bekijken en bewerken op elke vestiging", () => {
     for (const v of [HHW, HEI]) {
-      expect(kan(beheerder, "proef.bekijken", v)).toBe(true);
-      expect(kan(beheerder, "proef.bewerken", v)).toBe(true);
+      expect(kan(beheerder, "vestiging.bekijken", v)).toBe(true);
+      expect(kan(beheerder, "vestiging.bewerken", v)).toBe(true);
     }
-    expect(toegestaneVestigingen(beheerder, "proef.bewerken")).toBe("alle");
+    expect(toegestaneVestigingen(beheerder, "vestiging.bewerken")).toBe("alle");
   });
 
   it("manager mag eigen vestiging bekijken", () => {
-    expect(kan(managerHhw, "proef.bekijken", HHW)).toBe(true);
-    expect(toegestaneVestigingen(managerHhw, "proef.bekijken")).toEqual([HHW]);
+    expect(kan(managerHhw, "vestiging.bekijken", HHW)).toBe(true);
+    expect(toegestaneVestigingen(managerHhw, "vestiging.bekijken")).toEqual([HHW]);
   });
 
   it("manager mag andere vestiging niet bekijken", () => {
-    expect(kan(managerHhw, "proef.bekijken", HEI)).toBe(false);
-    expect(() => vereisRecht(managerHhw, "proef.bekijken", HEI)).toThrow(GeenToegangFout);
+    expect(kan(managerHhw, "vestiging.bekijken", HEI)).toBe(false);
+    expect(() => vereisRecht(managerHhw, "vestiging.bekijken", HEI)).toThrow(GeenToegangFout);
   });
 
   it("manager en medewerker mogen niet bewerken, ook niet op eigen vestiging", () => {
-    expect(kan(managerHhw, "proef.bewerken", HHW)).toBe(false);
-    expect(kan(medewerkerHei, "proef.bewerken", HEI)).toBe(false);
-    expect(toegestaneVestigingen(managerHhw, "proef.bewerken")).toEqual([]);
+    expect(kan(managerHhw, "vestiging.bewerken", HHW)).toBe(false);
+    expect(kan(medewerkerHei, "vestiging.bewerken", HEI)).toBe(false);
+    expect(toegestaneVestigingen(managerHhw, "vestiging.bewerken")).toEqual([]);
   });
 
   it("zonder rollen mag niets (deny by default)", () => {
-    expect(kan([], "proef.bekijken", HHW)).toBe(false);
-    expect(toegestaneVestigingen([], "proef.bekijken")).toEqual([]);
+    expect(kan([], "vestiging.bekijken", HHW)).toBe(false);
+    expect(toegestaneVestigingen([], "vestiging.bekijken")).toEqual([]);
   });
 
   it("beheerdersrol mét vestiging geeft geen organisatiebreed recht", () => {
     const vreemd: RolToewijzing[] = [{ rol: "org_beheerder", vestigingId: HHW }];
-    expect(toegestaneVestigingen(vreemd, "proef.bekijken")).toEqual([HHW]);
-    expect(kan(vreemd, "proef.bekijken", HEI)).toBe(false);
+    expect(toegestaneVestigingen(vreemd, "vestiging.bekijken")).toEqual([HHW]);
+    expect(kan(vreemd, "vestiging.bekijken", HEI)).toBe(false);
   });
 });
 

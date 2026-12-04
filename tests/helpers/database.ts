@@ -27,7 +27,7 @@ export type Basis = {
 export async function legeDatabase(): Promise<void> {
   const { pool, db } = beheerVerbinding();
   try {
-    await db.execute(sql`truncate handboek_publicatie, handboek_bijlage, handboek_versie, handboek_pagina, handboek_hoofdstuk, proef_bijlage, proef_item, gebruiker_rol, vestiging,
+    await db.execute(sql`truncate handboek_publicatie, handboek_bijlage, handboek_versie, handboek_pagina, handboek_hoofdstuk, gebruiker_rol, vestiging,
       sessie, account, verificatie, twee_factor, rate_limit, gebruiker cascade`);
   } finally {
     await pool.end();
