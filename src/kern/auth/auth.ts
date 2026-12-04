@@ -56,6 +56,11 @@ export const auth = betterAuth({
   },
   advanced: {
     cookiePrefix: "os",
+    // Header met het echte client-IP; alleen zetten als een vertrouwde proxy die header
+    // overschrijft (hostingkeuze M5). Zonder: één gedeelde teller per pad (veilig, strenger).
+    ...(process.env.AUTH_IP_HEADER
+      ? { ipAddress: { ipAddressHeaders: [process.env.AUTH_IP_HEADER] } }
+      : {}),
   },
   plugins: [
     username({

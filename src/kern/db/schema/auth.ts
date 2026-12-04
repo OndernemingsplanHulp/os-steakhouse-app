@@ -5,7 +5,7 @@
  */
 import { bigint, boolean, index, integer, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 
-const tijd = (naam?: string) => timestamp(naam, { withTimezone: true, mode: "date" });
+const tijd = () => timestamp({ withTimezone: true, mode: "date" });
 
 export const gebruiker = pgTable("gebruiker", {
   id: text().primaryKey(),
