@@ -1,5 +1,5 @@
-/** Rooktest op desktop, tablet (1024×768) en iPad (WebKit). */
-import { expect, logIn, test } from "./fixtures";
+/** Rooktest op desktop, tablet (1024×768), iPad en telefoon (beide WebKit). */
+import { expect, logIn, tegel, test } from "./fixtures";
 
 test("inlogscherm: logo, labels en grote knoppen", async ({ page }) => {
   await page.goto("/inloggen");
@@ -12,15 +12,16 @@ test("inlogscherm: logo, labels en grote knoppen", async ({ page }) => {
 });
 
 test("startscherm en handboek zonder horizontaal scrollen", async ({ page }) => {
-  const breedte = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  const breedte = () =>
+    page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   await logIn(page, "beheerder");
   await expect(page.getByTestId("tegel").first()).toBeVisible();
   expect(await breedte()).toBeLessThanOrEqual(0);
   await page.getByRole("link", { name: /Handboek/ }).click();
-  await page.getByRole("link", { name: /Testhoofdstuk/ }).click();
+  await tegel(page, /Testhoofdstuk/).click();
   await expect(page.getByRole("heading", { name: "Nieuwe pagina" })).toBeVisible();
   expect(await breedte()).toBeLessThanOrEqual(0);
-  await page.getByRole("link", { name: /Testpagina HHW/ }).click();
+  await tegel(page, /Testpagina HHW/).click();
   await expect(page.getByRole("img", { name: "Testafbeelding HHW" })).toBeVisible();
   expect(await breedte()).toBeLessThanOrEqual(0);
 });

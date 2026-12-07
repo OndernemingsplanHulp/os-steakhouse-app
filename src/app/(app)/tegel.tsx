@@ -1,42 +1,42 @@
 import Link from "next/link";
-import type { LucideIcon } from "lucide-react";
+import type { ReactNode } from "react";
 import { cn } from "@/kern/ui/utils";
 
-export type TegelGegevens = {
+/**
+ * Tegel (ontwerp A): horizontaal blok met alleen icoon + titel. Zonder href is het onderdeel
+ * er nog niet: gedimd, niet klikbaar, en voor schermlezers "binnenkort".
+ */
+export function Tegel({
+  titel,
+  icoon,
+  href,
+  extern,
+}: {
   titel: string;
-  omschrijving: string;
-  icoon: LucideIcon;
-  /** Zonder href: onderdeel bestaat nog niet en wordt als "binnenkort" getoond. */
+  icoon: ReactNode;
   href?: string;
   extern?: boolean;
-};
-
-const basis =
-  "flex min-h-36 flex-col gap-3 rounded-2xl border border-border bg-card p-5 text-left transition-colors";
-
-/** Grote tegel op het startscherm (SPEC §10.4). */
-export function Tegel({ titel, omschrijving, icoon: Icoon, href, extern }: TegelGegevens) {
+}) {
+  const basis =
+    "flex h-22 items-center gap-4 rounded-2xl bg-card px-6 text-left text-[17px] font-semibold transition-colors";
   const inhoud = (
     <>
-      <div className="flex items-center justify-between gap-2">
-        <Icoon aria-hidden className={cn("size-8", href ? "text-messing" : "text-muted-foreground")} />
-        {!href && (
-          <span className="rounded-md border border-border px-2 py-0.5 text-xs text-muted-foreground">
-            Binnenkort
-          </span>
-        )}
-      </div>
-      <div>
-        <h2 className="text-xl font-semibold">{titel}</h2>
-        <p className="mt-1 text-muted-foreground">{omschrijving}</p>
-      </div>
+      <span className="text-messing [&_svg]:size-7" aria-hidden>
+        {icoon}
+      </span>
+      <h2 className="min-w-0 truncate">{titel}</h2>
     </>
   );
-
   if (!href) {
     return (
-      <div className={cn(basis, "opacity-60")} aria-disabled="true" data-testid="tegel">
+      <div
+        className={cn(basis, "opacity-40")}
+        aria-disabled="true"
+        title="Binnenkort"
+        data-testid="tegel"
+      >
         {inhoud}
+        <span className="sr-only">(binnenkort)</span>
       </div>
     );
   }
@@ -46,11 +46,20 @@ export function Tegel({ titel, omschrijving, icoon: Icoon, href, extern }: Tegel
       data-testid="tegel"
       className={cn(
         basis,
-        "hover:border-messing/60 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/60",
+        "hover:bg-secondary focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/60",
       )}
       {...(extern ? { target: "_blank", rel: "noopener noreferrer" } : {})}
     >
       {inhoud}
     </Link>
+  );
+}
+
+/** Raster van tegels: naast elkaar en samen altijd de volle breedte van het inhoudsvlak. */
+export function Tegels({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <nav aria-label={label}>
+      <ul className="grid grid-cols-[repeat(auto-fit,minmax(14rem,1fr))] gap-3.5">{children}</ul>
+    </nav>
   );
 }

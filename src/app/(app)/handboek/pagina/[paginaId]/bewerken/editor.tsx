@@ -98,9 +98,16 @@ export function Editor({ paginaId, titel: beginTitel, inhoud, basisVersie }: Pro
         <EditorContent editor={editor} />
       </div>
       <Foutmelding tekst={fout} />
-      <div className="sticky bottom-0 -mx-4 flex flex-wrap items-center gap-3 border-t border-border bg-background/95 px-4 py-3 backdrop-blur">
+      <div className="sticky bottom-0 -mx-4 flex flex-wrap items-center gap-3 border-t border-border bg-background/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur">
         <Button onClick={opslaan} disabled={bezig || !titel.trim()}>
-          <Save aria-hidden /> {bezig ? "Bezig met opslaan…" : "Opslaan als concept"}
+          <Save aria-hidden />{" "}
+          {bezig ? (
+            "Bezig met opslaan…"
+          ) : (
+            <>
+              Opslaan<span className="max-sm:hidden"> als concept</span>
+            </>
+          )}
         </Button>
         {gewijzigd ? (
           <BevestigKnop
@@ -116,7 +123,7 @@ export function Editor({ paginaId, titel: beginTitel, inhoud, basisVersie }: Pro
             Annuleren
           </Button>
         )}
-        <span className="text-sm text-muted-foreground">
+        <span className={cn("text-sm text-muted-foreground", !gewijzigd && "max-sm:hidden")}>
           {gewijzigd ? "Niet-opgeslagen wijzigingen" : "Opslaan maakt een nieuwe versie; publiceren doe je daarna."}
         </span>
       </div>
@@ -168,7 +175,7 @@ function Werkbalk({ editor, paginaId, onFout }: { editor: TiptapEditor; paginaId
     <div
       role="toolbar"
       aria-label="Opmaak"
-      className="sticky top-[61px] z-10 flex flex-wrap gap-1 rounded-t-xl border border-border bg-card p-1.5"
+      className="sticky top-16 z-10 flex flex-wrap gap-1 rounded-t-xl border border-border bg-card p-1.5"
     >
       <Knop label="Kop" actief={s.h2} onClick={() => c().toggleHeading({ level: 2 }).run()}>
         <Heading2 />

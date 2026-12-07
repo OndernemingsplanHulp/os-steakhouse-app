@@ -19,3 +19,7 @@ Eén regel per afgeronde taak. Nieuwste onderaan.
 | 2026-12-04 | M1 | Proefmodule verwijderd; tests (integratie + e2e desktop/tablet/iPad) op het handboek; eigen 404-pagina |
 | 2026-12-07 | M1 | Rechtenwijziging handboek (manager: eigen vestigingspagina's) vastgelegd als to-do; UX-onderzoek en drie ontwerpvarianten in `docs/ontwerp/` |
 | 2026-12-07 | M1 | Ontwerp A uitgewerkt als klikbaar voorbeeld (`docs/ontwerp/ontwerp-a.html`); huisstijlkleuren naar het zwart van het logo |
+| 2026-12-07 | M1 | Ontwerp A gebouwd: logo-zwart, tegels, werkbalk (Apple HIG), accountmenu, handboek-zijbalk (in-/uitklapbaar, overlay op iPad staand, vegen), zoeken met rechtencontrole + tests |
+| 2026-12-07 | M1 | Responsive voor telefoon: kleinere marges/koppen, werkbalktitel verborgen naast acties, compacte opslaanbalk in editor, 404 met werkbalk; e2e-project "telefoon" (iPhone, WebKit) + zijbalktest |
+| 2026-12-07 | M1 | Desktop: inhoud gecentreerd (max. 1280 px, leespagina 768 px) en tegels vullen samen de volle breedte |
+| 2026-12-07 | M1 | Skill ui-ux-pro-max beoordeeld en geïnstalleerd in `.claude/skills/` (alleen als nakijklijst), afspraak in CLAUDE.md |

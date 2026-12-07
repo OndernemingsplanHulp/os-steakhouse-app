@@ -1,6 +1,6 @@
 import { TEST_WACHTWOORD, testGebruiker } from "../helpers/testdata";
 import { geheimUitUri, totpCode } from "../helpers/totp";
-import { expect, logIn, test, vulWachtwoordIn } from "./fixtures";
+import { expect, logIn, logUit, test, vulWachtwoordIn } from "./fixtures";
 import { leesGegevens } from "./gegevens";
 
 const ONJUIST = "Naam of wachtwoord onjuist.";
@@ -96,7 +96,6 @@ test("eerste keer inloggen: tweestapsverificatie instellen is verplicht", async 
 
 test("uitloggen beëindigt de sessie", async ({ page }) => {
   await logIn(page, "managerHei");
-  await page.getByRole("button", { name: "Uitloggen" }).click();
-  await expect(page).toHaveURL(/\/inloggen$/);
+  await logUit(page);
   expect((await page.request.get(`/api/handboek/bestanden/${leesGegevens().bijlagen.HHW}`)).status()).toBe(401);
 });

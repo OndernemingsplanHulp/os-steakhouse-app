@@ -5,7 +5,7 @@
  */
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { and, asc, desc, eq, inArray, isNotNull, isNull, max, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, inArray, isNotNull, isNull, max, or, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import {
   gebruiker,
@@ -182,6 +182,152 @@ async function paginaLijst(
     heeftConcept: beheerder && (r.gepubliceerdNr === null || (r.laatsteNr ?? 0) > r.gepubliceerdNr),
     gearchiveerd: r.gearchiveerd,
   }));
+}
+
+export type NavigatieSectie = {
+  id: string;
+  naam: string;
+  icoon: string;
+  paginas: { id: string; titel: string; vestigingCode: string | null; concept: boolean }[];
+};
+
+/**
+ * Zijbalk van het handboek: secties (hoofdstukken) met de pagina's die de gebruiker mag zien.
+ * Gearchiveerde hoofdstukken en pagina's staan er niet in. Lezers zien alleen secties met inhoud.
+ */
+export async function navigatie(gebruikerId: string) {
+  return withGebruiker(gebruikerId, async (tx) => {
+    const { t, beheerder } = await context(tx, gebruikerId);
+    const secties = await tx
+      .select({
+        id: handboekHoofdstuk.id,
+        naam: handboekHoofdstuk.naam,
+        icoon: handboekHoofdstuk.icoon,
+      })
+      .from(handboekHoofdstuk)
+      .where(eq(handboekHoofdstuk.gearchiveerd, false))
+      .orderBy(asc(handboekHoofdstuk.volgorde), asc(handboekHoofdstuk.naam));
+    const laatste = tx
+      .select({ paginaId: handboekVersie.paginaId, nr: max(handboekVersie.versienummer).as("nr") })
+      .from(handboekVersie)
+      .groupBy(handboekVersie.paginaId)
+      .as("laatste");
+    const gepubliceerd = tx
+      .select({ id: handboekVersie.id, nr: handboekVersie.versienummer })
+      .from(handboekVersie)
+      .as("gepubliceerd");
+    const paginas = await tx
+      .select({
+        id: handboekPagina.id,
+        hoofdstukId: handboekPagina.hoofdstukId,
+        titel: handboekPagina.titel,
+        vestigingCode: vestiging.code,
+        laatsteNr: laatste.nr,
+        gepubliceerdNr: gepubliceerd.nr,
+      })
+      .from(handboekPagina)
+      .leftJoin(vestiging, eq(vestiging.id, handboekPagina.vestigingId))
+      .leftJoin(laatste, eq(laatste.paginaId, handboekPagina.id))
+      .leftJoin(gepubliceerd, eq(gepubliceerd.id, handboekPagina.gepubliceerdeVersieId))
+      .where(and(eq(handboekPagina.gearchiveerd, false), zichtbaar(t)))
+      .orderBy(asc(handboekPagina.volgorde), asc(handboekPagina.titel));
+    const perSectie = new Map<string, NavigatieSectie["paginas"]>();
+    for (const p of paginas) {
+      const lijst = perSectie.get(p.hoofdstukId) ?? [];
+      lijst.push({
+        id: p.id,
+        titel: p.titel,
+        vestigingCode: p.vestigingCode,
+        concept: beheerder && (p.gepubliceerdNr === null || (p.laatsteNr ?? 0) > p.gepubliceerdNr),
+      });
+      perSectie.set(p.hoofdstukId, lijst);
+    }
+    const uit: NavigatieSectie[] = secties.map((s) => ({
+      ...s,
+      paginas: perSectie.get(s.id) ?? [],
+    }));
+    return { beheerder, secties: beheerder ? uit : uit.filter((s) => s.paginas.length > 0) };
+  });
+}
+
+const zoekSchema = z.string().trim().min(2).max(100);
+
+export type Zoekresultaat = {
+  paginaId: string;
+  titel: string;
+  hoofdstukNaam: string;
+  vestigingNaam: string | null;
+  fragment: string;
+};
+
+/** Tekst uit Tiptap-JSON (alle `text`-velden) als één regel. */
+function platteTekst(teksten: unknown): string {
+  return Array.isArray(teksten)
+    ? teksten
+        .filter((t) => typeof t === "string")
+        .join(" ")
+        .replace(/\s+/g, " ")
+    : "";
+}
+
+function fragmentRond(tekst: string, term: string): string {
+  const i = tekst.toLowerCase().indexOf(term.toLowerCase());
+  if (i === -1) return tekst.slice(0, 140) + (tekst.length > 140 ? "…" : "");
+  const begin = Math.max(0, i - 60);
+  const eind = Math.min(tekst.length, i + term.length + 80);
+  return (begin > 0 ? "…" : "") + tekst.slice(begin, eind) + (eind < tekst.length ? "…" : "");
+}
+
+/**
+ * Zoeken op titel en tekst, alleen in wat de gebruiker mag zien. Lezers zoeken in de
+ * gepubliceerde versie, beheerders in de laatste versie. `null` = ongeldige zoekterm.
+ */
+export async function zoek(gebruikerId: string, term: string): Promise<Zoekresultaat[] | null> {
+  const parsed = zoekSchema.safeParse(term);
+  if (!parsed.success) return null;
+  const q = parsed.data;
+  // LIKE-jokertekens (% _ \) letterlijk zoeken.
+  const patroon = `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+  return withGebruiker(gebruikerId, async (tx) => {
+    const { t, beheerder } = await context(tx, gebruikerId);
+    const versieId = beheerder
+      ? sql`(select ${handboekVersie.id} from ${handboekVersie} where ${handboekVersie.paginaId} = ${handboekPagina.id} order by ${handboekVersie.versienummer} desc limit 1)`
+      : sql`${handboekPagina.gepubliceerdeVersieId}`;
+    const teksten = sql<unknown>`jsonb_path_query_array(${handboekVersie.inhoud}, '$.**.text')`;
+    const rijen = await tx
+      .select({
+        paginaId: handboekPagina.id,
+        titel: handboekVersie.titel,
+        hoofdstukNaam: handboekHoofdstuk.naam,
+        vestigingNaam: vestiging.naam,
+        teksten,
+      })
+      .from(handboekPagina)
+      .innerJoin(handboekVersie, eq(handboekVersie.id, versieId))
+      .innerJoin(handboekHoofdstuk, eq(handboekHoofdstuk.id, handboekPagina.hoofdstukId))
+      .leftJoin(vestiging, eq(vestiging.id, handboekPagina.vestigingId))
+      .where(
+        and(
+          eq(handboekPagina.gearchiveerd, false),
+          eq(handboekHoofdstuk.gearchiveerd, false),
+          zichtbaar(t),
+          or(ilike(handboekVersie.titel, patroon), sql`${teksten}::text ilike ${patroon}`),
+        ),
+      )
+      .orderBy(
+        asc(handboekHoofdstuk.volgorde),
+        asc(handboekPagina.volgorde),
+        asc(handboekVersie.titel),
+      )
+      .limit(50);
+    return rijen.map((r) => ({
+      paginaId: r.paginaId,
+      titel: r.titel,
+      hoofdstukNaam: r.hoofdstukNaam,
+      vestigingNaam: r.vestigingNaam,
+      fragment: fragmentRond(platteTekst(r.teksten), q),
+    }));
+  });
 }
 
 export type VersieWeergave = {

@@ -1,14 +1,18 @@
 "use client";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { Archive, EyeOff, Pencil, RotateCcw, Send, Settings2 } from "lucide-react";
+import { Archive, EyeOff, Send, Settings2 } from "lucide-react";
 import { BevestigKnop } from "@/kern/ui/bevestig-knop";
-import { Button, buttonVariants } from "@/kern/ui/button";
+import { Button } from "@/kern/ui/button";
 import { Label } from "@/kern/ui/label";
 import { StatusLabel } from "@/kern/ui/labels";
 import { Foutmelding } from "@/kern/ui/merk";
-import { archiveerPaginaActie, publiceerActie, trekInActie, wijzigPaginaInstellingenActie } from "../../acties";
+import {
+  archiveerPaginaActie,
+  publiceerActie,
+  trekInActie,
+  wijzigPaginaInstellingenActie,
+} from "../../acties";
 
 type Props = {
   paginaId: string;
@@ -23,7 +27,10 @@ type Props = {
   vestigingen: { id: string; naam: string }[];
 };
 
-/** Beheerbalk boven een handboekpagina (alleen beheerders; acties worden server-side opnieuw gecontroleerd). */
+/**
+ * Beheerbalk boven een handboekpagina (alleen beheerders; acties worden server-side opnieuw gecontroleerd).
+ * Wijzig en Versies staan in de werkbalk; hier status, publiceren en de minder gebruikte acties.
+ */
 export function Beheerbalk(p: Props) {
   const router = useRouter();
   const [paneel, setPaneel] = useState<"publiceren" | "instellingen" | null>(null);
@@ -43,7 +50,10 @@ export function Beheerbalk(p: Props) {
   const status = p.gearchiveerd ? "gearchiveerd" : p.isConcept ? "concept" : "gepubliceerd";
 
   return (
-    <section aria-label="Beheer van deze pagina" className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4">
+    <section
+      aria-label="Beheer van deze pagina"
+      className="flex flex-col gap-3 rounded-2xl bg-card p-4"
+    >
       <div className="flex flex-wrap items-center gap-3">
         <StatusLabel status={status} />
         <span className="text-sm text-muted-foreground">
@@ -55,18 +65,15 @@ export function Beheerbalk(p: Props) {
         </span>
       </div>
       <div className="flex flex-wrap gap-2">
-        <Link href={`/handboek/pagina/${p.paginaId}/bewerken`} className={buttonVariants()}>
-          <Pencil aria-hidden /> Bewerken
-        </Link>
         {p.isConcept && !p.gearchiveerd && (
-          <Button variant="outline" onClick={() => setPaneel(paneel === "publiceren" ? null : "publiceren")}>
+          <Button onClick={() => setPaneel(paneel === "publiceren" ? null : "publiceren")}>
             <Send aria-hidden /> Publiceren
           </Button>
         )}
-        <Link href={`/handboek/pagina/${p.paginaId}/versies`} className={buttonVariants({ variant: "outline" })}>
-          <RotateCcw aria-hidden /> Versies
-        </Link>
-        <Button variant="outline" onClick={() => setPaneel(paneel === "instellingen" ? null : "instellingen")}>
+        <Button
+          variant="ghost"
+          onClick={() => setPaneel(paneel === "instellingen" ? null : "instellingen")}
+        >
           <Settings2 aria-hidden /> Instellingen
         </Button>
         {p.gepubliceerd && (
@@ -87,7 +94,10 @@ export function Beheerbalk(p: Props) {
             vraag="Pagina archiveren? Lezers zien hem niet meer; de geschiedenis blijft bewaard."
             bevestigLabel="Ja, archiveren"
             onBevestig={() =>
-              voer(() => archiveerPaginaActie(p.paginaId, true), () => router.push(`/handboek/${p.hoofdstukId}`))
+              voer(
+                () => archiveerPaginaActie(p.paginaId, true),
+                () => router.push(`/handboek/${p.hoofdstukId}`),
+              )
             }
           >
             <Archive aria-hidden /> Archiveren
@@ -98,11 +108,19 @@ export function Beheerbalk(p: Props) {
       {paneel === "publiceren" && (
         <form
           className="flex flex-col gap-3 rounded-xl border border-messing/50 p-4"
-          action={(fd) => voer(() => publiceerActie(p.paginaId, p.versieId, fd.get("goedgekeurd") === "ja"))}
+          action={(fd) =>
+            voer(() => publiceerActie(p.paginaId, p.versieId, fd.get("goedgekeurd") === "ja"))
+          }
         >
           <p className="font-medium">Is deze tekst goedgekeurd door Os?</p>
           <label className="flex min-h-12 items-center gap-3">
-            <input type="checkbox" name="goedgekeurd" value="ja" required className="size-6 accent-[var(--messing)]" />
+            <input
+              type="checkbox"
+              name="goedgekeurd"
+              value="ja"
+              required
+              className="size-6 accent-[var(--messing)]"
+            />
             Ja, deze tekst is goedgekeurd en mag zichtbaar worden voor de vestigingen.
           </label>
           <div>
@@ -115,7 +133,7 @@ export function Beheerbalk(p: Props) {
 
       {paneel === "instellingen" && (
         <form
-          className="grid gap-4 rounded-xl border border-border p-4 sm:grid-cols-2"
+          className="grid gap-4 rounded-xl bg-background/60 p-4 sm:grid-cols-2"
           action={(fd) =>
             voer(() =>
               wijzigPaginaInstellingenActie(p.paginaId, {

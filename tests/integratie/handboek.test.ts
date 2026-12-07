@@ -18,6 +18,7 @@ import {
   hoofdstukMetPaginas,
   maakHoofdstuk,
   maakPagina,
+  navigatie,
   paginaWeergave,
   publiceer,
   slaPaginaOp,
@@ -27,6 +28,7 @@ import {
   wijzigHoofdstuk,
   zetHoofdstukGearchiveerd,
   zetPaginaGearchiveerd,
+  zoek,
 } from "@/modules/handboek/service";
 import { maakBasis, type Basis } from "../helpers/database";
 
@@ -97,6 +99,63 @@ describe("lezen per bereik", () => {
   it("gebruiker zonder rol ziet geen hoofdstukken", async () => {
     expect((await hoofdstukken(b.zonderRol)).hoofdstukken).toEqual([]);
     expect(await hoofdstukMetPaginas(b.zonderRol, hoofdstuk)).toBeNull();
+  });
+});
+
+describe("zijbalk-navigatie per bereik", () => {
+  const sectie = async (gebruiker: string) =>
+    (await navigatie(gebruiker)).secties.find((s) => s.id === hoofdstuk);
+
+  it("manager HHW: algemeen + HHW, geen HEI, geen concept", async () => {
+    const s = await sectie(b.managerHhw);
+    expect(s!.paginas.map((p) => p.titel).sort()).toEqual(["Huisregels", "Sluitlijst HHW"]);
+    expect(s!.paginas.find((p) => p.titel === "Sluitlijst HHW")!.vestigingCode).toBe("HHW");
+    expect(s!.paginas.every((p) => !p.concept)).toBe(true);
+  });
+
+  it("manager HEI: algemeen + HEI", async () => {
+    const s = await sectie(b.managerHei);
+    expect(s!.paginas.map((p) => p.titel).sort()).toEqual(["Huisregels", "Sluitlijst HEI"]);
+  });
+
+  it("beheerder: alles, concept herkenbaar", async () => {
+    const s = await sectie(b.beheerder);
+    expect(s!.paginas).toHaveLength(4);
+    expect(s!.paginas.find((p) => p.id === concept)!.concept).toBe(true);
+    expect(s!.paginas.find((p) => p.id === algemeen)!.concept).toBe(false);
+  });
+
+  it("gebruiker zonder rol: geen secties", async () => {
+    expect((await navigatie(b.zonderRol)).secties).toEqual([]);
+  });
+});
+
+describe("zoeken per bereik", () => {
+  const titels = async (gebruiker: string, term: string) =>
+    (await zoek(gebruiker, term))!.map((r) => r.titel).sort();
+
+  it("manager vindt alleen pagina's van het eigen bereik", async () => {
+    expect(await titels(b.managerHhw, "sluitlijst")).toEqual(["Sluitlijst HHW"]);
+    expect(await titels(b.managerHei, "sluitlijst")).toEqual(["Sluitlijst HEI"]);
+    expect(await titels(b.beheerder, "sluitlijst")).toEqual(["Sluitlijst HEI", "Sluitlijst HHW"]);
+  });
+
+  it("concepten zijn alleen vindbaar voor de beheerder", async () => {
+    expect(await titels(b.managerHhw, "goedgekeurd")).toEqual([]);
+    expect(await titels(b.beheerder, "goedgekeurd")).toEqual(["Nog niet goedgekeurd"]);
+  });
+
+  it("zoekt ook in de tekst en geeft een fragment", async () => {
+    const [r] = (await zoek(b.managerHhw, "inhoud huis"))!;
+    expect(r!.titel).toBe("Huisregels");
+    expect(r!.fragment.toLowerCase()).toContain("inhoud huis");
+  });
+
+  it("jokertekens worden letterlijk gezocht; te korte term is ongeldig", async () => {
+    expect(await zoek(b.beheerder, "%%")).toEqual([]);
+    expect(await zoek(b.beheerder, "__")).toEqual([]);
+    expect(await zoek(b.beheerder, "a")).toBeNull();
+    expect(await zoek(b.zonderRol, "sluitlijst")).toEqual([]);
   });
 });
 

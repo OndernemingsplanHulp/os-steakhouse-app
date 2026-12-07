@@ -7,7 +7,9 @@ import { leesGegevens } from "./gegevens";
 export const test = basis.extend({
   extraHTTPHeaders: async ({}, gebruik, info) => {
     const n = (info.workerIndex * 1000 + info.repeatEachIndex * 100 + hash(info.testId)) % 65000;
-    await gebruik({ "x-forwarded-for": `10.${(n >> 8) & 255}.${n & 255}.${(Date.now() % 250) + 1}` });
+    await gebruik({
+      "x-forwarded-for": `10.${(n >> 8) & 255}.${n & 255}.${(Date.now() % 250) + 1}`,
+    });
   },
 });
 export { expect };
@@ -29,7 +31,24 @@ export async function vulWachtwoordIn(page: Page, naam: string, wachtwoord = TES
 export async function logIn(page: Page, sleutel: string) {
   await vulWachtwoordIn(page, testGebruiker(sleutel).naam);
   await expect(page).toHaveURL(/\/inloggen\/tweestaps$/);
-  await page.getByLabel("Code uit je authenticator-app").fill(totpCode(leesGegevens().totpGeheimen[sleutel]!));
+  await page
+    .getByLabel("Code uit je authenticator-app")
+    .fill(totpCode(leesGegevens().totpGeheimen[sleutel]!));
   await page.getByRole("button", { name: "Bevestigen" }).click();
   await expect(page.getByRole("heading", { name: /^Welkom/ })).toBeVisible();
 }
+
+/** Uitloggen via het accountmenu rechtsboven. */
+export async function logUit(page: Page) {
+  await page.getByRole("button", { name: "Account" }).click();
+  await page.getByRole("button", { name: "Uitloggen" }).click();
+  await expect(page).toHaveURL(/\/inloggen$/);
+}
+
+/** Tegel in het inhoudsvlak (niet de gelijknamige link in de zijbalk). */
+export const tegel = (page: Page, naam: RegExp | string) =>
+  page.getByRole("main").getByRole("link", { name: naam });
+
+/** De zijbalk van het handboek. */
+export const zijbalk = (page: Page) =>
+  page.getByRole("complementary", { name: "Handboek-navigatie" });

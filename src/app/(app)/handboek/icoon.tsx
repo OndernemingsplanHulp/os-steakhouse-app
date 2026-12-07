@@ -28,5 +28,5 @@ const ICONEN: Record<Naam, LucideIcon> = {
 
 export function HoofdstukIcoon({ naam, className }: { naam: string; className?: string }) {
   const Icoon = ICONEN[naam as Naam] ?? BookOpen;
-  return <Icoon aria-hidden className={className} />;
+  return <Icoon aria-hidden className={className} strokeWidth={1.75} />;
 }

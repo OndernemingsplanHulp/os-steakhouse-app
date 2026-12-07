@@ -1,41 +1,54 @@
-import { BarChart3, BookOpen, ClipboardList, Clock, Settings } from "lucide-react";
+import Image from "next/image";
+import { BookOpen, ClipboardList, Clock, Settings } from "lucide-react";
 import { vereisGebruiker } from "@/kern/auth/sessie";
 import { isBeheerder } from "@/kern/rechten";
 import { mijnToewijzingen } from "@/kern/rechten/eigen";
-import { Tegel, type TegelGegevens } from "./tegel";
+import { Tegel, Tegels } from "./tegel";
+import { Werkbalk } from "./werkbalk";
+
+const lijn = { strokeWidth: 1.75 } as const;
 
 /**
- * Startscherm (SPEC §10.4): grote tegels naar de onderdelen waar de gebruiker recht op heeft.
- * Onderdelen die nog niet gebouwd zijn staan er als "binnenkort" (besluit 2026-12-04).
+ * Startscherm (SPEC §10.4, ontwerp A): alleen tegels met icoon en titel. Onderdelen die nog niet
+ * gebouwd zijn staan gedimd; het dashboard verschijnt pas als het bestaat (besluit 2026-12-07).
  */
 export default async function Startscherm() {
   const gebruiker = await vereisGebruiker();
   const beheerder = isBeheerder(await mijnToewijzingen(gebruiker.id));
 
-  const tegels: TegelGegevens[] = [
-    { titel: "Handboek", omschrijving: "Werkwijzen, recepten en afspraken", icoon: BookOpen, href: "/handboek" },
-    { titel: "Registraties", omschrijving: "Formulieren invullen en terugzien", icoon: ClipboardList },
-    ...(beheerder
-      ? [
-          { titel: "Dashboard", omschrijving: "Financieel overzicht per vestiging", icoon: BarChart3 },
-          { titel: "Beheer", omschrijving: "Gebruikers, vestigingen en instellingen", icoon: Settings },
-        ]
-      : []),
-    { titel: "Nostradamus", omschrijving: "Rooster en inklokken", icoon: Clock },
-  ];
-
   return (
-    <main className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold">Welkom, {gebruiker.naam}</h1>
-      <nav aria-label="Onderdelen">
-        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          {tegels.map((t) => (
-            <li key={t.titel}>
-              <Tegel {...t} />
+    <>
+      <Werkbalk
+        links={
+          <Image
+            src="/os-steakhouse-logo.png"
+            alt="OS Steakhouse"
+            width={56}
+            height={56}
+            priority
+            className="ml-1"
+          />
+        }
+      />
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 pt-6 pb-12 sm:px-12 sm:pt-8">
+        <h1 className="sr-only">Welkom, {gebruiker.naam}</h1>
+        <Tegels label="Onderdelen">
+          <li>
+            <Tegel titel="Handboek" icoon={<BookOpen {...lijn} />} href="/handboek" />
+          </li>
+          <li>
+            <Tegel titel="Registraties" icoon={<ClipboardList {...lijn} />} />
+          </li>
+          {beheerder && (
+            <li>
+              <Tegel titel="Beheer" icoon={<Settings {...lijn} />} />
             </li>
-          ))}
-        </ul>
-      </nav>
-    </main>
+          )}
+          <li>
+            <Tegel titel="Nostradamus" icoon={<Clock {...lijn} />} />
+          </li>
+        </Tegels>
+      </main>
+    </>
   );
 }

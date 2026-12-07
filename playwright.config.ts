@@ -31,13 +31,14 @@ export default defineConfig({
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
   use: { baseURL: BASIS_URL, trace: "retain-on-failure", locale: "nl-NL" },
   projects: [
-    { name: "desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } },
+    { name: "desktop", testIgnore: /telefoon\.spec\.ts/, use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } },
     {
       name: "tablet",
       testMatch: /(smoke|startscherm|handboek)\.spec\.ts/,
       use: { ...devices["Desktop Chrome"], viewport: { width: 1024, height: 768 }, hasTouch: true },
     },
     { name: "ipad", testMatch: /(smoke|startscherm|handboek)\.spec\.ts/, use: { ...devices["iPad (gen 7) landscape"] } },
+    { name: "telefoon", testMatch: /(smoke|telefoon)\.spec\.ts/, use: { ...devices["iPhone 13"] } },
   ],
   webServer: {
     command: `pnpm exec next dev --port ${POORT}`,
