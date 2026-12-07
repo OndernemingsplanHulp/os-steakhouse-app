@@ -689,7 +689,7 @@ Doel: terugkerende werkzaamheden (bijv. openingslijsten, sluitlijsten, dagelijks
 
 - **Checklist** = titel + afvinkpunten. Punten zijn alleen **vinkjes**; geen waarden per punt. Inhoud en indeling komen uit het Word-document van Os (§13.24) — niet zelf invullen.
 - **Bereik:** algemeen (`vestiging_id = NULL`) of één vestiging. Een manager ziet alleen algemene checklists en die van de eigen vestiging.
-- **Beheren** (beheeromgeving): beheerder alles (algemeen + elke vestiging); **vestigingsmanager alleen checklists van de eigen vestiging**, nooit algemene of andere vestigingen — ook niet via API of SQL. Wijzigen = concept → publiceren = nieuwe versie. Een manager **publiceert zelf** (besloten 2026-12-07); overige details: §13.23.
+- **Beheren** (beheeromgeving): beheerder alles (algemeen + elke vestiging); **vestigingsmanager alleen checklists van de eigen vestiging**, nooit algemene of andere vestigingen — ook niet via API of SQL. Wijzigen = concept → publiceren = nieuwe versie. Een manager **maakt checklists van de eigen vestiging aan, wijzigt, publiceert en archiveert ze zelf** (besloten 2026-12-07, §13.23).
 - **Uitvoeren:** checklist openen, punten afvinken (terugdraaien kan tot het afronden), voortgang zichtbaar. Er wordt **pas bij afronden opgeslagen**; tussentijds niets. Afronden **mag met open punten**; er is een optioneel kort tekstveld (bijv. reden). Waarschuwen bij weggaan met niet-afgeronde voortgang.
 - **Vastgelegd bij afronden:** checklistversie, vestiging, uitvoerder, tijdstip, afgevinkte punten, optionele tekst. Een beheerder kiest bij het uitvoeren voor welke vestiging.
 - **Een wijziging aan een checklist verandert eerder afgeronde checklists niet**: elke afgeronde checklist wijst naar de versie waarmee hij is uitgevoerd.
@@ -809,7 +809,7 @@ Taakgerichte tests met Robert, Klaas en de vestigingsmanagers, op het apparaat w
 20. *(Besloten 2026-12-07: afvinkbare lijsten worden checklists in het onderdeel Taken & checklists, §10.5.)*
 21. **Aanlevering bronnen:** het bestaande handboek (Word/Excel) voor de importproef en het prototype van Vince voor de kassatelling.
 22. **Handboek bewerken door vestigingsmanager** (besloten 2026-12-07: wel eigen vestigingspagina's, geen algemene). Nog te beslissen: (a) mag de manager zelf publiceren, of maakt hij een concept dat een beheerder goedkeurt? (b) mag hij nieuwe vestigingspagina's aanmaken en archiveren, of alleen bestaande wijzigen? (c) hoofdstukken blijven alleen voor beheerders — klopt dat? (d) mag hij versies van eigen vestigingspagina's terugzetten?
-23. **Checklists beheren door vestigingsmanager** (besloten 2026-12-07: wel eigen vestiging, geen algemene). Besloten 2026-12-07: hij **publiceert zelf** (geen goedkeuring door een beheerder). Nog te beslissen: mag hij nieuwe checklists aanmaken en archiveren, of alleen bestaande wijzigen en publiceren?
+23. *(Besloten 2026-12-07: de vestigingsmanager maakt checklists van de eigen vestiging aan, wijzigt, publiceert en archiveert ze zelf, zonder goedkeuring door een beheerder; algemene checklists en andere vestigingen nooit.)*
 24. **Drie Word-documenten** (handboek, taken & checklists, registraties): selectie, indeling en vestigingstoewijzing doet Os. Markering voor de import per document vaststellen bij aanlevering. Het registratiedocument is vermoedelijk invoer voor de formulierdefinities in code, geen gegevensimport — bevestigen.
 
 ---
