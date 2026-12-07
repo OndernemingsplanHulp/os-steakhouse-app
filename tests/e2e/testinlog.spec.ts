@@ -5,7 +5,7 @@ import { leesGegevens } from "./gegevens";
 test("testinlogknop: manager HHW is direct binnen en ziet alleen HHW", async ({ page }) => {
   await page.goto("/inloggen");
   await page.getByRole("button", { name: "Inloggen als Test Manager HHW" }).click();
-  await expect(page.getByRole("heading", { name: /^Welkom/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Goede(morgen|middag|navond)/ })).toBeVisible();
   await page.goto("/handboek");
   await tegel(page, /Testhoofdstuk/).click();
   await expect(zijbalk(page).getByRole("link", { name: /Testpagina HHW/ })).toBeVisible();

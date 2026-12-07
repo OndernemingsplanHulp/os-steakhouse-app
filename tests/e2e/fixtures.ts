@@ -35,7 +35,7 @@ export async function logIn(page: Page, sleutel: string) {
     .getByLabel("Code uit je authenticator-app")
     .fill(totpCode(leesGegevens().totpGeheimen[sleutel]!));
   await page.getByRole("button", { name: "Bevestigen" }).click();
-  await expect(page.getByRole("heading", { name: /^Welkom/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Goede(morgen|middag|navond)/ })).toBeVisible();
 }
 
 /** Uitloggen via het accountmenu rechtsboven. */

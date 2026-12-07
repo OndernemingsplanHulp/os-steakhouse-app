@@ -1,20 +1,21 @@
 import Image from "next/image";
 import Link from "next/link";
-import { BarChart3, BookOpen, ClipboardList, Clock, ListChecks, Settings } from "lucide-react";
+import { BarChart3, BookOpen, ClipboardList, ListChecks, Settings } from "lucide-react";
 import { vereisGebruiker } from "@/kern/auth/sessie";
 import { isBeheerder, magIetsBeheren } from "@/kern/rechten";
 import { mijnToewijzingen } from "@/kern/rechten/eigen";
 import { buttonVariants } from "@/kern/ui/button";
+import { begroeting } from "@/kern/ui/datum";
 import { cn } from "@/kern/ui/utils";
-import { Snelkoppeling, Startkaart } from "./startkaart";
+import { InklokKnop, Startkaart } from "./startkaart";
 import { Werkbalk } from "./werkbalk";
 
 const lijn = { strokeWidth: 1.75 } as const;
 
 /**
- * Startscherm (SPEC §10.4, docs/ontwerp/startpagina-voorstel.html): de vier hoofdonderdelen als
- * kaarten (2×2, manager 3 naast elkaar, telefoon een lijst), snelkoppelingen als lage strook eronder
- * en Beheer als tandwiel rechtsboven. Onderdelen die nog niet gebouwd zijn: "Binnenkort".
+ * Startscherm (SPEC §10.4, variant 3 in docs/ontwerp/startpagina-voorstel-2.html): op één middenas
+ * logo, begroeting, Inklokken, "Wat wil je doen?" en de hoofdonderdelen 2×2 (manager: drie, de
+ * laatste over de volle breedte). Beheer als tandwiel rechtsboven. Niet-gebouwd: "Binnenkort".
  */
 export default async function Startscherm() {
   const gebruiker = await vereisGebruiker();
@@ -24,16 +25,6 @@ export default async function Startscherm() {
   return (
     <>
       <Werkbalk
-        links={
-          <Image
-            src="/os-steakhouse-logo.png"
-            alt="OS Steakhouse"
-            width={56}
-            height={56}
-            priority
-            className="ml-1"
-          />
-        }
         acties={
           magIetsBeheren(toewijzingen) && (
             <Link
@@ -48,14 +39,32 @@ export default async function Startscherm() {
         }
       />
       {/* Op tablet en desktop midden op het scherm (pb compenseert de werkbalk), op de telefoon bovenaan. */}
-      <main className="flex w-full flex-1 flex-col px-4 pt-2 pb-6 sm:justify-center sm:px-12 sm:pt-6 sm:pb-22">
-        <h1 className="sr-only">Welkom, {gebruiker.naam}</h1>
-        <div
-          data-testid="startvak"
-          className={cn("mx-auto flex w-full flex-col gap-5 sm:gap-8", beheerder ? "max-w-[880px]" : "max-w-[960px]")}
-        >
-          <nav aria-label="Onderdelen">
-            <ul className={cn("grid gap-2.5 sm:grid-cols-2 sm:gap-4", !beheerder && "md:grid-cols-3")}>
+      <main className="flex w-full flex-1 flex-col px-4 pb-6 sm:justify-center sm:px-12 sm:pb-16">
+        <div data-testid="startvak" className="mx-auto flex w-full max-w-[820px] flex-col">
+          <div className="flex flex-col items-center text-center">
+            <Image
+              src="/os-steakhouse-logo-breed.png"
+              alt="OS Steakhouse"
+              width={347}
+              height={159}
+              priority
+              className="mb-3.5 h-12 w-auto sm:mb-4 sm:h-14"
+            />
+            <h1 className="text-[26px] leading-tight font-bold tracking-tight sm:text-[32px]">
+              {begroeting(gebruiker.naam)}
+            </h1>
+            <div className="mt-3.5 w-full sm:mt-4 sm:w-auto">
+              <InklokKnop />
+            </div>
+          </div>
+          <nav aria-labelledby="wat-wil-je-doen" className="mt-6 sm:mt-9">
+            <h2
+              id="wat-wil-je-doen"
+              className="mb-2.5 text-center font-medium text-muted-foreground sm:mb-3.5 sm:text-[17px]"
+            >
+              Wat wil je doen?
+            </h2>
+            <ul className="grid grid-cols-2 gap-2.5 sm:gap-4">
               <li>
                 <Startkaart
                   titel="Handboek"
@@ -71,7 +80,7 @@ export default async function Startscherm() {
                   icoon={<ListChecks {...lijn} />}
                 />
               </li>
-              <li>
+              <li className={cn(!beheerder && "col-span-2")}>
                 <Startkaart
                   titel="Registraties"
                   uitleg="FOH-logboek en kastelling invullen"
@@ -88,16 +97,6 @@ export default async function Startscherm() {
                   />
                 </li>
               )}
-            </ul>
-          </nav>
-          <nav aria-labelledby="snelkoppelingen">
-            <h2 id="snelkoppelingen" className="mb-2 ml-1 text-[13px] text-muted-foreground">
-              Snelkoppelingen
-            </h2>
-            <ul>
-              <li>
-                <Snelkoppeling titel="Nostradamus" uitleg="Rooster en inklokken" icoon={<Clock {...lijn} />} />
-              </li>
             </ul>
           </nav>
         </div>

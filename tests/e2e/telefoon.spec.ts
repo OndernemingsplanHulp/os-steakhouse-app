@@ -22,16 +22,16 @@ test("handboek op de telefoon: zijbalk openen, pagina kiezen, zijbalk sluit", as
   ).toBeLessThanOrEqual(0);
 });
 
-test("startscherm op de telefoon: kaarten onder elkaar, tandwiel zichtbaar, niets valt buiten beeld", async ({
-  page,
-}) => {
-  await logIn(page, "managerHhw");
+test("startscherm op de telefoon: 2×2, tandwiel zichtbaar, alles in beeld zonder scrollen", async ({ page }) => {
+  await logIn(page, "beheerder");
   await expect(page.getByRole("banner").getByRole("link", { name: "Beheer" })).toBeVisible();
-  const xs = await Promise.all(
-    (await page.getByTestId("tegel").all()).map(async (k) => (await k.boundingBox())!.x),
+  const vakken = await Promise.all(
+    (await page.getByTestId("tegel").all()).map(async (k) => (await k.boundingBox())!),
   );
-  expect(new Set(xs).size).toBe(1);
-  await expect(page.getByTestId("snelkoppeling")).toBeInViewport();
+  expect(new Set(vakken.map((v) => v.x)).size).toBe(2);
+  expect(new Set(vakken.map((v) => v.y)).size).toBe(2);
+  await expect(page.getByTestId("inklokken")).toBeInViewport();
+  await expect(page.getByTestId("tegel").last()).toBeInViewport({ ratio: 1 });
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
   ).toBeLessThanOrEqual(0);

@@ -74,3 +74,16 @@ Kritiek op het vorige startscherm: zes even zware tegels (geen rangorde), vier g
 | [NN/g – New windows and tabs](https://www.nngroup.com/articles/new-browser-windows-and-tabs/) | Links die de site verlaten herkenbaar anders | Nostradamus als strook met extern-icoon, geen kaart |
 
 Keuzes: vast 2×2-raster (manager 3 naast elkaar), max. 880–960 px breed; "Binnenkort" als label in plaats van dimmen; tandwiel voor iedereen die iets mag beheren, inhoud per rol; snelkoppelingen als lage strook die meegroeit bij meer links.
+
+## Startpagina variant 3 (2026-12-07, goedgekeurd)
+
+Voorbeelden: [`startpagina-voorstel-2.html`](startpagina-voorstel-2.html) (varianten 1–3).
+
+| Bron | Kernpunt | Toegepast |
+|---|---|---|
+| [NN/g – Centered logos](https://nngroup.com/articles/centered-logos/) | Logo in het midden maakt teruggaan naar home moeilijker; geen verschil in merkherkenning | Op de startpagina zelf geen bezwaar: logo groot in het midden; andere pagina's ongewijzigd |
+| [WebAIM – Text layout](https://webaim.org/techniques/textlayout/) | Centreren alleen voor korte koppen en tekst | Kaarten: titel + één regel uitleg gecentreerd |
+| [Material 3 – Buttons](https://m3.material.io/components/buttons/overview), [Apple HIG – Buttons](https://developer.apple.com/design/human-interface-guidelines/buttons) | Omrande knop = belangrijke, niet dominante actie | Inklokken zwart met gouden rand; goud blijft spaarzaam |
+| [WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum) / [1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast) | Tekst ≥ 4,5:1, rand ≥ 3:1 | `#B08D57` op `#131313` ≈ 6:1 |
+| [NN/g – Proximity](https://www.nngroup.com/articles/gestalt-proximity/) | Nabijheid bepaalt wat bij elkaar hoort | Veel ruimte boven "Wat wil je doen?", weinig eronder: de kop hoort bij de kaarten |
+| [Notion Home](https://thomasjfrank.com/learn-notion/notion-home/) | Begroeting op tijdstip als persoonlijke start | "Goedemiddag, [voornaam]" |

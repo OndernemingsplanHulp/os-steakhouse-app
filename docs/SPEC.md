@@ -692,9 +692,9 @@ Technische uitwerking (grafiekbibliotheek, widgetmodel, importwijze) wordt bepaa
 
 ### 10.4 Startscherm en snelkoppelingen
 
-- Na inloggen: startscherm met **grote kaarten** (icoon, titel, één regel uitleg) naar de hoofdonderdelen waar de gebruiker recht op heeft: Handboek, Taken & checklists, Registraties en voor beheerders het Financieel dashboard. Beheerder 2×2, manager drie naast elkaar, telefoon een lijst; midden op het scherm (besluit 2026-12-07, `docs/ontwerp/startpagina-voorstel.html`).
+- Na inloggen: startscherm op één middenas (besluit 2026-12-07, variant 3 in `docs/ontwerp/startpagina-voorstel-2.html`): het **logo**, een **persoonlijke begroeting** op het tijdstip in Nederland (Goedemorgen 5–12, Goedemiddag 12–18, anders Goedenavond, met de voornaam), de knop **Inklokken** (zwart met gouden rand, opent Nostradamus in een nieuw tabblad), de kop "Wat wil je doen?" en de hoofdonderdelen in een **2×2-raster** met gecentreerde inhoud: Handboek, Taken & checklists, Registraties en voor beheerders het Financieel dashboard (een manager heeft drie onderdelen; Registraties loopt dan over de volle breedte).
 - **Beheer** is geen kaart maar een **tandwiel rechtsboven** naast het account, voor iedereen die iets mag beheren; de beheerpagina toont per rol alleen wat die rol mag.
-- **Snelkoppelingen naar externe systemen** als lage strook onder de kaarten (geen kaart), beheerd door beheerders (naam, URL, icoon, zichtbaar voor welke rollen/vestigingen). Eerste snelkoppeling: **Nostradamus** (rooster/inklokken) — opent de Nostradamus-website in een nieuw tabblad.
+- **Snelkoppelingen naar externe systemen:** voorlopig alleen Nostradamus, als de knop Inklokken. Komen er meer, dan eerst een plek ontwerpen. Nostradamus heeft **geen integratie**.
 - **Geen integratie met Nostradamus**: geen gegevensuitwisseling, geen gedeelde login. Alleen een link.
 - Alleen `https://`-links toegestaan.
 

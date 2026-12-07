@@ -1,4 +1,4 @@
-/** Startscherm (SPEC §10.4, docs/ontwerp/startpagina-voorstel.html): kaarten per rol, tandwiel, snelkoppeling. */
+/** Startscherm (SPEC §10.4, variant 3 in docs/ontwerp/startpagina-voorstel-2.html): begroeting, Inklokken, kaarten per rol, tandwiel. */
 import { expect, logIn, test, zijbalk } from "./fixtures";
 
 const kaartTitels = (page: import("@playwright/test").Page) =>
@@ -32,12 +32,18 @@ test("onderdelen die nog niet bestaan zijn niet klikbaar en tonen 'Binnenkort'",
   ).toHaveAttribute("href", "/registraties");
 });
 
-test("Nostradamus staat als snelkoppeling onder de kaarten, niet als kaart", async ({ page }) => {
+test("logo, persoonlijke begroeting, Inklokken en 'Wat wil je doen?' boven de kaarten", async ({ page }) => {
   await logIn(page, "managerHei");
-  const snel = page.getByRole("navigation", { name: "Snelkoppelingen" }).getByTestId("snelkoppeling");
-  await expect(snel).toContainText("Nostradamus");
-  const kaarten = (await page.getByRole("navigation", { name: "Onderdelen" }).boundingBox())!;
-  expect((await snel.boundingBox())!.y).toBeGreaterThan(kaarten.y + kaarten.height);
+  await expect(page.getByRole("main").getByRole("img", { name: "OS Steakhouse" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^Goede(morgen|middag|navond), Test$/);
+  // Nostradamus-adres is nog niet bekend (SPEC §13): knop staat er, maar is nog niet klikbaar.
+  const knop = page.getByTestId("inklokken");
+  await expect(knop).toContainText("Inklokken");
+  await expect(knop).toHaveAttribute("aria-disabled", "true");
+  await expect(page.getByTestId("snelkoppeling")).toHaveCount(0);
+  const kop = (await page.getByRole("heading", { name: "Wat wil je doen?" }).boundingBox())!;
+  expect((await knop.boundingBox())!.y).toBeLessThan(kop.y);
+  expect(kop.y).toBeLessThan((await page.getByTestId("tegel").first().boundingBox())!.y);
 });
 
 test("beheerder: tandwiel rechtsboven opent Beheer met alle onderdelen", async ({ page }) => {
@@ -69,11 +75,11 @@ test("Handboek-kaart opent het handboek; logo in de zijbalk gaat terug naar star
   await page.getByRole("link", { name: /Handboek/ }).click();
   await expect(page.getByRole("heading", { name: "Handboek", level: 1 })).toBeVisible();
   await zijbalk(page).getByRole("link", { name: "Naar het startscherm" }).click();
-  await expect(page.getByRole("heading", { name: /^Welkom/ })).toBeAttached();
+  await expect(page.getByRole("heading", { name: /^Goede(morgen|middag|navond)/ })).toBeAttached();
   await expect(page.getByTestId("tegel").first()).toBeVisible();
 });
 
-test("kaarten staan horizontaal en verticaal in het midden; beheerder 2×2", async ({ page }) => {
+test("startvak staat horizontaal en verticaal in het midden; beheerder 2×2", async ({ page }) => {
   await logIn(page, "beheerder");
   const vak = (await page.getByTestId("startvak").boundingBox())!;
   const scherm = page.viewportSize()!;
@@ -86,12 +92,14 @@ test("kaarten staan horizontaal en verticaal in het midden; beheerder 2×2", asy
   expect(c!.y).toBeGreaterThan(a!.y);
 });
 
-test("manager: drie kaarten naast elkaar", async ({ page }) => {
+test("manager: twee kaarten naast elkaar, Registraties over de volle breedte eronder", async ({ page }) => {
   await logIn(page, "managerHhw");
-  const ys = await Promise.all(
-    (await page.getByTestId("tegel").all()).map(async (k) => (await k.boundingBox())!.y),
+  const [a, b, c] = await Promise.all(
+    (await page.getByTestId("tegel").all()).map(async (k) => (await k.boundingBox())!),
   );
-  expect(new Set(ys).size).toBe(1);
+  expect(a!.y).toBe(b!.y);
+  expect(c!.y).toBeGreaterThan(a!.y);
+  expect(Math.abs(c!.width - (b!.x + b!.width - a!.x))).toBeLessThanOrEqual(1);
 });
 
 test("kaarten zijn groot genoeg voor tablet (≥ 48 px)", async ({ page }) => {

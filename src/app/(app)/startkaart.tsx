@@ -1,21 +1,13 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ChevronRight, ExternalLink } from "lucide-react";
+import { Clock, ExternalLink } from "lucide-react";
 import { cn } from "@/kern/ui/utils";
 
 const focus = "focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/60";
 
-function Binnenkort({ className }: { className?: string }) {
-  return (
-    <span className={cn("shrink-0 rounded-full border border-border px-2.5 py-0.5 text-xs text-muted-foreground", className)}>
-      Binnenkort
-    </span>
-  );
-}
-
 /**
- * Hoofdonderdeel op het startscherm: op de telefoon een rij, vanaf tablet een kaart met icoon,
- * titel en één regel uitleg. Zonder href is het onderdeel er nog niet: label "Binnenkort", niet klikbaar.
+ * Hoofdonderdeel op het startscherm (variant 3): icoon, titel en één regel uitleg, gecentreerd.
+ * Zonder href is het onderdeel er nog niet: label "Binnenkort" in de hoek, niet klikbaar.
  */
 export function Startkaart({
   titel,
@@ -31,24 +23,22 @@ export function Startkaart({
   const inhoud = (
     <>
       <span
-        className={cn("text-messing [&_svg]:size-7 sm:mb-auto sm:pb-5 sm:[&_svg]:size-8", !href && "opacity-45")}
+        className={cn("mb-2 text-messing [&_svg]:size-7 sm:mb-2.5 sm:[&_svg]:size-8", !href && "opacity-45")}
         aria-hidden
       >
         {icoon}
       </span>
-      <span className="flex min-w-0 flex-col gap-0.5 sm:gap-1.5">
-        <h2 className="text-[17px] font-semibold sm:text-[21px]">{titel}</h2>
-        <span className="text-sm text-muted-foreground sm:text-[15px]">{uitleg}</span>
-      </span>
-      {href ? (
-        <ChevronRight aria-hidden className="ml-auto size-5 shrink-0 text-muted-foreground/60 sm:hidden" />
-      ) : (
-        <Binnenkort className="ml-auto sm:absolute sm:top-5 sm:right-5" />
+      <h2 className="text-base font-semibold sm:text-xl">{titel}</h2>
+      <span className="max-w-[34ch] text-[13px] leading-snug text-muted-foreground sm:text-[15px]">{uitleg}</span>
+      {!href && (
+        <span className="absolute top-2 right-2 rounded-full border border-border px-2 py-px text-[11px] text-muted-foreground sm:top-3.5 sm:right-3.5 sm:px-2.5 sm:text-xs">
+          Binnenkort
+        </span>
       )}
     </>
   );
   const basis =
-    "relative flex h-full min-h-19 items-center gap-4 rounded-2xl bg-card px-4 py-3 sm:min-h-42 sm:flex-col sm:items-start sm:gap-0 sm:rounded-[20px] sm:px-7 sm:py-6";
+    "relative flex h-full min-h-37 flex-col items-center justify-center gap-1 rounded-2xl bg-card px-2.5 py-4 text-center sm:rounded-[20px] sm:gap-1.5 sm:px-6 sm:py-5";
   if (!href) {
     return (
       <div className={basis} aria-disabled="true" data-testid="tegel">
@@ -63,43 +53,16 @@ export function Startkaart({
   );
 }
 
-/** Externe snelkoppeling (SPEC §10.4): lage strook onder de kaarten, opent in een nieuw tabblad. */
-export function Snelkoppeling({
-  titel,
-  uitleg,
-  icoon,
-  href,
-}: {
-  titel: string;
-  uitleg: string;
-  icoon: ReactNode;
-  href?: string;
-}) {
-  const inhoud = (
-    <>
-      <span className="text-muted-foreground [&_svg]:size-6" aria-hidden>
-        {icoon}
-      </span>
-      <span className="flex min-w-0 flex-col sm:flex-row sm:items-baseline sm:gap-2">
-        <span className="font-semibold">{titel}</span>
-        <span className="text-sm text-muted-foreground">{uitleg}</span>
-      </span>
-      {href ? (
-        <>
-          <ExternalLink aria-hidden className="ml-auto size-5 shrink-0 text-muted-foreground" strokeWidth={1.75} />
-          <span className="sr-only">(opent in een nieuw tabblad)</span>
-        </>
-      ) : (
-        <Binnenkort className="ml-auto" />
-      )}
-    </>
-  );
-  const basis = "flex min-h-16 items-center gap-3.5 rounded-2xl bg-card px-5 py-2";
+/** Inklokken in Nostradamus (SPEC §10.4): zwart met gouden rand, opent een nieuw tabblad. Zonder href: "Binnenkort". */
+export function InklokKnop({ href }: { href?: string }) {
+  const basis =
+    "inline-flex h-12 w-full items-center justify-center gap-2.5 rounded-xl border-[1.5px] border-messing px-6 font-semibold text-messing sm:w-auto";
+  const icoon = <Clock aria-hidden className="size-5" strokeWidth={2} />;
   if (!href) {
     return (
-      <div className={basis} aria-disabled="true" data-testid="snelkoppeling">
-        {inhoud}
-      </div>
+      <span className={cn(basis, "opacity-60")} aria-disabled="true" data-testid="inklokken" title="Binnenkort">
+        {icoon} Inklokken <span className="text-sm font-normal">(binnenkort)</span>
+      </span>
     );
   }
   return (
@@ -107,10 +70,12 @@ export function Snelkoppeling({
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      data-testid="snelkoppeling"
-      className={cn(basis, "transition-colors hover:bg-secondary", focus)}
+      data-testid="inklokken"
+      className={cn(basis, "transition-colors hover:bg-messing/12", focus)}
     >
-      {inhoud}
+      {icoon} Inklokken
+      <ExternalLink aria-hidden className="size-4 opacity-80" strokeWidth={2} />
+      <span className="sr-only">(opent Nostradamus in een nieuw tabblad)</span>
     </a>
   );
 }

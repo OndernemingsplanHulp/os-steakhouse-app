@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Startpagina — voorstel 2 (begroeting, inklokken, logo)</title>
+<style>
+  :root { --bg:#131313; --kaart:#1C1C1C; --kaart2:#232323; --rand:#2A2A2A; --tekst:#F5F5F5; --zacht:#A3A3A3; --messing:#B08D57; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:#0b0b0b; color:var(--tekst); font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; padding:32px; }
+  h1.titel { font-size:26px; margin-bottom:6px; }
+  .uitleg { color:var(--zacht); max-width:920px; margin-bottom:28px; }
+  .rij { display:flex; flex-wrap:wrap; gap:36px; align-items:flex-start; margin-bottom:44px; }
+  figcaption { color:var(--zacht); font-size:13px; margin-bottom:8px; max-width:560px; }
+  figcaption b { color:var(--tekst); }
+  .houder { overflow:hidden; border:1px solid #333; border-radius:12px; }
+  .scherm { background:var(--bg); transform-origin:0 0; display:flex; flex-direction:column; }
+  svg { width:1em; height:1em; fill:none; stroke:currentColor; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round; }
+  ul { list-style:none; }
+
+  .balk { height:64px; display:flex; align-items:center; padding:0 12px; gap:4px; flex-shrink:0; }
+  .balk .merk { height:36px; margin-left:8px; }
+  .rechts { margin-left:auto; display:flex; gap:4px; }
+  .ikoonknop { width:48px; height:48px; border-radius:12px; display:grid; place-items:center; color:var(--zacht); font-size:24px; }
+  .avatar { width:36px; height:36px; border-radius:50%; background:var(--kaart2); color:var(--zacht); font-size:13px; display:grid; place-items:center; }
+
+  main { flex:1; display:flex; flex-direction:column; justify-content:center; padding:0 48px 40px; }
+  .vak { width:100%; max-width:820px; margin:0 auto; display:flex; flex-direction:column; }
+
+  /* kop */
+  .kop-midden { display:flex; flex-direction:column; align-items:center; text-align:center; gap:0; margin-bottom:28px; }
+  .kop-midden .merk { height:64px; margin-bottom:20px; }
+  .groet { font-size:32px; font-weight:700; letter-spacing:-.01em; line-height:1.15; }
+  .kop-midden .knop { margin-top:16px; }
+  .kop-rij { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:28px; }
+  .vraag { color:var(--zacht); font-size:17px; margin-top:4px; }
+
+  .knop { height:48px; display:inline-flex; align-items:center; gap:10px; padding:0 22px; border-radius:12px; background:var(--messing); color:#131313; font-weight:600; font-size:16px; white-space:nowrap; }
+  .knop svg { font-size:20px; stroke-width:2; }
+  .knop .uit { font-size:15px; opacity:.75; }
+
+  /* kaarten */
+  .raster { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .kaart { background:var(--kaart); border-radius:20px; min-height:150px; padding:22px 24px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:6px; }
+  .kaart.breed { grid-column:1 / -1; }
+  .kaart .ik { color:var(--messing); font-size:32px; margin-bottom:10px; }
+  .kaart h2 { font-size:20px; font-weight:600; }
+  .kaart p { color:var(--zacht); font-size:15px; max-width:34ch; }
+  .kaart.straks .ik { opacity:.45; }
+  .kaart { position:relative; }
+  .badge { position:absolute; top:14px; right:14px; font-size:12px; color:var(--zacht); border:1px solid var(--rand); border-radius:999px; padding:2px 10px; }
+
+  /* telefoon */
+  .tel main { justify-content:flex-start; padding:8px 16px 24px; }
+  .tel .kop-midden { margin-bottom:24px; }
+  .tel .kop-midden .merk { height:60px; margin-bottom:18px; }
+  .tel .groet { font-size:26px; }
+  .tel .kop-midden .knop { margin-top:14px; width:100%; justify-content:center; }
+  .tel .kop-rij { flex-direction:column; align-items:stretch; }
+  .tel .kop-rij .knop { justify-content:center; }
+  .tel .raster { gap:10px; }
+  .tel .kaart { min-height:148px; padding:18px 10px; border-radius:16px; gap:4px; }
+  .tel .kaart .ik { font-size:28px; margin-bottom:8px; }
+  .tel .kaart h2 { font-size:16px; }
+  .tel .kaart p { font-size:13px; line-height:1.35; }
+  .tel .badge { top:8px; right:8px; font-size:11px; padding:1px 8px; }
+  /* variant 3 */
+  .v3 .kop-midden { margin-bottom:0; }
+  .v3 .kop-midden .merk { height:56px; margin-bottom:16px; }
+  .knop.rand { background:transparent; color:var(--messing); border:1.5px solid var(--messing); }
+  .knop.rand .uit { opacity:.8; }
+  .knop.rand.hover { background:rgba(176,141,87,.12); }
+  .vraag3 { text-align:center; color:var(--zacht); font-size:17px; font-weight:500; margin:36px 0 14px; }
+  .tel.v3 .kop-midden .merk { height:48px; margin-bottom:14px; }
+  .tel .vraag3 { margin:24px 0 10px; font-size:16px; }
+</style>
+</head>
+<body>
+<h1 class="titel">Startpagina — voorstel 2 en variant 3</h1>
+<p class="uitleg">Ter goedkeuring, nog niet gebouwd. Huisstijl blijft gelijk. <b>Variant 1 (aanbevolen)</b>: alles op één middenas, logo als merkteken bovenaan. <b>Variant 2</b>: jouw uitgangspunten letterlijk — logo in de werkbalk, begroeting links met Inklokken ernaast en "Wat wil je doen?". <b>Variant 3 (nieuw, bovenaan)</b>: variant 1 met een zwarte Inklokken-knop met gouden rand en letters, en "Wat wil je doen?" boven de tegels. Voorbeelden verkleind; kader = echte schermmaat.</p>
+<div id="app"></div>
+<script>
+const LOGO = "data:image/png;base64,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";
+const I = {
+  boek:'<path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>',
+  vink:'<path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/>',
+  klembord:'<rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/>',
+  grafiek:'<path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
+  tandwiel:'<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
+  klok:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+  extern:'<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3"/>',
+};
+const ic = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
+const onderdelen = [
+  { t:'Handboek', o:'Werkinstructies en afspraken opzoeken', i:'boek' },
+  { t:'Taken & checklists', o:'Openings- en sluitlijsten afvinken', i:'vink', straks:true },
+  { t:'Registraties', o:'FOH-logboek en kastelling invullen', i:'klembord' },
+  { t:'Financieel dashboard', o:'Cijfers per vestiging bekijken', i:'grafiek', straks:true, beheer:true },
+];
+const logo = cls => `<img class="merk ${cls||''}" src="${LOGO}" alt="OS Steakhouse">`;
+const knop = `<a class="knop">${ic('klok')} Inklokken <span class="uit">${ic('extern')}</span></a>`;
+
+function balk(metLogo, ini) {
+  return `<header class="balk">${metLogo ? logo() : ''}<div class="rechts"><div class="ikoonknop">${ic('tandwiel')}</div><div class="ikoonknop"><span class="avatar">${ini}</span></div></div></header>`;
+}
+function kaarten(beheerder) {
+  const l = onderdelen.filter(d => beheerder || !d.beheer);
+  return `<ul class="raster">${l.map((d, n) => `<li class="kaart ${d.straks?'straks':''} ${l.length===3 && n===2 ? 'breed':''}">
+    <span class="ik">${ic(d.i)}</span><h2>${d.t}</h2><p>${d.o}</p>${d.straks?'<span class="badge">Binnenkort</span>':''}</li>`).join('')}</ul>`;
+}
+function variant1(beheerder, naam, groet) {
+  return `${balk(false, beheerder?'TB':'TM')}
+  <main><div class="vak">
+    <div class="kop-midden">${logo()}<h1 class="groet">${groet}, ${naam}</h1>${knop}</div>
+    ${kaarten(beheerder)}
+  </div></main>`;
+}
+function variant2(beheerder, naam, groet) {
+  return `${balk(true, beheerder?'TB':'TM')}
+  <main><div class="vak">
+    <div class="kop-rij"><div><h1 class="groet">${groet}, ${naam}</h1><p class="vraag">Wat wil je doen?</p></div>${knop}</div>
+    ${kaarten(beheerder)}
+  </div></main>`;
+}
+function variant3(beheerder, naam, groet, hover) {
+  return `${balk(false, beheerder?'TB':'TM')}
+  <main><div class="vak">
+    <div class="kop-midden">${logo()}<h1 class="groet">${groet}, ${naam}</h1>${knop.replace('class="knop"', `class="knop rand ${hover?'hover':''}"`)}</div>
+    <h2 class="vraag3">Wat wil je doen?</h2>
+    ${kaarten(beheerder)}
+  </div></main>`;
+}
+function kader(titel, b, h, s, inhoud, extra='') {
+  return `<figure><figcaption>${titel}</figcaption><div class="houder" style="width:${b*s}px;height:${h*s}px">
+    <div class="scherm ${extra}" style="width:${b}px;height:${h}px;transform:scale(${s})">${inhoud}</div></div></figure>`;
+}
+document.getElementById('app').innerHTML = `
+  <div class="rij">
+    ${kader('<b>Variant 3</b> — beheerder, iPad liggend 1024×768', 1024, 768, .55, variant3(true, 'Test', 'Goedemiddag'), 'v3')}
+    ${kader('<b>Variant 3</b> — beheerder, desktop 1440×900 (knop aangewezen)', 1440, 900, .39, variant3(true, 'Test', 'Goedemorgen', true), 'v3')}
+  </div>
+  <div class="rij">
+    ${kader('<b>Variant 3</b> — vestigingsmanager, iPad liggend', 1024, 768, .55, variant3(false, 'Test', 'Goedenavond'), 'v3')}
+    ${kader('<b>Variant 3</b> — beheerder, telefoon 390×844', 390, 844, .55, variant3(true, 'Test', 'Goedemiddag'), 'tel v3')}
+    ${kader('<b>Variant 3</b> — manager, telefoon', 390, 844, .55, variant3(false, 'Test', 'Goedenavond'), 'tel v3')}
+  </div>
+  <div class="rij">
+    ${kader('<b>Variant 1 (aanbevolen)</b> — beheerder, iPad liggend 1024×768', 1024, 768, .55, variant1(true, 'Test', 'Goedemiddag'))}
+    ${kader('<b>Variant 1</b> — beheerder, desktop 1440×900', 1440, 900, .39, variant1(true, 'Test', 'Goedemorgen'))}
+  </div>
+  <div class="rij">
+    ${kader('<b>Variant 1</b> — vestigingsmanager, iPad liggend (3 onderdelen: Registraties over de volle breedte)', 1024, 768, .55, variant1(false, 'Test', 'Goedenavond'))}
+    ${kader('<b>Variant 1</b> — beheerder, telefoon 390×844', 390, 844, .55, variant1(true, 'Test', 'Goedemiddag'), 'tel')}
+    ${kader('<b>Variant 1</b> — manager, telefoon', 390, 844, .55, variant1(false, 'Test', 'Goedenavond'), 'tel')}
+  </div>
+  <div class="rij">
+    ${kader('<b>Variant 2</b> — jouw uitgangspunten letterlijk, beheerder, iPad liggend', 1024, 768, .55, variant2(true, 'Test', 'Goedemiddag'))}
+    ${kader('<b>Variant 2</b> — beheerder, telefoon (knop past niet naast de begroeting)', 390, 844, .55, variant2(true, 'Test', 'Goedemiddag'), 'tel')}
+  </div>`;
+</script>
+</body>
+</html>
