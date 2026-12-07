@@ -29,3 +29,4 @@ Eén regel per afgeronde taak. Nieuwste onderaan.
 | 2026-12-07 | M2 | Zijbalk versleepbaar (breder/smaller, onthouden, toetsenbord), volledige naam bij aanwijzen, importknop ook in een sectie; e2e desktop/tablet/iPad; telefoontest niet meer afhankelijk van hoofdstukvolgorde |
 | 2026-12-07 | M3 | Registraties: FOH-logboek en kastelling (HEI/HHW) met concept/afronden/correctie, vestigingskeuze, berekeningen in code, formulieren aanpassen door beheerder en manager (eigen vestiging), RLS, verwijzingen vanuit het handboek; tests (unit, integratie, e2e desktop/tablet/iPad) |
 | 2026-12-07 | M3 | Startscherm: gedimde tegel Financieel dashboard (beheerders) + e2e; klikbare HTML-demo voor de opdrachtgever (map `demo/`, niet in Git) |
+| 2026-12-07 | M3 | Startpagina herzien na UX-onderzoek: kaarten met uitleg, tandwiel naar nieuwe beheerpagina per rol, Nostradamus als snelkoppelingsstrook; tests (unit, e2e desktop/tablet/iPad/telefoon) |

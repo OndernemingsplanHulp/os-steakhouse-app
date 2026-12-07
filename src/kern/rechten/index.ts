@@ -80,3 +80,9 @@ export function vereisRecht(
 export function isBeheerder(toewijzingen: readonly RolToewijzing[]): boolean {
   return toewijzingen.some((t) => t.rol === "org_beheerder" && t.vestigingId === null);
 }
+
+/** Valt er iets te beheren (tandwiel op het startscherm)? Wát verschilt per rol, zie de beheerpagina. */
+export function magIetsBeheren(toewijzingen: readonly RolToewijzing[]): boolean {
+  const formulieren = toegestaneVestigingen(toewijzingen, "formulieren.beheren");
+  return isBeheerder(toewijzingen) || formulieren === "alle" || formulieren.length > 0;
+}

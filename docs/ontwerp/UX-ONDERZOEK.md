@@ -1,6 +1,6 @@
 # UX-onderzoek: hoe het startscherm en de onderdelen eruit moeten zien
 
-Datum: 2026-12-07 · Status: **gekozen: variant A**, uitgewerkt in [`ontwerp-a.html`](ontwerp-a.html) (de drie oorspronkelijke varianten staan in [`ontwerpvoorbeelden.html`](ontwerpvoorbeelden.html))
+Datum: 2026-12-07 · Status: **gekozen: variant A**, uitgewerkt in [`ontwerp-a.html`](ontwerp-a.html) (de drie oorspronkelijke varianten staan in [`ontwerpvoorbeelden.html`](ontwerpvoorbeelden.html)). Startpagina herzien op 2026-12-07: zie [`startpagina-voorstel.html`](startpagina-voorstel.html) en de sectie onderaan
 
 Doel: een rustige, snelle app voor eigenaren en vestigingsmanagers, vooral op de iPad in de zaak (staand en liggend) en op de pc. Niet een "dashboard vol cijfers", maar een **werkplek**: snel het juiste handboekblad vinden, een registratie invullen en beheren.
 
@@ -59,3 +59,18 @@ Bron: Apple HIG — [Toolbars](https://developer.apple.com/design/human-interfac
 - [W3C — Understanding SC 2.5.8 Target Size (Minimum)](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum)
 - [WHO dashboard guide (citeert Stephen Few)](https://extranet.who.int/map/help/en/dashboards/11.1/reference/author-effective-dashboards.htm)
 - Boeken: Krug, *Don't Make Me Think, Revisited* (2014) · Norman, *The Design of Everyday Things* (2013) · Few, *Information Dashboard Design* (2013) · Yablonski, *Laws of UX* (2020/2024) · Wathan & Schoger, *Refactoring UI* (2018) · Nielsen, *10 Usability Heuristics* (NN/g)
+
+## Herontwerp startpagina (2026-12-07, goedgekeurd door de eigenaar)
+
+Kritiek op het vorige startscherm: zes even zware tegels (geen rangorde), vier gedimd (oogt kapot), indeling die per rol en schermbreedte verschuift, alleen titels (Taken & checklists en Registraties lijken op elkaar).
+
+| Bron | Kernpunt | Toegepast |
+|---|---|---|
+| [NN/g – Utility navigation](https://nngroup.com/articles/utility-navigation/) | Hulpfuncties rechtsboven | Tandwiel rechtsboven, links van het account |
+| [Microsoft – App settings](https://learn.microsoft.com/en-us/windows/apps/design/app-settings/guidelines-for-app-settings) | Instellingen apart van en na de hoofdnavigatie | Beheer weg uit het raster |
+| [NN/g – Icon usability](https://www.nngroup.com/articles/icon-usability/) | Navigatie-iconen met zichtbaar label | Kaart = icoon + titel + één regel uitleg |
+| [NN/g – F-pattern](https://www.nngroup.com/articles/f-shaped-pattern-reading-web-content/) | Eerst linksboven | Handboek linksboven, vaste volgorde |
+| [Android – Adaptive navigation](https://developer.android.com/develop/adaptive-apps/guides/build-adaptive-navigation) | Compact: lijst/balk; breder: meer naast elkaar | Telefoon lijst, tablet/desktop raster |
+| [NN/g – New windows and tabs](https://www.nngroup.com/articles/new-browser-windows-and-tabs/) | Links die de site verlaten herkenbaar anders | Nostradamus als strook met extern-icoon, geen kaart |
+
+Keuzes: vast 2×2-raster (manager 3 naast elkaar), max. 880–960 px breed; "Binnenkort" als label in plaats van dimmen; tandwiel voor iedereen die iets mag beheren, inhoud per rol; snelkoppelingen als lage strook die meegroeit bij meer links.

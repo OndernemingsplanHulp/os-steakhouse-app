@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Startpagina — ontwerpvoorstel</title>
+<style>
+  :root { --bg:#131313; --kaart:#1C1C1C; --kaart2:#232323; --rand:#2A2A2A; --tekst:#F5F5F5; --zacht:#A3A3A3; --messing:#B08D57; }
+  * { box-sizing:border-box; margin:0; }
+  body { background:#0b0b0b; color:var(--tekst); font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; padding:32px; }
+  h1 { font-size:26px; margin-bottom:6px; }
+  .uitleg { color:var(--zacht); max-width:900px; margin-bottom:28px; }
+  .rij { display:flex; flex-wrap:wrap; gap:36px; align-items:flex-start; margin-bottom:44px; }
+  figure figcaption { color:var(--zacht); font-size:13px; margin-bottom:8px; }
+  figure figcaption b { color:var(--tekst); }
+  .houder { overflow:hidden; border:1px solid #333; border-radius:12px; }
+  .scherm { background:var(--bg); transform-origin:0 0; display:flex; flex-direction:column; }
+  svg { width:1em; height:1em; fill:none; stroke:currentColor; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round; }
+
+  /* werkbalk */
+  .balk { height:64px; display:flex; align-items:center; padding:0 12px; gap:4px; flex-shrink:0; }
+  .balk img, .logo { width:48px; height:48px; margin-left:4px; }
+  .logo { display:grid; place-items:center; font-weight:700; font-size:13px; letter-spacing:.06em; border-radius:50%; border:1.5px solid var(--tekst); }
+  .rechts { margin-left:auto; display:flex; gap:4px; }
+  .ikoonknop { width:48px; height:48px; border-radius:12px; display:grid; place-items:center; color:var(--zacht); font-size:24px; position:relative; }
+  .ikoonknop.hover { background:var(--kaart); color:var(--tekst); }
+  .tip { position:absolute; top:54px; right:0; background:#2c2c2c; color:var(--tekst); font-size:13px; padding:4px 10px; border-radius:8px; white-space:nowrap; }
+  .avatar { width:36px; height:36px; border-radius:50%; background:var(--kaart2); color:var(--zacht); font-size:13px; display:grid; place-items:center; }
+
+  /* inhoud */
+  main { flex:1; display:flex; flex-direction:column; justify-content:center; padding:0 48px 64px; }
+  .raster { display:grid; gap:16px; margin:0 auto; width:100%; }
+  .raster.vier { grid-template-columns:repeat(2,1fr); max-width:880px; }
+  .raster.drie { grid-template-columns:repeat(3,1fr); max-width:960px; }
+  .kaart { background:var(--kaart); border-radius:20px; padding:26px 28px; min-height:168px; display:flex; flex-direction:column; gap:6px; position:relative; }
+  .kaart .ik { color:var(--messing); font-size:32px; margin-bottom:auto; padding-bottom:18px; }
+  .kaart h2 { font-size:21px; font-weight:600; }
+  .kaart p { color:var(--zacht); font-size:15px; }
+  .kaart.focus { outline:3px solid rgba(176,141,87,.6); outline-offset:2px; }
+  .kaart.straks .ik { opacity:.45; }
+  .badge { position:absolute; top:22px; right:22px; font-size:12px; color:var(--zacht); border:1px solid var(--rand); border-radius:999px; padding:2px 10px; }
+  .snel { max-width:880px; width:100%; margin:32px auto 0; }
+  .snel.breed { max-width:960px; }
+  .snel > span { display:block; color:var(--zacht); font-size:13px; margin:0 0 8px 4px; }
+  .strook { min-height:64px; background:var(--kaart); border-radius:16px; display:flex; align-items:center; gap:14px; padding:0 20px; }
+  .strook .ik { color:var(--zacht); font-size:22px; }
+  .strook b { font-weight:600; font-size:16px; }
+  .strook small { color:var(--zacht); font-size:14px; margin-left:4px; }
+  .strook .uit { margin-left:auto; color:var(--zacht); font-size:18px; }
+  .raster.vijf { grid-template-columns:repeat(3,1fr); max-width:960px; }
+
+  /* telefoon */
+  .tel main { justify-content:flex-start; padding:8px 16px 24px; }
+  .lijst { display:flex; flex-direction:column; gap:10px; }
+  .regel { background:var(--kaart); border-radius:16px; min-height:76px; padding:12px 16px; display:flex; align-items:center; gap:14px; }
+  .regel .ik { color:var(--messing); font-size:26px; flex-shrink:0; }
+  .regel h2 { font-size:17px; font-weight:600; }
+  .regel p { color:var(--zacht); font-size:14px; }
+  .regel .pijl { margin-left:auto; color:#5a5a5a; font-size:20px; }
+  .regel.straks .ik { opacity:.45; }
+  .regel .badge { position:static; margin-left:auto; }
+  .tel .snel { margin-top:20px; flex-wrap:wrap; }
+
+  /* huidig ontwerp */
+  .nu main { padding:24px 48px 88px; }
+  .nu .tegels { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; }
+  .nu .tegel { height:88px; background:var(--kaart); border-radius:16px; display:flex; align-items:center; gap:16px; padding:0 24px; font-size:17px; font-weight:600; }
+  .nu .tegel .ik { color:var(--messing); font-size:28px; }
+  .nu .tegel.uit { opacity:.4; }
+</style>
+</head>
+<body>
+<h1>Startpagina — ontwerpvoorstel</h1>
+<p class="uitleg">Ter goedkeuring, nog niet gebouwd. Huisstijl en werkbalk blijven zoals in ontwerp A; alleen de startpagina verandert. Voorbeelden zijn verkleind weergegeven (kader = echte schermmaat).</p>
+<div id="app"></div>
+
+<script>
+const I = {
+  boek:'<path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>',
+  vink:'<path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/>',
+  klembord:'<rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/>',
+  grafiek:'<path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
+  tandwiel:'<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
+  klok:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+  extern:'<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3"/>',
+  pijl:'<path d="m9 18 6-6-6-6"/>',
+};
+const ic = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
+
+const onderdelen = [
+  { t:'Handboek', o:'Werkinstructies en afspraken opzoeken', i:'boek' },
+  { t:'Taken & checklists', o:'Openings- en sluitlijsten afvinken', i:'vink', straks:true },
+  { t:'Registraties', o:'FOH-logboek en kastelling invullen', i:'klembord' },
+  { t:'Financieel dashboard', o:'Cijfers per vestiging bekijken', i:'grafiek', straks:true, beheer:true },
+];
+
+const balk = (beheerder, hover) => `
+  <header class="balk">
+    <img src="../../assets/os-steakhouse-logo.png" alt="OS Steakhouse" onerror="this.outerHTML='<div class=logo>OS</div>'">
+    <div class="rechts">
+      <div class="ikoonknop ${hover?'hover':''}" title="Beheer">${ic('tandwiel')}${hover?'<span class="tip">Beheer</span>':''}</div>
+      <div class="ikoonknop"><span class="avatar">${beheerder?'TB':'TM'}</span></div>
+    </div>
+  </header>`;
+
+const snel = breed => `<div class="snel ${breed?'breed':''}"><span>Snelkoppelingen</span>
+  <a class="strook"><span class="ik">${ic('klok')}</span><span><b>Nostradamus</b><small>Rooster en inklokken</small></span><span class="uit">${ic('extern')}</span></a></div>`;
+
+function groot(beheerder, opties = {}) {
+  let lijst = onderdelen.filter(d => beheerder || !d.beheer);
+  if (opties.vijfde) lijst = [...lijst, { t:'Nostradamus', o:'Rooster en inklokken (externe site)', i:'klok' }];
+  const soort = { 3:'drie', 4:'vier', 5:'vijf' }[lijst.length];
+  return `${balk(true, opties.hover)}
+  <main>
+    <ul class="raster ${soort}" style="list-style:none;padding:0">
+      ${lijst.map((d,n) => `<li class="kaart ${d.straks?'straks':''} ${opties.focus===n?'focus':''}">
+        ${d.straks?'<span class="badge">Binnenkort</span>':''}
+        <span class="ik">${ic(d.i)}</span><h2>${d.t}</h2><p>${d.o}</p></li>`).join('')}
+    </ul>
+    ${opties.vijfde ? '' : snel(lijst.length===3)}
+  </main>`;
+}
+
+function klein(beheerder) {
+  const lijst = onderdelen.filter(d => beheerder || !d.beheer);
+  return `${balk(beheerder)}
+  <main>
+    <ul class="lijst" style="list-style:none;padding:0">
+      ${lijst.map(d => `<li class="regel ${d.straks?'straks':''}">
+        <span class="ik">${ic(d.i)}</span><div><h2>${d.t}</h2><p>${d.o}</p></div>
+        ${d.straks?'<span class="badge">Binnenkort</span>':`<span class="pijl">${ic('pijl')}</span>`}</li>`).join('')}
+    </ul>
+    ${snel()}
+  </main>`;
+}
+
+function nu() {
+  const t = [['Handboek','boek'],['Taken & checklists','vink',1],['Registraties','klembord'],['Financieel dashboard','grafiek',1],['Beheer','tandwiel',1],['Nostradamus','klok',1]];
+  return `<header class="balk"><img src="../../assets/os-steakhouse-logo.png" alt="" onerror="this.outerHTML='<div class=logo>OS</div>'"><div class="rechts"><div class="ikoonknop"><span class="avatar">TB</span></div></div></header>
+  <main style="flex:1;display:flex;flex-direction:column;justify-content:center"><div class="tegels">${t.map(([n,i,u]) => `<div class="tegel ${u?'uit':''}"><span class="ik">${ic(i)}</span>${n}</div>`).join('')}</div></main>`;
+}
+
+function kader(titel, b, h, schaal, inhoud, extra='') {
+  return `<figure><figcaption>${titel}</figcaption>
+    <div class="houder" style="width:${b*schaal}px;height:${h*schaal}px">
+      <div class="scherm ${extra}" style="width:${b}px;height:${h}px;transform:scale(${schaal})">${inhoud}</div>
+    </div></figure>`;
+}
+
+document.getElementById('app').innerHTML = `
+  <div class="rij">
+    ${kader('<b>Nu</b> — beheerder, desktop 1280×800: zes gelijke tegels, vier gedimd, Beheer en Nostradamus even zwaar als de hoofdonderdelen', 1280, 800, .5, nu(), 'nu')}
+  </div>
+  <div class="rij">
+    ${kader('<b>Voorstel</b> — beheerder, desktop 1280×800 (tandwiel aangewezen)', 1280, 800, .5, groot(true, {hover:true}))}
+    ${kader('<b>Voorstel</b> — beheerder, tablet liggend 1024×768', 1024, 768, .5, groot(true))}
+  </div>
+  <div class="rij">
+    ${kader('<b>Voorstel</b> — vestigingsmanager, tablet liggend 1024×768 (tandwiel met alleen eigen vestiging, geen dashboard)', 1024, 768, .5, groot(false, {focus:0}))}
+    ${kader('<b>Voorstel</b> — beheerder, iPad staand 768×1024', 768, 1024, .5, groot(true))}
+  </div>
+  <div class="rij">
+    ${kader('<b>Alternatief</b> — Nostradamus als vijfde kaart (beheerder, tablet liggend)', 1024, 768, .5, groot(true, {vijfde:true}))}
+  </div>
+  <div class="rij">
+    ${kader('<b>Voorstel</b> — beheerder, telefoon 390×844', 390, 844, .6, klein(true), 'tel')}
+    ${kader('<b>Voorstel</b> — vestigingsmanager, telefoon 390×844', 390, 844, .6, klein(false), 'tel')}
+  </div>`;
+</script>
+</body>
+</html>

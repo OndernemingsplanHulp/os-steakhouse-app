@@ -692,8 +692,9 @@ Technische uitwerking (grafiekbibliotheek, widgetmodel, importwijze) wordt bepaa
 
 ### 10.4 Startscherm en snelkoppelingen
 
-- Na inloggen: startscherm met **grote tegels** naar de onderdelen waar de gebruiker recht op heeft (Handboek, Taken & checklists, Registraties, en voor beheerders Beheer/Dashboard). De tegels staan in het midden van het scherm.
-- **Snelkoppelingen naar externe systemen** als tegel, beheerd door beheerders (naam, URL, icoon, zichtbaar voor welke rollen/vestigingen). Eerste snelkoppeling: **Nostradamus** (rooster/inklokken) — opent de Nostradamus-website in een nieuw tabblad.
+- Na inloggen: startscherm met **grote kaarten** (icoon, titel, één regel uitleg) naar de hoofdonderdelen waar de gebruiker recht op heeft: Handboek, Taken & checklists, Registraties en voor beheerders het Financieel dashboard. Beheerder 2×2, manager drie naast elkaar, telefoon een lijst; midden op het scherm (besluit 2026-12-07, `docs/ontwerp/startpagina-voorstel.html`).
+- **Beheer** is geen kaart maar een **tandwiel rechtsboven** naast het account, voor iedereen die iets mag beheren; de beheerpagina toont per rol alleen wat die rol mag.
+- **Snelkoppelingen naar externe systemen** als lage strook onder de kaarten (geen kaart), beheerd door beheerders (naam, URL, icoon, zichtbaar voor welke rollen/vestigingen). Eerste snelkoppeling: **Nostradamus** (rooster/inklokken) — opent de Nostradamus-website in een nieuw tabblad.
 - **Geen integratie met Nostradamus**: geen gegevensuitwisseling, geen gedeelde login. Alleen een link.
 - Alleen `https://`-links toegestaan.
 

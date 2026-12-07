@@ -62,3 +62,13 @@ describe("isBeheerder", () => {
     expect(isBeheerder([])).toBe(false);
   });
 });
+
+describe("magIetsBeheren (tandwiel op het startscherm)", () => {
+  it("beheerder en manager wel; medewerker en zonder rol niet", async () => {
+    const { magIetsBeheren } = await import("@/kern/rechten");
+    expect(magIetsBeheren(beheerder)).toBe(true);
+    expect(magIetsBeheren(managerHhw)).toBe(true);
+    expect(magIetsBeheren(medewerkerHei)).toBe(false);
+    expect(magIetsBeheren([])).toBe(false);
+  });
+});

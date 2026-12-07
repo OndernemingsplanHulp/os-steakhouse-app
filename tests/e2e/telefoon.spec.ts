@@ -21,3 +21,18 @@ test("handboek op de telefoon: zijbalk openen, pagina kiezen, zijbalk sluit", as
     await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
   ).toBeLessThanOrEqual(0);
 });
+
+test("startscherm op de telefoon: kaarten onder elkaar, tandwiel zichtbaar, niets valt buiten beeld", async ({
+  page,
+}) => {
+  await logIn(page, "managerHhw");
+  await expect(page.getByRole("banner").getByRole("link", { name: "Beheer" })).toBeVisible();
+  const xs = await Promise.all(
+    (await page.getByTestId("tegel").all()).map(async (k) => (await k.boundingBox())!.x),
+  );
+  expect(new Set(xs).size).toBe(1);
+  await expect(page.getByTestId("snelkoppeling")).toBeInViewport();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+  ).toBeLessThanOrEqual(0);
+});
