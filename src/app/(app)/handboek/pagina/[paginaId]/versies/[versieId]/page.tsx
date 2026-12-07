@@ -37,7 +37,9 @@ export default async function Versie({
           />
         </div>
         <article className="flex flex-col gap-6">
-          <h1 className="text-[28px] leading-tight sm:text-[34px] font-bold tracking-tight">{versie.titel}</h1>
+          <h1 className="text-[28px] leading-tight sm:text-[34px] font-bold tracking-tight">
+            {versie.titel}
+          </h1>
           <Inhoud inhoud={versie.inhoud} />
         </article>
       </Inhoudsvlak>

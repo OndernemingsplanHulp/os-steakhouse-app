@@ -6,7 +6,15 @@ import { BevestigKnop } from "@/kern/ui/bevestig-knop";
 import { herstelActie } from "../../../acties";
 
 /** Herstellen = nieuwe conceptversie met deze inhoud; daarna publiceren op de pagina. */
-export function HerstelKnop({ paginaId, versieId, versienummer }: { paginaId: string; versieId: string; versienummer: number }) {
+export function HerstelKnop({
+  paginaId,
+  versieId,
+  versienummer,
+}: {
+  paginaId: string;
+  versieId: string;
+  versienummer: number;
+}) {
   const router = useRouter();
   const [bezig, start] = useTransition();
   const [fout, setFout] = useState<string | null>(null);

@@ -10,6 +10,7 @@ import { ActieKnop } from "../actie-knop";
 import { archiveerPaginaActie, verplaatsPaginaActie } from "../acties";
 import { HandboekWerkbalk } from "../handboek-werkbalk";
 import { HoofdstukIcoon } from "../icoon";
+import { ImportKnop } from "../import-knop";
 import { NieuwePagina } from "./nieuwe-pagina";
 
 export default async function Hoofdstuk({ params }: PageProps<"/handboek/[hoofdstukId]">) {
@@ -26,7 +27,7 @@ export default async function Hoofdstuk({ params }: PageProps<"/handboek/[hoofds
 
   return (
     <>
-      <HandboekWerkbalk terug="/handboek" titel="Sectie beheren" />
+      <HandboekWerkbalk terug="/handboek" titel="Sectie beheren" acties={<ImportKnop />} />
       <Inhoudsvlak>
         <Paginakop
           titel={hoofdstuk.naam}

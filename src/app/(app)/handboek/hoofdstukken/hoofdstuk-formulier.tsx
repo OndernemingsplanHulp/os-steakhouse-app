@@ -11,7 +11,15 @@ import { maakHoofdstukActie, wijzigHoofdstukActie } from "../acties";
 type Waarden = { naam: string; omschrijving: string; icoon: HoofdstukIcoon };
 
 /** Nieuw hoofdstuk (zonder id) of bestaand hoofdstuk wijzigen (met id). */
-export function HoofdstukFormulier({ id, begin, onKlaar }: { id?: string; begin?: Waarden; onKlaar?: () => void }) {
+export function HoofdstukFormulier({
+  id,
+  begin,
+  onKlaar,
+}: {
+  id?: string;
+  begin?: Waarden;
+  onKlaar?: () => void;
+}) {
   const router = useRouter();
   const [fout, setFout] = useState<string | null>(null);
   const [bezig, start] = useTransition();
@@ -28,9 +36,12 @@ export function HoofdstukFormulier({ id, begin, onKlaar }: { id?: string; begin?
             omschrijving: String(fd.get("omschrijving") ?? ""),
             icoon: String(fd.get("icoon")) as HoofdstukIcoon,
           };
-          const res = id ? await wijzigHoofdstukActie(id, invoer) : await maakHoofdstukActie(invoer);
+          const res = id
+            ? await wijzigHoofdstukActie(id, invoer)
+            : await maakHoofdstukActie(invoer);
           if (!res.ok) return setFout(res.fout);
-          if (!id) (document.getElementById(`hoofdstuk-${sleutel}`) as HTMLFormElement | null)?.reset();
+          if (!id)
+            (document.getElementById(`hoofdstuk-${sleutel}`) as HTMLFormElement | null)?.reset();
           onKlaar?.();
           router.refresh();
         })
@@ -39,7 +50,13 @@ export function HoofdstukFormulier({ id, begin, onKlaar }: { id?: string; begin?
     >
       <div className="flex flex-col gap-2">
         <Label htmlFor={`naam-${sleutel}`}>Naam</Label>
-        <Input id={`naam-${sleutel}`} name="naam" required maxLength={80} defaultValue={begin?.naam} />
+        <Input
+          id={`naam-${sleutel}`}
+          name="naam"
+          required
+          maxLength={80}
+          defaultValue={begin?.naam}
+        />
       </div>
       <div className="flex flex-col gap-2">
         <Label htmlFor={`icoon-${sleutel}`}>Icoon</Label>
@@ -58,7 +75,12 @@ export function HoofdstukFormulier({ id, begin, onKlaar }: { id?: string; begin?
       </div>
       <div className="flex flex-col gap-2 sm:col-span-2">
         <Label htmlFor={`omschrijving-${sleutel}`}>Korte omschrijving (optioneel)</Label>
-        <Input id={`omschrijving-${sleutel}`} name="omschrijving" maxLength={200} defaultValue={begin?.omschrijving} />
+        <Input
+          id={`omschrijving-${sleutel}`}
+          name="omschrijving"
+          maxLength={200}
+          defaultValue={begin?.omschrijving}
+        />
       </div>
       <div className="sm:col-span-2">
         <Foutmelding tekst={fout} />

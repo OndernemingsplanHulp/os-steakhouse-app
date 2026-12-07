@@ -9,9 +9,24 @@ import { archiveerHoofdstukActie, verplaatsHoofdstukActie } from "../acties";
 import { HoofdstukIcoon } from "../icoon";
 import { HoofdstukFormulier } from "./hoofdstuk-formulier";
 
-type H = { id: string; naam: string; omschrijving: string | null; icoon: string; gearchiveerd: boolean; aantalPaginas: number };
+type H = {
+  id: string;
+  naam: string;
+  omschrijving: string | null;
+  icoon: string;
+  gearchiveerd: boolean;
+  aantalPaginas: number;
+};
 
-export function HoofdstukRegel({ h, eerste, laatste }: { h: H; eerste: boolean; laatste: boolean }) {
+export function HoofdstukRegel({
+  h,
+  eerste,
+  laatste,
+}: {
+  h: H;
+  eerste: boolean;
+  laatste: boolean;
+}) {
   const [bewerken, setBewerken] = useState(false);
   return (
     <li className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4">
@@ -31,10 +46,20 @@ export function HoofdstukRegel({ h, eerste, laatste }: { h: H; eerste: boolean; 
         <div className="flex flex-wrap items-center gap-1">
           {!h.gearchiveerd && (
             <>
-              <ActieKnop actie={verplaatsHoofdstukActie.bind(null, h.id, "omhoog")} label={`${h.naam} omhoog`} size="icon" variant="ghost">
+              <ActieKnop
+                actie={verplaatsHoofdstukActie.bind(null, h.id, "omhoog")}
+                label={`${h.naam} omhoog`}
+                size="icon"
+                variant="ghost"
+              >
                 <ChevronUp aria-hidden className={eerste ? "opacity-30" : undefined} />
               </ActieKnop>
-              <ActieKnop actie={verplaatsHoofdstukActie.bind(null, h.id, "omlaag")} label={`${h.naam} omlaag`} size="icon" variant="ghost">
+              <ActieKnop
+                actie={verplaatsHoofdstukActie.bind(null, h.id, "omlaag")}
+                label={`${h.naam} omlaag`}
+                size="icon"
+                variant="ghost"
+              >
                 <ChevronDown aria-hidden className={laatste ? "opacity-30" : undefined} />
               </ActieKnop>
             </>

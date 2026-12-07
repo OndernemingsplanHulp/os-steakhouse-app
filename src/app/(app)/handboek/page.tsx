@@ -7,6 +7,7 @@ import { hoofdstukken } from "@/modules/handboek/service";
 import { Tegel, Tegels } from "../tegel";
 import { HandboekWerkbalk } from "./handboek-werkbalk";
 import { HoofdstukIcoon } from "./icoon";
+import { ImportKnop } from "./import-knop";
 
 /** Handboek: secties als tegels (ontwerp A). Beheerder ziet ook gearchiveerde secties, gedimd. */
 export default async function Handboek() {
@@ -19,14 +20,17 @@ export default async function Handboek() {
         terug="/"
         acties={
           beheerder && (
-            <Link
-              href="/handboek/hoofdstukken"
-              aria-label="Hoofdstukken beheren"
-              title="Hoofdstukken beheren"
-              className={buttonVariants({ variant: "werkbalk", size: "icon" })}
-            >
-              <Settings2 aria-hidden className="size-6" strokeWidth={1.75} />
-            </Link>
+            <>
+              <ImportKnop />
+              <Link
+                href="/handboek/hoofdstukken"
+                aria-label="Hoofdstukken beheren"
+                title="Hoofdstukken beheren"
+                className={buttonVariants({ variant: "werkbalk", size: "icon" })}
+              >
+                <Settings2 aria-hidden className="size-6" strokeWidth={1.75} />
+              </Link>
+            </>
           )
         }
       />

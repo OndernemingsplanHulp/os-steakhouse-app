@@ -1,5 +1,10 @@
 "use client";
-import { EditorContent, useEditor, useEditorState, type Editor as TiptapEditor } from "@tiptap/react";
+import {
+  EditorContent,
+  useEditor,
+  useEditorState,
+  type Editor as TiptapEditor,
+} from "@tiptap/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import {
@@ -45,7 +50,8 @@ export function Editor({ paginaId, titel: beginTitel, inhoud, basisVersie }: Pro
     immediatelyRender: false,
     editorProps: {
       attributes: {
-        class: "handboek-inhoud rounded-b-xl border border-t-0 border-border bg-background p-4 sm:p-6",
+        class:
+          "handboek-inhoud rounded-b-xl border border-t-0 border-border bg-background p-4 sm:p-6",
         "aria-label": "Inhoud van de pagina",
         role: "textbox",
         "aria-multiline": "true",
@@ -124,14 +130,24 @@ export function Editor({ paginaId, titel: beginTitel, inhoud, basisVersie }: Pro
           </Button>
         )}
         <span className={cn("text-sm text-muted-foreground", !gewijzigd && "max-sm:hidden")}>
-          {gewijzigd ? "Niet-opgeslagen wijzigingen" : "Opslaan maakt een nieuwe versie; publiceren doe je daarna."}
+          {gewijzigd
+            ? "Niet-opgeslagen wijzigingen"
+            : "Opslaan maakt een nieuwe versie; publiceren doe je daarna."}
         </span>
       </div>
     </div>
   );
 }
 
-function Werkbalk({ editor, paginaId, onFout }: { editor: TiptapEditor; paginaId: string; onFout: (f: string | null) => void }) {
+function Werkbalk({
+  editor,
+  paginaId,
+  onFout,
+}: {
+  editor: TiptapEditor;
+  paginaId: string;
+  onFout: (f: string | null) => void;
+}) {
   const bestandRef = useRef<HTMLInputElement>(null);
   const s = useEditorState({
     editor,
@@ -157,17 +173,23 @@ function Werkbalk({ editor, paginaId, onFout }: { editor: TiptapEditor; paginaId
     onFout(null);
     const fd = new FormData();
     fd.set("bestand", bestand);
-    const res = await fetch(`/api/handboek/paginas/${paginaId}/afbeeldingen`, { method: "POST", body: fd });
+    const res = await fetch(`/api/handboek/paginas/${paginaId}/afbeeldingen`, {
+      method: "POST",
+      body: fd,
+    });
     const json = (await res.json().catch(() => ({}))) as { url?: string; fout?: string };
     if (!res.ok || !json.url) return onFout(json.fout ?? "Uploaden mislukt.");
-    c().setImage({ src: json.url, alt: bestand.name.replace(/\.[^.]+$/, "") }).run();
+    c()
+      .setImage({ src: json.url, alt: bestand.name.replace(/\.[^.]+$/, "") })
+      .run();
   }
 
   function link() {
     if (s.link) return c().unsetLink().run();
     const href = window.prompt("Adres van de link (https://…)");
     if (!href) return;
-    if (!/^(https?:\/\/|mailto:|\/(?!\/))/i.test(href)) return onFout("Alleen links die beginnen met https://, mailto: of /.");
+    if (!/^(https?:\/\/|mailto:|\/(?!\/))/i.test(href))
+      return onFout("Alleen links die beginnen met https://, mailto: of /.");
     c().extendMarkRange("link").setLink({ href }).run();
   }
 
@@ -200,7 +222,11 @@ function Werkbalk({ editor, paginaId, onFout }: { editor: TiptapEditor; paginaId
       <Knop label="Opsomming" actief={s.bullet} onClick={() => c().toggleBulletList().run()}>
         <List />
       </Knop>
-      <Knop label="Genummerde lijst" actief={s.ordered} onClick={() => c().toggleOrderedList().run()}>
+      <Knop
+        label="Genummerde lijst"
+        actief={s.ordered}
+        onClick={() => c().toggleOrderedList().run()}
+      >
         <ListOrdered />
       </Knop>
       <Knop label="Citaat of let op" actief={s.quote} onClick={() => c().toggleBlockquote().run()}>
@@ -213,7 +239,10 @@ function Werkbalk({ editor, paginaId, onFout }: { editor: TiptapEditor; paginaId
       <Knop label={s.link ? "Link weghalen" : "Link"} actief={s.link} onClick={link}>
         {s.link ? <LinkOff /> : <LinkIcon />}
       </Knop>
-      <Knop label="Tabel invoegen" onClick={() => c().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()}>
+      <Knop
+        label="Tabel invoegen"
+        onClick={() => c().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()}
+      >
         <Table />
       </Knop>
       <Knop label="Afbeelding" onClick={() => bestandRef.current?.click()}>

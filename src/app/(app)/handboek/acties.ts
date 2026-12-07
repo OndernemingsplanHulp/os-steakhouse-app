@@ -6,6 +6,7 @@
 import { revalidatePath } from "next/cache";
 import { actieGebruiker } from "@/kern/auth/sessie";
 import { foutMelding } from "@/kern/fouten";
+import { publiceerImport } from "@/modules/handboek/import/service";
 import * as handboek from "@/modules/handboek/service";
 
 export type Uitkomst<T = null> = { ok: true; data: T } | { ok: false; fout: string };
@@ -37,7 +38,11 @@ export async function archiveerHoofdstukActie(id: string, gearchiveerd: boolean)
   return voerUit((g) => handboek.zetHoofdstukGearchiveerd(g, id, gearchiveerd).then(() => null));
 }
 
-export async function maakPaginaActie(invoer: { hoofdstukId: string; vestigingId: string | null; titel: string }) {
+export async function maakPaginaActie(invoer: {
+  hoofdstukId: string;
+  vestigingId: string | null;
+  titel: string;
+}) {
   return voerUit((g) => handboek.maakPagina(g, invoer));
 }
 export async function slaPaginaOpActie(
@@ -79,4 +84,7 @@ export async function verplaatsPaginaActie(id: string, richting: Richting) {
 }
 export async function archiveerPaginaActie(id: string, gearchiveerd: boolean) {
   return voerUit((g) => handboek.zetPaginaGearchiveerd(g, id, gearchiveerd).then(() => null));
+}
+export async function publiceerImportActie(goedgekeurd: boolean) {
+  return voerUit((g) => publiceerImport(g, goedgekeurd));
 }

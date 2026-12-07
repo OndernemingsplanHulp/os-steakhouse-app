@@ -51,7 +51,15 @@ export function ActieKnop({
           {children}
         </BevestigKnop>
       ) : (
-        <Button type="button" variant={variant} size={size} aria-label={label} title={label} disabled={bezig} onClick={voerUit}>
+        <Button
+          type="button"
+          variant={variant}
+          size={size}
+          aria-label={label}
+          title={label}
+          disabled={bezig}
+          onClick={voerUit}
+        >
           {children}
         </Button>
       )}

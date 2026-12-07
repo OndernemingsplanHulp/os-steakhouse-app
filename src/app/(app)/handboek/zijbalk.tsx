@@ -97,7 +97,9 @@ export function Zijbalk({ secties }: { secties: NavigatieSectie[] }) {
                     )}
                   >
                     <HoofdstukIcoon naam={s.icoon} className="size-5.5 shrink-0 text-messing" />
-                    <span className="truncate">{s.naam}</span>
+                    <span className="truncate" title={s.naam}>
+                      {s.naam}
+                    </span>
                   </Link>
                   {s.paginas.length > 0 && (
                     <button
@@ -130,7 +132,9 @@ export function Zijbalk({ secties }: { secties: NavigatieSectie[] }) {
                                 "bg-secondary font-medium text-foreground before:absolute before:inset-y-3 before:left-6 before:w-0.75 before:rounded-full before:bg-messing",
                             )}
                           >
-                            <span className="min-w-0 flex-1 truncate">{p.titel}</span>
+                            <span className="min-w-0 flex-1 truncate" title={p.titel}>
+                              {p.titel}
+                            </span>
                             {p.vestigingCode && (
                               <span className="shrink-0 rounded-full border border-border px-1.5 text-[11px] text-muted-foreground">
                                 {p.vestigingCode}

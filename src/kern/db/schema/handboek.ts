@@ -4,6 +4,7 @@
  * zichtbaar is voor lezers staat in `gepubliceerde_versie_id`, met een append-only
  * publicatiegeschiedenis zodat te achterhalen is wat er op een datum stond.
  */
+import { sql } from "drizzle-orm";
 import {
   boolean,
   foreignKey,
@@ -15,6 +16,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
   type AnyPgColumn,
 } from "drizzle-orm/pg-core";
@@ -50,12 +52,27 @@ export const handboekPagina = pgTable(
       .notNull()
       .references(() => gebruiker.id),
     aangemaaktOp: tijd().notNull().defaultNow(),
+    // Welke Word-sectie bij deze pagina hoort (hoofdstuk + titel + vestiging, genormaliseerd).
+    // Alleen voor de herkenning bij een volgende import; nooit zichtbaar of in te voeren.
+    importSleutel: text(),
   },
   (t) => [
     index("handboek_pagina_hoofdstuk_idx").on(t.hoofdstukId),
     index("handboek_pagina_vestiging_idx").on(t.vestigingId),
+    uniqueIndex("handboek_pagina_import_sleutel").on(t.importSleutel).where(sql`${t.importSleutel} is not null`),
   ],
 );
+
+/** Eén bevestigde import van een Word-handboek (SPEC §10.1.1): wie, wanneer, welk bestand. */
+export const handboekImport = pgTable("handboek_import", {
+  id: uuid().primaryKey().defaultRandom(),
+  bestandsnaam: text().notNull(),
+  samenvatting: jsonb().notNull(),
+  door: text()
+    .notNull()
+    .references(() => gebruiker.id),
+  op: tijd().notNull().defaultNow(),
+});
 
 export const handboekBronEnum = pgEnum("handboek_bron", ["handmatig", "import", "ai", "herstel"]);
 
@@ -72,6 +89,9 @@ export const handboekVersie = pgTable(
     bron: handboekBronEnum().notNull().default("handmatig"),
     // Bij herstel: de versie waarvan de inhoud is overgenomen.
     hersteldVanId: uuid(),
+    // Bij import: welke import, en een vingerafdruk van de Word-inhoud om wijzigingen te herkennen.
+    importId: uuid().references(() => handboekImport.id),
+    importVingerafdruk: text(),
     gewijzigdDoor: text()
       .notNull()
       .references(() => gebruiker.id),
