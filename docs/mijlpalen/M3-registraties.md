@@ -17,6 +17,13 @@
 **B. Kassatelling (na bevestiging proces)**
 Volgens de antwoorden op de vragenlijst in SPEC §10.2. Berekeningen (bijv. totaal per munt/biljet, verschil) in code met unit-tests; bedragen in centen.
 
+**D. Taken & checklists (SPEC §10.5, eerste soort op de registratiebasis)**
+1. De eigenaar (of de manager voor de eigen vestiging) maakt in de beheeromgeving een checklist met afvinkpunten, algemeen of voor een vestiging, en publiceert.
+2. Een manager opent via de tegel "Taken & checklists" een checklist van zijn bereik, vinkt punten af en rondt af, eventueel met open punten en een korte tekst.
+3. Hij vindt de afgeronde checklist terug op datum, vestiging en checklist, met uitvoerder.
+4. De eigenaar wijzigt de checklist; de eerder afgeronde checklist toont nog de oude punten.
+5. De manager corrigeert een afgeronde checklist met reden; het origineel blijft zichtbaar.
+
 **C. Instellingen door de eigenaar**
 1. De eigenaar past een label en een keuzelijst aan en zet een optioneel veld uit.
 2. Hij ziet een voorbeeld en publiceert (nieuwe formulierversie).
@@ -40,10 +47,11 @@ Volgens de antwoorden op de vragenlijst in SPEC §10.2. Berekeningen (bijv. tota
 - [ ] Waardevalidatie: verplichte velden, km eind ≥ km begin, bedragen als gehele centen, onbekende velden geweigerd.
 - [ ] Berekeningen kassatelling (zodra gebouwd): unit-tests met randgevallen (0, grote aantallen, afronding).
 - [ ] Instellingen wijzigen alleen door beheerder; berekeningen en verplichte velden in een berekening zijn niet uit te zetten.
-- [ ] E2E (tablet + iPad): stroom A en C.
+- [ ] Checklists: manager HHW ziet/beheert geen checklists van HEI en kan algemene checklists niet wijzigen (UI, API, SQL); beheerder wel. Afronden met open punten slaagt; niets opgeslagen vóór afronden.
+- [ ] E2E (tablet + iPad): stroom A, C en D.
 
 ## Acceptatie
 
 - [ ] Os heeft de velden per formulier bevestigd vóór publicatie (vastgelegd in `BESLUITEN.md`).
-- [ ] Gebruikerstests G6, G7 (indien gebouwd), G8, G10 (SPEC §12.2).
+- [ ] Gebruikerstests G6, G7 (indien gebouwd), G8, G10, G11, G12 (SPEC §12.2).
 - [ ] Alle tests groen; `docs/LOGBOEK.md` bijgewerkt.

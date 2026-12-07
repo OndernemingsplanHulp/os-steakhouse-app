@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { BookOpen, ClipboardList, Clock, Settings } from "lucide-react";
+import { BookOpen, ClipboardList, Clock, ListChecks, Settings } from "lucide-react";
 import { vereisGebruiker } from "@/kern/auth/sessie";
 import { isBeheerder } from "@/kern/rechten";
 import { mijnToewijzingen } from "@/kern/rechten/eigen";
@@ -30,11 +30,16 @@ export default async function Startscherm() {
           />
         }
       />
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 pt-6 pb-12 sm:px-12 sm:pt-8">
+      {/* Tegels in het midden van het scherm: pb compenseert de werkbalk (h-16) + pt, zodat het
+          midden van de tegels samenvalt met het midden van het scherm, niet van het vlak eronder. */}
+      <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col justify-center px-4 pt-6 pb-22 sm:px-12">
         <h1 className="sr-only">Welkom, {gebruiker.naam}</h1>
         <Tegels label="Onderdelen">
           <li>
             <Tegel titel="Handboek" icoon={<BookOpen {...lijn} />} href="/handboek" />
+          </li>
+          <li>
+            <Tegel titel="Taken & checklists" icoon={<ListChecks {...lijn} />} />
           </li>
           <li>
             <Tegel titel="Registraties" icoon={<ClipboardList {...lijn} />} />

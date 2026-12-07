@@ -16,4 +16,4 @@ Deze uitbreidingen vallen **buiten de eerste oplevering**. Hier staat alleen het
 
 ## Overige kandidaten
 
-Generieke formulierbouwer (nieuwe formulieren zonder code), uitgebreide kassatelling of kassakoppeling, afvinkbare openings-/sluitlijsten (SPEC §13.20), offline werken (SPEC §13.6), medewerkers in meerdere vestigingen (SPEC §13.1).
+Generieke formulierbouwer (nieuwe formulieren zonder code), uitgebreide kassatelling of kassakoppeling, offline werken (SPEC §13.6), medewerkers in meerdere vestigingen (SPEC §13.1).

@@ -1,7 +1,8 @@
 # Specificatie: Steakhouse-platform — rollen, inloggen, architectuur en modules
 
 > **Doel van dit document:** functionele en technische specificatie van het steakhouse-platform: rechten- en inlogsysteem, architectuur, de modules Handboek / Registraties / Financieel dashboard en de AI-beheerassistent. Bedoeld als input voor ontwikkeling (o.a. met Claude Code).
-> **Status:** ontwerp versie 2.0 — 4 december 2026
+> **Status:** ontwerp versie 2.1 — 7 december 2026
+> **Wijzigingen 2.1:** derde hoofdonderdeel **Taken & checklists** (§10.5), technisch een soort registratie; §13.20 besloten; nieuwe open punten §13.23–13.24.
 > **Wijzigingen 2.0 (na onafhankelijke review):** status per eis (§0.1); werken in mijlpalen met kleine, complete gebruikersstromen in plaats van strikte fases (§12); technische autorisatieproef vóór verdere bouw; RLS beperkt tot vestigingsafscherming en handboek-schrijfrecht (§9.8); zaakapparaat is een "vertrouwd apparaat", **geen** tweede factor, en de medewerkerslogin is een aanname die Os eerst bevestigt (§6); import van bestaande Word/Excel-documenten (§10.1.1); registraties beperkt tot twee vaste formulieren met eenvoudige instellingen, generieke formulierbouwer naar later (§10.2); kassatelling als "te bevestigen" met vragenlijst; gebruikerstests (§12.2); AI- en dashboardfases teruggebracht tot doel en spelregels (§10.3, §11).
 > **Wijzigingen 1.3:** eisen uit het eerdere interne projectvoorstel verwerkt: managers handboek alleen-lezen, handboek met tegels en vaste hoofdstukindeling, bestuurder bij voertuigregistratie, raadplegen per formulier instelbaar, Better Auth als bewezen auth-basis, eigenaarschap/overdracht (§9.9), startscherm met Nostradamus-tegel (§10.4), nieuwe fasering met online test en livegang na de registraties (§12), hosting als beslismoment.
 > **Wijzigingen 1.2:** inlog medewerkers (naam + inklokcode), registratierechten medewerker, simpele kassatelling, startgegevens, omgevingen, huisstijl, vastgestelde stack (§9.8), fase 0.
@@ -70,6 +71,7 @@ Een steakhouse-organisatie met momenteel 2 vestigingen en geplande groei:
 | **2FA** | Tweestapsverificatie, hier via TOTP (authenticator-app). |
 | **Deactiveren** | Account uitschakelen zonder historie te verwijderen. |
 | **Audit log / logboek** | Vastlegging van wie wat wanneer deed. |
+| **Checklist** | Vaste lijst afvinkpunten (bijv. openings- of sluitlijst) die wordt uitgevoerd en afgerond; een afgeronde checklist is een registratie (§10.5). |
 
 ---
 
@@ -118,6 +120,7 @@ Regels:
 | `ai_assistent.gebruiken` | De AI-beheerassistent gebruiken (§11) |
 
 > **Handboek** gebruikt de rechten `algemeen.*` en `vestiging.*`: algemene handboekpagina's vallen onder `algemeen`, vestigingspagina's onder `vestiging`.
+> **Taken & checklists** (§10.5) gebruikt **geen nieuwe rechten**: checklists beheren volgt `algemeen.bewerken` / `vestiging.bewerken` (zoals het handboek), uitvoeren = `registraties.invoeren`, terugvinden = `registraties.bekijken`, correctie = `registraties.corrigeren`.
 > De lijst wordt later uitgebreid bij nieuwe modules. Welke onderdelen medewerkers precies zien is nog open (zie §13).
 
 ### 4.2 Rechtenmatrix
@@ -556,7 +559,7 @@ Doel: algemene en vestigingsspecifieke informatie (werkinstructies, huisregels, 
 - **Status:** concept / gepubliceerd. Alleen gepubliceerde pagina's zijn zichtbaar voor managers en medewerkers.
 - **Herkenbaarheid:** in lijsten en op elke pagina is direct zichtbaar of iets **Algemeen** of **vestigingsspecifiek** is (label met vestigingsnaam).
 - **Zoeken** binnen het handboek (binnen het eigen bereik).
-- **Openingslijsten, sluitlijsten en dagkaarten** zijn in v1 handboekpagina's (lezen/printen). Of ze ook **afgevinkt** moeten worden is open (§13.20); afvinken is functioneel een registratie en wordt niet gebouwd zonder besluit.
+- **Afvinkbare lijsten** (openings-, sluitlijsten e.d.) horen bij **Taken & checklists** (§10.5); het handboek beschrijft *hoe* iets moet. Welke inhoud in welk onderdeel komt, bepaalt Os bij het aanleveren van de Word-documenten (§13.24).
 - **Geen extern CMS** (geen apart inlog/rechtensysteem).
 - **Start:** geen voorbeeldinhoud. De inhoud komt uit de import van het bestaande handboek (§10.1.1). Zolang er niets gepubliceerd is: nette lege staat ("Het handboek wordt nog gevuld").
 
@@ -675,10 +678,28 @@ Technische uitwerking (grafiekbibliotheek, widgetmodel, importwijze) wordt bepaa
 
 ### 10.4 Startscherm en snelkoppelingen
 
-- Na inloggen: startscherm met **grote tegels** naar de onderdelen waar de gebruiker recht op heeft (Handboek, Registraties, en voor beheerders Beheer/Dashboard).
+- Na inloggen: startscherm met **grote tegels** naar de onderdelen waar de gebruiker recht op heeft (Handboek, Taken & checklists, Registraties, en voor beheerders Beheer/Dashboard). De tegels staan in het midden van het scherm.
 - **Snelkoppelingen naar externe systemen** als tegel, beheerd door beheerders (naam, URL, icoon, zichtbaar voor welke rollen/vestigingen). Eerste snelkoppeling: **Nostradamus** (rooster/inklokken) — opent de Nostradamus-website in een nieuw tabblad.
 - **Geen integratie met Nostradamus**: geen gegevensuitwisseling, geen gedeelde login. Alleen een link.
 - Alleen `https://`-links toegestaan.
+
+### 10.5 Taken & checklists (besloten 2026-12-07)
+
+Doel: terugkerende werkzaamheden (bijv. openingslijsten, sluitlijsten, dagelijkse voorbereidingen) uitvoeren, afvinken en afronden, en later terugvinden. Voor de gebruiker een **eigen onderdeel** met eigen tegel; technisch een **soort registratie** binnen de module Registraties (zelfde basis: formulier → versie → onveranderbare registratie, §10.2). Geen apart taakbeheersysteem.
+
+- **Checklist** = titel + afvinkpunten. Punten zijn alleen **vinkjes**; geen waarden per punt. Inhoud en indeling komen uit het Word-document van Os (§13.24) — niet zelf invullen.
+- **Bereik:** algemeen (`vestiging_id = NULL`) of één vestiging. Een manager ziet alleen algemene checklists en die van de eigen vestiging.
+- **Beheren** (beheeromgeving): beheerder alles (algemeen + elke vestiging); **vestigingsmanager alleen checklists van de eigen vestiging**, nooit algemene of andere vestigingen — ook niet via API of SQL. Wijzigen = concept → publiceren = nieuwe versie. Details: §13.23.
+- **Uitvoeren:** checklist openen, punten afvinken (terugdraaien kan tot het afronden), voortgang zichtbaar. Er wordt **pas bij afronden opgeslagen**; tussentijds niets. Afronden **mag met open punten**; er is een optioneel kort tekstveld (bijv. reden). Waarschuwen bij weggaan met niet-afgeronde voortgang.
+- **Vastgelegd bij afronden:** checklistversie, vestiging, uitvoerder, tijdstip, afgevinkte punten, optionele tekst. Een beheerder kiest bij het uitvoeren voor welke vestiging.
+- **Een wijziging aan een checklist verandert eerder afgeronde checklists niet**: elke afgeronde checklist wijst naar de versie waarmee hij is uitgevoerd.
+- **Aanpassen achteraf** = correctie zoals bij registraties: nieuwe versie met verplichte reden, wie en wanneer; het origineel blijft zichtbaar (`registraties.corrigeren`: manager eigen vestiging, beheerder).
+- **Terugvinden:** filteren op vestiging, datum/periode en checklist; manager alleen eigen vestiging.
+- **Uitvoerders:** tot besluit M4 managers en beheerders (§13.18).
+- **Bewaren:** voorlopig **onbeperkt**; termijn en opslagplaats nog te besluiten (§13.11).
+- **Niet bouwen:** planning, herinneringen of "te laat"-signalering, toewijzen aan personen, waarden per punt, tussentijds opslaan.
+
+Datamodel (concept, indicatief): `registratie_formulier` krijgt `soort` (`formulier` | `checklist`) en `vestiging_id` (NULL = algemeen); `registratie_formulier_versie.instellingen` bevat bij een checklist de punten (Zod-schema in code); `registratie.waarden` bevat de afgevinkte punten en de optionele tekst.
 
 ---
 
@@ -712,11 +733,11 @@ We bouwen in **kleine, complete gebruikersstromen** die Os vroeg kan zien en beo
 | **M0. Basis + autorisatieproef** | Project, lokale database, test-infrastructuur, CI, huisstijl; Better Auth voor beheerder (wachtwoord + TOTP); één vestigingstabel met RLS, één actie, één bestandsdownload | Autorisatie aantoonbaar sluitend op UI-, API-, database- en bestandsniveau; Git-repo onder Os |
 | **M1. Handboek beheren** | Stroom: eigenaar logt in → opent pagina → wijzigt → slaat op → manager ziet alleen gepubliceerde, toegestane inhoud → eigenaar herstelt oude versie. Plus managerlogin, gebruikers- en vestigingsbeheer, logboek, startscherm met snelkoppelingen | Stroom werkt end-to-end op pc en iPad; manager kan niets wijzigen, ook niet via API |
 | **M2. Handboek importeren** | Importproef met het echte handboek (§10.1.1), zoeken, bijlagen, export | Acceptatiecriteria §10.1.1 gehaald met echte documenten |
-| **M3. Registraties** | Bestuurders-/voertuigregistratie; kassatelling zodra Os het proces heeft bevestigd; terugvinden, correcties, beperkte formulierinstellingen | Registraties onveranderbaar, herleidbaar gecorrigeerd en per vestiging afgeschermd |
+| **M3. Registraties** | Registratiebasis met checklists (§10.5) als eerste soort; bestuurders-/voertuigregistratie; kassatelling zodra Os het proces heeft bevestigd; terugvinden, correcties, beperkte formulierinstellingen | Registraties onveranderbaar, herleidbaar gecorrigeerd en per vestiging afgeschermd |
 | **M4. Medewerkers / vestigingstablet** | **Alleen na besluit van Os** (§13.18–13.19): apparaatkoppeling en de gekozen variant uit §6.1.1 | Gekozen variant werkt snel op de zaaktablet; restrisico vastgelegd |
 | **M5. Online test, livegang, overdracht** | Hostingkeuze, test- en productieomgeving, gebruikerstests (§12.2), back-up/hersteltest, export, onderhoudsafspraken, documentatie | Opleveringscontrole (§12.1) volledig groen |
 
-**Vervolguitbreidingen (na livegang, opnieuw uit te werken bij start):** financieel dashboard (§10.3), AI-beheerassistent (§11), generieke formulierbouwer, uitgebreide kassatelling, afvinklijsten, kassa-/boekhoudkoppeling, offline.
+**Vervolguitbreidingen (na livegang, opnieuw uit te werken bij start):** financieel dashboard (§10.3), AI-beheerassistent (§11), generieke formulierbouwer, uitgebreide kassatelling, kassa-/boekhoudkoppeling, offline.
 
 Volgorde: M0 → M1 eerst. M2 en M3 mogen daarna in de volgorde die het beste past bij wat Os heeft aangeleverd. M4 alleen na besluit. M5 als laatste.
 
@@ -752,9 +773,11 @@ Taakgerichte tests met Robert, Klaas en de vestigingsmanagers, op het apparaat w
 | G8 | Corrigeer een foutieve registratie met reden en laat zien wat er oorspronkelijk stond | Manager | Zonder hulp; oude waarde zichtbaar |
 | G9 | Voeg een nieuwe vestiging toe en wijs een manager toe | Eigenaar | Zonder codewijziging, zonder hulp |
 | G10 | Pas een keuzelijst in een formulier aan | Eigenaar | Zonder hulp; nieuwe registraties gebruiken de nieuwe lijst |
+| G11 | Voer een checklist van je vestiging uit en rond hem af | Manager | Zonder hulp |
+| G12 | Vind een afgeronde checklist terug (datum, vestiging, uitvoerder) | Manager / eigenaar | Zonder hulp |
 
 **Kwaliteitseisen** (selectie uit ISO/IEC 25010, toetsbaar):
-- **Bruikbaarheid:** taken G1–G10 slagen; Nederlandse, begrijpelijke foutmeldingen.
+- **Bruikbaarheid:** taken G1–G12 slagen; Nederlandse, begrijpelijke foutmeldingen.
 - **Toegankelijkheid (WCAG 2.2 AA, relevante criteria):** tekstcontrast ≥ 4,5:1, zichtbare focus, aanraakdoelen ruim boven het minimum (wij: ≥ 48 px), labels bij alle velden, geen informatie alleen via kleur.
 - **Betrouwbaarheid:** geen gegevensverlies bij een mislukte opslag (duidelijke melding, invoer blijft staan); hersteltest geslaagd.
 - **Beveiliging:** §8 en §12.1.
@@ -774,7 +797,7 @@ Taakgerichte tests met Robert, Klaas en de vestigingsmanagers, op het apparaat w
 8. **Hostingkeuze** (beslismoment in M5, vóór online test): eerst bij de huidige websitepartij (Blub Media) navragen of Next.js/Node.js, PostgreSQL en zelfstandig publiceren mogelijk zijn; vergelijken met Scaleway Amsterdam en Vercel Pro + Supabase Pro (EU). Kosten, voorwaarden, verwerkersafspraken en regio controleren. Subdomein (bijv. `app.osbestellen.nl`) en DNS-beheer regelen.
 9. **Spraak-naar-tekstdienst** voor dicteren (browser of externe EU-dienst).
 10. **Tussenlaag** zoals regiomanager: nu niet van toepassing, model moet het later toelaten.
-11. **Definitieve bewaartermijnen** (logs, personeelsgegevens, registraties per formulier) na juridische toets.
+11. **Definitieve bewaartermijnen** (logs, personeelsgegevens, registraties per formulier, **afgeronde checklists**) na juridische toets. Afgeronde checklists: ook **waar** ze bewaard worden is nog te besluiten; tot dan onbeperkt bewaard (besluit 2026-12-07).
 12. **Kassatelling:** zie vragenlijst §10.2. Uitbreidingen daarna (bijv. koppeling met kassasysteem) later apart uitwerken.
 13. **Handboekstructuur:** de door Os vastgestelde hoofdstukindeling aanleveren; eerste handboekpagina's laten goedkeuren vóór publicatie.
 14. **Logo als SVG / hoge resolutie** aanleveren.
@@ -783,9 +806,11 @@ Taakgerichte tests met Robert, Klaas en de vestigingsmanagers, op het apparaat w
 17. **Nostradamus-URL** voor de snelkoppeling-tegel.
 18. **Wie vult welke registratie in, op welk apparaat, en hebben medewerkers een persoonlijk account nodig?** Bepaalt of M4 nodig is en welke variant (§6.1.1). Tot besluit: alleen beheerders en managers.
 19. **Mag de app-pincode gelijk zijn aan de Nostradamus-inklokcode?** Na de risicoafweging in §6.1.1.
-20. **Openingslijsten, sluitlijsten en dagkaarten:** alleen lezen/printen, of ook afvinken (= registratie)?
+20. *(Besloten 2026-12-07: afvinkbare lijsten worden checklists in het onderdeel Taken & checklists, §10.5.)*
 21. **Aanlevering bronnen:** het bestaande handboek (Word/Excel) voor de importproef en het prototype van Vince voor de kassatelling.
 22. **Handboek bewerken door vestigingsmanager** (besloten 2026-12-07: wel eigen vestigingspagina's, geen algemene). Nog te beslissen: (a) mag de manager zelf publiceren, of maakt hij een concept dat een beheerder goedkeurt? (b) mag hij nieuwe vestigingspagina's aanmaken en archiveren, of alleen bestaande wijzigen? (c) hoofdstukken blijven alleen voor beheerders — klopt dat? (d) mag hij versies van eigen vestigingspagina's terugzetten?
+23. **Checklists beheren door vestigingsmanager** (besloten 2026-12-07: wel eigen vestiging, geen algemene). Nog te beslissen: mag hij zelf publiceren, nieuwe checklists aanmaken en archiveren, of alleen bestaande wijzigen? (Zelfde vragen als §13.22.)
+24. **Drie Word-documenten** (handboek, taken & checklists, registraties): selectie, indeling en vestigingstoewijzing doet Os. Markering voor de import per document vaststellen bij aanlevering. Het registratiedocument is vermoedelijk invoer voor de formulierdefinities in code, geen gegevensimport — bevestigen.
 
 ---
 
