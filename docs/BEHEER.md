@@ -4,7 +4,7 @@ Praktische informatie voor beheer en overdracht. Wordt per mijlpaal aangevuld; s
 
 ## Accounts en eigendom
 
-- **Git-repository:** moet onder een account of organisatie van Os staan (SPEC §9.9). *Nog vast te stellen.*
+- **Git-repository:** tot de oplevering privé onder een GitHub-organisatie van BPC; bij M5 overdragen aan een organisatie van Os (SPEC §9.9, besluit 2026-12-07).
 - **Hosting, database, opslag, e-mail:** *(M5)*. Accounts staan op naam van Os.
 - **Contactpersonen:** *nog in te vullen* (eigenaren als beheerder van de app; technisch contactpersoon).
 
@@ -44,6 +44,22 @@ Alleen via omgevingsvariabelen (lokaal: `.env.local`, nooit in Git). Overzicht i
 - Sessies: 30 minuten, verlengd bij gebruik. Uitloggen trekt de sessie direct in.
 - Blokkade: 10 inlogpogingen per 15 minuten per IP-adres; na 5 foute TOTP-codes is het account 15 minuten geblokkeerd.
 - Telefoon kwijt: herstelcodes (eenmalig getoond bij instellen). Tweestaps resetten door een beheerder volgt in M1.
+
+## Handboek importeren uit Word
+
+- Beheerder: `Handboek → importicoon rechtsboven → Handboek importeren`. Kies het .docx-bestand (max. 50 MB); de app toont eerst wat er verandert en doet pas iets na "Importeren".
+- Word-koppen: Kop 1 = hoofdstuk, Kop 2 = pagina, Kop 3 en lager = tussenkop. Een vestigingsnaam in de kop (zoals hij in de app heet) maakt dat deel alleen voor die vestiging.
+- Alles komt als concept binnen. Daarna "Publiceer de import" (lege en intussen in de app gewijzigde pagina's gaan niet mee).
+- Nieuwe Word-versie: gewoon opnieuw uploaden. Bestaande pagina's krijgen een nieuwe conceptversie; niets wordt verwijderd. Pagina's die niet meer in Word staan, worden gemeld; archiveer ze zelf als ze weg mogen.
+- Afbeeldingen: png, jpg, webp of gif tot 10 MB. Grotere eerst verkleinen in Word.
+- Het echte brondocument hoort niet in Git (map `bronnen/` staat in `.gitignore`).
+
+## Registraties
+
+- Standaardformulieren (FOH-logboek en kastelling per vestiging) installeren: `pnpm registraties:installeren`. Veilig om opnieuw te draaien; bestaande formulieren blijven ongewijzigd. De seed doet dit lokaal automatisch.
+- Formulieren aanpassen: `Registraties → vestiging → Beheer`. Beheerder: alle formulieren; vestigingsmanager: die van de eigen vestiging. Publiceren maakt een nieuwe versie; eerdere registraties blijven ongewijzigd.
+- Velden met een slotje horen bij de berekening van de kastelling en zijn alleen via code aan te passen.
+- Een afgeronde registratie is niet te wijzigen of te verwijderen; alleen corrigeren met reden.
 
 ## Deploy *(M5)*
 

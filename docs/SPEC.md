@@ -137,11 +137,11 @@ Regels:
 | `vestigingen.beheren` | ✅ | ❌ | ❌ |
 | `apparaten.beheren` | ✅ alle vestigingen | ✅ eigen vestiging | ❌ |
 | `logboek.bekijken` | ✅ alles | ✅ eigen vestiging | ❌ |
-| `registraties.invoeren` | ✅ | ✅ eigen vestiging | ✅ eigen vestiging |
-| `registraties.bekijken` | ✅ alle vestigingen | ✅ eigen vestiging, **voor zover per formulier toegestaan** (instelling `managers_mogen_raadplegen`) | ❌ (alleen invullen en versturen, niet terugkijken) |
+| `registraties.invoeren` | ✅ | ✅ eigen vestiging | ❌ *(tot besluit §13.18; daarna eigen vestiging)* |
+| `registraties.bekijken` | ✅ alle vestigingen | ✅ eigen vestiging *(instelling `managers_mogen_raadplegen` per formulier nog niet gebouwd; managers zien nu alle registraties van de eigen vestiging)* | ❌ (alleen invullen en versturen, niet terugkijken) |
 | `registraties.corrigeren` | ✅ | ✅ eigen vestiging | ❌ |
 | `registraties.goedkeuren` | ✅ | ✅ eigen vestiging | ❌ |
-| `formulieren.beheren` | ✅ | ❌ | ❌ |
+| `formulieren.beheren` | ✅ | ✅ **alleen formulieren van de eigen vestiging** (besloten 2026-12-07) | ❌ |
 | `dashboard.beheren` | ✅ | ❌ | ❌ |
 | `financieel.bekijken` | ✅ | ❌ | ❌ |
 | `ai_assistent.gebruiken` | ✅ | ❌ | ❌ |
@@ -575,32 +575,46 @@ handboek_bijlage     id, pagina_id, bestand_pad, bestandsnaam, mime_type, geuplo
 
 #### 10.1.1 Import van bestaande Word- en Excel-documenten
 
-**Doel:** het bestaande handboek (Word, deels Excel) eenmalig en betrouwbaar overzetten, met behoud van hoofdstukstructuur, tabellen en afbeeldingen. Daarna gebeurt beheer **in de app**; opnieuw importeren is niet de normale werkwijze.
+**Doel:** het bestaande handboek (Word, deels Excel) betrouwbaar overzetten, met behoud van hoofdstukstructuur, tabellen en afbeeldingen. Daarna gebeurt beheer **in de app**; een nieuwe Word-versie opnieuw importeren kan (zie punt 6).
 
-**Markering in het brondocument (expliciete metadata, geen gokwerk op koppen):**
-- **Kop 1** = hoofdstuk, **Kop 2** = pagina (Word-stijlen, niet alleen vette tekst).
-- Direct onder elke Kop 2 een regel **`Bereik: Algemeen`**, **`Bereik: HHW`** of **`Bereik: HEI`** (vestigingscode uit de app). Meerdere vestigingen met *dezelfde* tekst = `Algemeen`; met *verschillende* tekst = aparte pagina's per vestiging.
-- Os of de bouwer voegt deze markeringen toe in een kopie van het document vóór import. Een vestigingsnaam in een kop wordt **niet** als bereik geïnterpreteerd.
-- Excel: elk tabblad dat geïmporteerd moet worden krijgt in cel A1 `Pagina: <titel>` en in A2 `Bereik: …`; de tabel eronder wordt een handboektabel.
+**Herkenning in het brondocument (gewijzigd 2026-12-07, zie BESLUITEN):**
+- **Kop 1** = hoofdstuk, **Kop 2** = pagina, **Kop 3** en lager = tussenkop binnen de pagina (Word-stijlen, niet alleen vette tekst).
+- **Vestiging uit de kop:** staat de naam van één vestiging (zoals in de app, bijv. "Heiloo") in een kop, dan geldt dat onderdeel alleen voor die vestiging; geen vestigingsnaam = algemeen. Twee vestigingen in één kop of een onduidelijke aanduiding = signalering. Een vestigingsnaam in de lopende tekst telt niet.
+- Een Kop 3 met een vestigingsnaam onder een algemene Kop 2 wordt een eigen vestigingspagina, direct na die pagina. Tekst direct onder een Kop 1 wordt een eerste pagina met de naam van het hoofdstuk. Lege secties worden als lege pagina geïmporteerd.
+- Gebruikers voeren nooit codes of ID's in; de app onthoudt zelf welke sectie bij welke pagina hoort.
 
 **Werking:**
-1. Beheerder uploadt een document → de app toont een **importvoorbeeld**: per pagina hoofdstuk, titel, bereik en een voorvertoning.
-2. **Signaleringen** in een controlelijst, nooit automatisch opgelost: ontbrekend of ongeldig `Bereik`, onbekende vestigingscode, pagina zonder hoofdstuk, dubbele titel binnen hetzelfde hoofdstuk en bereik, niet-ondersteunde elementen (bijv. tekstvakken, samengevoegde cellen die niet goed overkomen, ingesloten objecten).
-3. De beheerder lost signaleringen op in het voorbeeld (bereik kiezen, overslaan) of past het document aan en uploadt opnieuw.
-4. Bevestigen → pagina's worden aangemaakt als **concept** (bron `import`, met bestandsnaam en tijdstip). Afbeeldingen gaan naar de bestandsopslag. Niets wordt automatisch gepubliceerd.
+1. Beheerder uploadt een Word-document → de app toont een **importvoorbeeld**: per pagina hoofdstuk, titel, vestiging en wat er gebeurt (nieuw, gewijzigd, verplaatst, ongewijzigd, conflict, twijfel, verdwenen).
+2. **Signaleringen** in een controlelijst, nooit stil opgelost: onduidelijke vestiging, pagina zonder hoofdstuk, dubbele titel binnen hetzelfde hoofdstuk en bereik, redactienotities (`<<…>>`), opmaakresten, niet-ondersteunde elementen (bijv. afbeeldingsformaten).
+3. Twijfelgevallen en onduidelijke vestigingen vragen een keuze van de beheerder; of hij past het document aan en uploadt opnieuw.
+4. Bevestigen → nieuwe pagina's en gewijzigde inhoud worden **conceptversies** (bron `import`, met bestandsnaam en tijdstip), in één transactie: mislukt er iets, dan verandert er niets. Afbeeldingen gaan naar de bestandsopslag.
 5. Algemene inhoud wordt **één keer** opgeslagen; de import maakt geen kopieën per vestiging.
-6. Opnieuw importeren van een document overschrijft nooit bestaande pagina's; het maakt nieuwe concepten of slaat over (keuze per pagina).
-7. Logboek: import gestart/bevestigd, aantal pagina's, signaleringen.
+6. **Opnieuw importeren werkt bestaande pagina's bij** in plaats van ze dubbel toe te voegen: een nieuwe conceptversie, de gepubliceerde tekst blijft tot publicatie staan. Pagina's die sinds de vorige import in de app zijn gewijzigd zijn een conflict (standaard overslaan). Verdwenen secties worden alleen gemeld; er wordt niets gearchiveerd of verwijderd.
+7. Na de import kan de beheerder **de hele import in één keer publiceren** (lege en intussen gewijzigde pagina's worden overgeslagen).
+8. Elke bevestigde import wordt vastgelegd (bestand, wie, wanneer, aantallen).
+
+Excel-import valt buiten deze stap (eerst alleen het Word-handboek).
 
 **Acceptatiecriteria (importproef met het echte handboek, M2):**
 - [ ] Alle hoofdstukken en pagina's uit het document staan in de app, in dezelfde volgorde.
 - [ ] Tabellen, opsommingen, koppen en afbeeldingen zijn behouden en leesbaar op iPad; afwijkingen staan in de controlelijst.
-- [ ] Elke pagina heeft een bereik, of stond in de controlelijst en is door de beheerder toegewezen.
+- [ ] Elke pagina heeft het juiste bereik (vestiging uit de kop), of stond in de controlelijst en is door de beheerder toegewezen.
+- [ ] Opnieuw importeren van hetzelfde document maakt geen dubbele pagina's; een gewijzigde sectie wordt een nieuwe conceptversie.
 - [ ] Algemene inhoud staat er één keer in; een manager van HHW ziet algemene + HHW-pagina's, geen HEI.
 - [ ] Openingslijsten, sluitlijsten en dagkaarten zijn terug te vinden binnen 3 klikken of via zoeken.
 - [ ] Robert of Klaas kan daarna een geïmporteerde pagina wijzigen en publiceren zonder Word.
 
 ### 10.2 Registraties
+
+> **Gebouwd in M3 (2026-12-07) — gaat voor waar het hieronder afwijkt.** Bron: het registratiedocument van Os en de antwoorden van de eigenaar (zie `BESLUITEN.md`).
+> - Twee registraties per vestiging: **FOH-logboek** (basis = Heiloo-versie; bevat ook de bestuurders- en voertuigregistratie, die apart vervalt) en **Kastelling** (eigen formulier en rekenwijze voor Heiloo en Heerhugowaard, letterlijk overgenomen).
+> - Navigatie: meerdere vestigingen → eerst vestiging kiezen, daarna tegels; één vestiging → direct de tegels. Server-side afgedwongen.
+> - **Eén registratie per formulier, vestiging en dag.** Tussentijds "Opslaan als concept" (wijzigbaar), daarna "Afronden" (onveranderbaar). Correctie = nieuwe versie met verplichte reden.
+> - Invullen: managers en beheerders (§13.18). Bewaren: voorlopig onbeperkt (§13.11).
+> - **Formulieren aanpassen** in de app: beheerder alles, vestigingsmanager de formulieren van de eigen vestiging (velden en secties toevoegen, wijzigen, verplaatsen, lijsten zoals voertuigen bijhouden, nieuw formulier zonder berekening). Velden die in een berekening zitten zijn vergrendeld. Publiceren = nieuwe formulierversie; eerdere registraties houden hun versie.
+> - Berekeningen per rekenmodel in code met tests (`src/modules/registraties/rekenen.ts`).
+> - Verwijzingen in het handboek naar een registratie (op naam, ook oude namen) worden bij het tonen gekoppeld aan het formulier van de vestiging van de lezer.
+> - Nog niet gebouwd: Word-import van formulieren (fase 2), `managers_mogen_raadplegen`, foto, datum/tijd-velden, medewerkers als keuzelijst (§13.25).
 
 Doel: de twee concrete registraties van Os betrouwbaar vastleggen, terugvinden en herleidbaar corrigeren. Uitbreiden naar meer soorten (bijv. HACCP, schoonmaak) moet later kunnen **zonder herbouw**, maar wordt nu niet gebouwd.
 
@@ -811,6 +825,8 @@ Taakgerichte tests met Robert, Klaas en de vestigingsmanagers, op het apparaat w
 22. **Handboek bewerken door vestigingsmanager** (besloten 2026-12-07: wel eigen vestigingspagina's, geen algemene). Nog te beslissen: (a) mag de manager zelf publiceren, of maakt hij een concept dat een beheerder goedkeurt? (b) mag hij nieuwe vestigingspagina's aanmaken en archiveren, of alleen bestaande wijzigen? (c) hoofdstukken blijven alleen voor beheerders — klopt dat? (d) mag hij versies van eigen vestigingspagina's terugzetten?
 23. *(Besloten 2026-12-07: de vestigingsmanager maakt checklists van de eigen vestiging aan, wijzigt, publiceert en archiveert ze zelf, zonder goedkeuring door een beheerder; algemene checklists en andere vestigingen nooit.)*
 24. **Drie Word-documenten** (handboek, taken & checklists, registraties): selectie, indeling en vestigingstoewijzing doet Os. Markering voor de import per document vaststellen bij aanlevering. Het registratiedocument is vermoedelijk invoer voor de formulierdefinities in code, geen gegevensimport — bevestigen.
+25. **Medewerkers in het systeem** (wens eigenaar 2026-12-07, to-do): medewerkers vastleggen zodat ze in formulieren gekozen kunnen worden (bijv. bestuurder bij een auto in het FOH-logboek). Hangt samen met §13.18; nu typt de invuller namen zelf in.
+26. **Kastelling — nog door Os te bevestigen:** (a) tellen cadeau- en winkelbonnen in Heiloo mee in de berekening? Nu alleen ter informatie, zoals op het papieren formulier. (b) In Heiloo is "contant geld" het totaal van de telling, **zonder** de startkas eraf te halen (zoals op papier); in Heerhugowaard gaat het startsaldo er wel af. (c) Bij welk veld hoort de aanwijzing "Invoeren in kassa"? Nu bij het startsaldo. (d) Voertuigen Heerhugowaard: nog onbekend; de manager vult ze zelf aan.
 
 ---
 

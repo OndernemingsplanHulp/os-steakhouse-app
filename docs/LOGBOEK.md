@@ -25,3 +25,7 @@ Eén regel per afgeronde taak. Nieuwste onderaan.
 | 2026-12-07 | M1 | Skill ui-ux-pro-max beoordeeld en geïnstalleerd in `.claude/skills/` (alleen als nakijklijst), afspraak in CLAUDE.md |
 | 2026-12-07 | M1 | Startscherm: tegels horizontaal en verticaal in het midden van het scherm (gecompenseerd voor de werkbalk) + e2e-test |
 | 2026-12-07 | M1 | Taken & checklists als derde hoofdonderdeel vastgelegd (SPEC §10.5, M3-stroom D, besluiten); tegel gedimd op het startscherm |
+| 2026-12-07 | M2 | Handboekimport uit Word: vestiging uit de kop, voorbeeld met signaleringen en keuzes, herimport werkt bij (nieuw/gewijzigd/verplaatst/conflict/twijfel/verdwenen), één transactie, "Publiceer de import"; tests (unit, integratie, e2e desktop/tablet/iPad). Proefimport echt handboek lokaal: 10 hoofdstukken, 97 pagina's |
+| 2026-12-07 | M2 | Zijbalk versleepbaar (breder/smaller, onthouden, toetsenbord), volledige naam bij aanwijzen, importknop ook in een sectie; e2e desktop/tablet/iPad; telefoontest niet meer afhankelijk van hoofdstukvolgorde |
+| 2026-12-07 | M3 | Registraties: FOH-logboek en kastelling (HEI/HHW) met concept/afronden/correctie, vestigingskeuze, berekeningen in code, formulieren aanpassen door beheerder en manager (eigen vestiging), RLS, verwijzingen vanuit het handboek; tests (unit, integratie, e2e desktop/tablet/iPad) |
+| 2026-12-07 | M3 | Startscherm: gedimde tegel Financieel dashboard (beheerders) + e2e; klikbare HTML-demo voor de opdrachtgever (map `demo/`, niet in Git) |

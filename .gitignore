@@ -53,3 +53,6 @@ next-env.d.ts
 
 # bronbestanden van Os (echte bedrijfsinhoud, niet in Git)
 /bronnen/
+
+# klikbare demo voor de opdrachtgever (bevat handboekinhoud; niet in Git)
+/demo/
