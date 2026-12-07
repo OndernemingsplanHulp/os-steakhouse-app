@@ -7,6 +7,7 @@ import { datumTijd } from "@/kern/ui/datum";
 import { Inhoudsvlak } from "@/kern/ui/kop";
 import { BereikLabel } from "@/kern/ui/labels";
 import { hoofdstukken, paginaWeergave, vestigingenVoorBereik } from "@/modules/handboek/service";
+import { registratieVerwijzingen } from "@/modules/registraties/service";
 import { HandboekWerkbalk } from "../../handboek-werkbalk";
 import { Inhoud } from "../../inhoud";
 import { Beheerbalk } from "./beheerbalk";
@@ -18,9 +19,11 @@ export default async function Pagina({ params }: PageProps<"/handboek/pagina/[pa
   const data = await paginaWeergave(gebruiker.id, paginaId);
   if (!data) notFound();
   const { beheerder, pagina, versie, isConcept, vorige, volgende } = data;
-  const [lijst, vestigingen] = beheerder
-    ? await Promise.all([hoofdstukken(gebruiker.id), vestigingenVoorBereik(gebruiker.id)])
-    : [null, []];
+  const [lijst, vestigingen, verwijzingen] = await Promise.all([
+    beheerder ? hoofdstukken(gebruiker.id) : null,
+    beheerder ? vestigingenVoorBereik(gebruiker.id) : [],
+    registratieVerwijzingen(gebruiker.id),
+  ]);
 
   return (
     <>
@@ -69,13 +72,15 @@ export default async function Pagina({ params }: PageProps<"/handboek/pagina/[pa
         <article className="flex flex-col gap-6">
           <header className="flex flex-col gap-3">
             <BereikLabel vestigingNaam={pagina.vestigingNaam} className="self-start" />
-            <h1 className="text-[28px] leading-tight sm:text-[34px] font-bold tracking-tight">{versie.titel}</h1>
+            <h1 className="text-[28px] leading-tight sm:text-[34px] font-bold tracking-tight">
+              {versie.titel}
+            </h1>
             <p className="text-sm text-muted-foreground">
               Bijgewerkt op {datumTijd(versie.gewijzigdOp)}
               {beheerder && ` door ${versie.gewijzigdDoor}`}
             </p>
           </header>
-          <Inhoud inhoud={versie.inhoud} />
+          <Inhoud inhoud={versie.inhoud} verwijzingen={verwijzingen} />
         </article>
 
         <nav

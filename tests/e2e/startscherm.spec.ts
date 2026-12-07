@@ -4,7 +4,7 @@ import { expect, logIn, test, zijbalk } from "./fixtures";
 const tegelTitels = (page: import("@playwright/test").Page) =>
   page.getByTestId("tegel").getByRole("heading").allTextContents();
 
-test("beheerder ziet Handboek, Taken & checklists, Registraties, Beheer en Nostradamus", async ({
+test("beheerder ziet Handboek, Taken & checklists, Registraties, Financieel dashboard, Beheer en Nostradamus", async ({
   page,
 }) => {
   await logIn(page, "beheerder");
@@ -12,12 +12,13 @@ test("beheerder ziet Handboek, Taken & checklists, Registraties, Beheer en Nostr
     "Handboek",
     "Taken & checklists",
     "Registraties",
+    "Financieel dashboard",
     "Beheer",
     "Nostradamus",
   ]);
 });
 
-test("manager ziet geen Beheer", async ({ page }) => {
+test("manager ziet geen Financieel dashboard en geen Beheer", async ({ page }) => {
   await logIn(page, "managerHhw");
   expect(await tegelTitels(page)).toEqual([
     "Handboek",
@@ -29,11 +30,15 @@ test("manager ziet geen Beheer", async ({ page }) => {
 
 test("onderdelen die nog niet bestaan zijn niet klikbaar", async ({ page }) => {
   await logIn(page, "beheerder");
-  for (const titel of ["Taken & checklists", "Registraties", "Beheer", "Nostradamus"]) {
+  for (const titel of ["Taken & checklists", "Financieel dashboard", "Beheer", "Nostradamus"]) {
     const t = page.getByTestId("tegel").filter({ has: page.getByRole("heading", { name: titel }) });
     await expect(t).toHaveAttribute("aria-disabled", "true");
     await expect(t).not.toHaveAttribute("href");
   }
+  // Registraties is gebouwd en wel klikbaar.
+  await expect(
+    page.getByTestId("tegel").filter({ has: page.getByRole("heading", { name: "Registraties" }) }),
+  ).toHaveAttribute("href", "/registraties");
 });
 
 test("Handboek-tegel opent het handboek; logo in de zijbalk gaat terug naar start", async ({

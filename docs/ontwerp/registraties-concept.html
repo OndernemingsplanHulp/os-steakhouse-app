@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Concept Registraties — OS Steakhouse</title>
+<style>
+  :root{
+    --bg:#131313; --vlak:#1C1C1C; --vlak2:#232323; --rand:#2A2A2A;
+    --tekst:#F5F5F5; --zacht:#A3A3A3; --stil:#707070; --goud:#B08D57;
+    font-family:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#080808;color:var(--tekst)}
+  button,input,select,textarea{font:inherit;color:inherit}
+  :focus-visible{outline:3px solid var(--goud);outline-offset:2px}
+
+  /* keuzebalk (hoort niet bij het ontwerp) */
+  .keuze{position:sticky;top:0;z-index:20;background:#080808;border-bottom:1px solid #1d1d1d;display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:10px 16px}
+  .keuze b{color:var(--zacht);font-weight:500;font-size:13px;margin-right:6px}
+  .chip{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid #333;background:#151515;cursor:pointer;font-size:14px}
+  .chip[aria-pressed=true]{background:var(--goud);border-color:var(--goud);color:#131313;font-weight:600}
+  .notitie{max-width:1024px;margin:12px auto 0;padding:0 16px;font-size:13px;color:var(--stil);line-height:1.5}
+  .notitie b{color:var(--zacht)}
+
+  /* iPad-kader (liggend) */
+  .kader{width:1024px;max-width:calc(100vw - 16px);height:768px;margin:12px auto 40px;border-radius:22px;border:10px solid #000;box-shadow:0 0 0 1px #222,0 30px 60px rgba(0,0,0,.6);background:var(--bg);overflow:hidden;display:flex;flex-direction:column}
+  .werkbalk{height:64px;flex:none;display:flex;align-items:center;gap:4px;padding:0 12px;border-bottom:1px solid transparent}
+  .werkbalk .titel{font-size:17px;font-weight:600;margin-left:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .werkbalk .rechts{margin-left:auto;display:flex;gap:6px;align-items:center}
+  .ikknop{width:48px;height:48px;display:grid;place-items:center;border:0;background:transparent;border-radius:12px;cursor:pointer;color:var(--zacht)}
+  .ikknop:hover{background:var(--vlak)}
+  .tekstknop{min-height:48px;padding:0 16px;border:0;background:transparent;border-radius:12px;cursor:pointer;color:var(--goud);font-weight:600;font-size:16px}
+  .tekstknop:hover{background:var(--vlak)}
+  .avatar{width:40px;height:40px;border-radius:50%;background:var(--vlak2);display:grid;place-items:center;font-size:14px;font-weight:600;color:var(--zacht);margin:0 4px}
+  .logo{width:56px;height:56px}
+  .scroll{flex:1;overflow:auto}
+  .midden{max-width:880px;margin:0 auto;padding:16px 28px 120px}
+  .centreer{flex:1;display:flex;flex-direction:column;justify-content:center;padding:0 48px 80px}
+  svg.i{stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+
+  .tegels{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+  .tegel{display:flex;align-items:center;gap:14px;height:88px;padding:0 22px;background:var(--vlak);border:0;border-radius:16px;cursor:pointer;font-size:17px;font-weight:600;text-align:left}
+  .tegel:hover{background:var(--vlak2)}
+  .tegel svg{color:var(--goud);flex:none}
+  .tegel small{display:block;font-weight:400;font-size:13px;color:var(--stil);margin-top:2px}
+  .kopje{font-size:13px;color:var(--stil);margin:0 0 12px 4px;font-weight:500}
+
+  h1{font-size:24px;margin:8px 0 4px}
+  h2{font-size:17px;margin:0;font-weight:600}
+  .sub{color:var(--zacht);font-size:15px;margin:0 0 20px}
+  .kaart{background:var(--vlak);border-radius:16px;padding:18px 20px;margin-bottom:14px}
+  .kaartkop{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+  .kaartkop svg{color:var(--goud)}
+  .kaartkop .meta{margin-left:auto;font-size:13px;color:var(--stil)}
+  label.l{display:block;font-size:13px;color:var(--zacht);margin:0 0 6px}
+  .veld{width:100%;min-height:48px;padding:0 14px;border-radius:12px;border:1px solid var(--rand);background:var(--bg);font-size:16px}
+  textarea.veld{padding:12px 14px;min-height:72px;resize:vertical}
+  .veld:focus{outline:none;border-color:var(--goud)}
+  .vast{min-height:48px;display:flex;align-items:center;padding:0 14px;border-radius:12px;background:var(--vlak2);color:var(--zacht);font-size:16px}
+  .rij3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .rij2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+
+  .vraag{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--goud);color:#131313;font-size:12px;font-weight:700;margin-left:6px;vertical-align:middle;cursor:help}
+  .hint{font-size:13px;color:var(--stil);margin-top:6px}
+
+  /* FOH */
+  .voertuig{display:flex;align-items:center;gap:12px;min-height:56px;border-top:1px solid var(--rand);padding:6px 0;flex-wrap:wrap}
+  .voertuig:first-of-type{border-top:0}
+  .voertuig .naam{width:110px;font-weight:600}
+  .pil{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 6px 0 14px;border-radius:999px;background:var(--vlak2);font-size:15px}
+  .pil button{width:32px;height:32px;border:0;border-radius:50%;background:transparent;color:var(--stil);cursor:pointer}
+  .pil.voeg{padding:0 14px;border:1px dashed #3a3a3a;background:transparent;color:var(--zacht);cursor:pointer;min-height:40px}
+  .pillen{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .product{display:flex;align-items:center;gap:12px;min-height:56px;border-top:1px solid var(--rand)}
+  .product:first-child{border-top:0}
+  .product span{flex:1}
+  .stap{display:flex;align-items:center;gap:4px}
+  .stap button{width:48px;height:48px;border-radius:12px;border:1px solid var(--rand);background:var(--bg);font-size:22px;cursor:pointer}
+  .stap output{width:44px;text-align:center;font-size:18px;font-variant-numeric:tabular-nums}
+  .stap output.nul{color:var(--stil)}
+  .notitieregel{display:flex;gap:10px;align-items:flex-start;border-top:1px solid var(--rand);padding:10px 0}
+  .notitieregel:first-child{border-top:0}
+  .seg{display:inline-flex;background:var(--bg);border:1px solid var(--rand);border-radius:12px;padding:3px;flex:none}
+  .seg button{min-height:40px;padding:0 12px;border:0;border-radius:9px;background:transparent;cursor:pointer;color:var(--zacht);font-size:14px}
+  .seg button[aria-pressed=true]{background:var(--vlak2);color:var(--tekst);font-weight:600}
+  .voetbalk{position:sticky;bottom:0;display:flex;align-items:center;gap:12px;padding:12px 28px;background:rgba(19,19,19,.92);backdrop-filter:blur(8px);border-top:1px solid var(--rand)}
+  .voetbalk .status{color:var(--stil);font-size:14px}
+  .hoofdknop{margin-left:auto;min-height:52px;padding:0 26px;border:0;border-radius:14px;background:var(--goud);color:#131313;font-weight:700;font-size:16px;cursor:pointer}
+  .tweede{min-height:52px;padding:0 20px;border:1px solid var(--rand);border-radius:14px;background:transparent;font-size:16px;cursor:pointer}
+
+  /* kastelling */
+  table.tel{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+  table.tel th{font-size:13px;color:var(--stil);font-weight:500;text-align:left;padding:0 0 8px}
+  table.tel th.r,table.tel td.r{text-align:right}
+  table.tel td{padding:4px 0;border-top:1px solid var(--rand);height:56px}
+  table.tel td.soort{font-weight:600;width:90px}
+  table.tel input{width:96px;min-height:44px;text-align:right;padding:0 12px;border-radius:10px;border:1px solid var(--rand);background:var(--bg);font-size:16px}
+  table.tel input:focus{outline:none;border-color:var(--goud)}
+  table.tel tr.totaal td{font-weight:700;font-size:17px;border-top:2px solid #3a3a3a}
+  .bedraginvoer{display:flex;align-items:center;border:1px solid var(--rand);border-radius:12px;background:var(--bg);min-height:48px;padding-left:14px}
+  .bedraginvoer:focus-within{border-color:var(--goud)}
+  .bedraginvoer input{flex:1;min-width:0;border:0;background:transparent;min-height:46px;padding:0 14px 0 6px;font-size:16px;text-align:right;outline:none;font-variant-numeric:tabular-nums}
+  .bedraginvoer span{color:var(--stil)}
+  .regel{display:grid;grid-template-columns:1fr 200px;gap:16px;align-items:center;min-height:60px;border-top:1px solid var(--rand)}
+  .regel:first-child{border-top:0}
+  .regel .lab{font-size:16px}
+  .regel .lab small{display:block;color:var(--stil);font-size:13px;margin-top:2px}
+  .regel .reken{text-align:right;font-size:18px;font-weight:600;font-variant-numeric:tabular-nums;padding-right:14px}
+  .regel.uit .reken{color:var(--goud);font-size:20px}
+  .regel .op{color:var(--stil);font-weight:400;margin-right:6px}
+  .auto{display:inline-block;font-size:11px;color:var(--stil);border:1px solid var(--rand);border-radius:999px;padding:1px 8px;margin-left:8px;vertical-align:middle;font-weight:400}
+  .instructie{display:flex;gap:12px;align-items:flex-start;background:#1a1712;border:1px solid #3a3022;border-radius:14px;padding:14px 16px;color:#e6dccb;font-size:15px;line-height:1.45}
+  .instructie svg{color:var(--goud);flex:none;margin-top:1px}
+  .schakel{display:flex;align-items:center;gap:12px;min-height:48px}
+  .tog{width:52px;height:32px;border-radius:999px;background:var(--vlak2);border:1px solid var(--rand);position:relative;cursor:pointer;flex:none}
+  .tog::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:var(--zacht);transition:.15s}
+  .tog[aria-checked=true]{background:var(--goud);border-color:var(--goud)}
+  .tog[aria-checked=true]::after{left:23px;background:#131313}
+
+  /* overzicht */
+  .groot{display:flex;align-items:center;gap:16px;width:100%;min-height:88px;padding:0 24px;border:0;border-radius:16px;background:var(--goud);color:#131313;cursor:pointer;text-align:left;font-size:18px;font-weight:700;margin-bottom:24px}
+  .groot small{display:block;font-weight:500;font-size:14px;opacity:.8}
+  .groot .pijl{margin-left:auto}
+  .filters{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+  .filters .veld{width:auto}
+  .lijst{background:var(--vlak);border-radius:16px;overflow:hidden}
+  .lijst .maand{font-size:13px;color:var(--stil);padding:14px 20px 6px;font-weight:500}
+  .item{display:flex;align-items:center;gap:16px;min-height:64px;padding:8px 20px;border-top:1px solid var(--rand);cursor:pointer}
+  .item:hover{background:var(--vlak2)}
+  .item .datum{width:120px;font-weight:600}
+  .item .datum small{display:block;font-weight:400;color:var(--stil);font-size:13px}
+  .item .wat{flex:1;color:var(--zacht);font-size:15px}
+  .label{font-size:12px;border:1px solid var(--rand);border-radius:999px;padding:2px 9px;color:var(--zacht)}
+  .label.goud{border-color:#5a4a30;color:var(--goud)}
+  .versies{border-left:2px solid var(--rand);margin-left:8px;padding-left:16px}
+  .versie{margin-bottom:14px}
+  .versie b{display:block}
+  .versie span{color:var(--stil);font-size:14px}
+  .oud{text-decoration:line-through;color:var(--stil);margin-right:8px}
+  .nieuw{color:var(--goud);font-weight:600}
+  .imp{display:flex;align-items:center;gap:12px;min-height:56px;border-top:1px solid var(--rand);font-size:15px}
+  .imp:first-child{border-top:0}
+  .imp .naam{flex:1}
+  .imp small{display:block;color:var(--stil);font-size:13px}
+</style>
+</head>
+<body>
+
+<div class="keuze" role="toolbar" aria-label="Scherm kiezen (hoort niet bij het ontwerp)">
+  <b>Concept — scherm:</b>
+  <button class="chip" data-s="nav1" aria-pressed="true">1 · Vestiging kiezen</button>
+  <button class="chip" data-s="nav2">2 · Registraties Heiloo</button>
+  <button class="chip" data-s="overzicht">3 · Overzicht + historie</button>
+  <button class="chip" data-s="foh">4 · FOH-logboek</button>
+  <button class="chip" data-s="kasHEI">5 · Kastelling Heiloo</button>
+  <button class="chip" data-s="kasHHW">6 · Kastelling Heerhugowaard</button>
+  <button class="chip" data-s="detail">7 · Terugkijken + correctie</button>
+  <button class="chip" data-s="beheer">8 · Beheer + import</button>
+</div>
+<p class="notitie" id="uitleg"></p>
+<div class="kader" id="kader"></div>
+
+<script>
+const LOGO = "../../assets/os-steakhouse-logo.png";
+const I = {
+  terug:'<path d="M15 18l-6-6 6-6"/>',
+  pand:'<path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6"/>',
+  boek:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5v14z"/><path d="M8 7h8"/>',
+  kas:'<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 10v4M18 10v4"/>',
+  auto:'<path d="M5 17H3v-5l2-5h11l4 5h1v5h-2"/><circle cx="7.5" cy="17" r="2"/><circle cx="16.5" cy="17" r="2"/>',
+  eten:'<path d="M7 3v8a2 2 0 0 0 2 2v8M11 3v8M15 3c2 1 3 4 3 7h-3v11"/>',
+  prullen:'<path d="M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15"/>',
+  notitie:'<path d="M4 4h16v12H8l-4 4z"/>',
+  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  pijl:'<path d="M9 6l6 6-6 6"/>',
+  doc:'<path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/>',
+  tel:'<path d="M4 7h16M4 12h16M4 17h10"/>',
+  klok:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+};
+const ic=(n,s=24)=>`<svg class="i" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
+const V=(n,t)=>`<span class="vraag" title="${t}">${n}</span>`;
+const euro=c=>{const neg=c<0;c=Math.abs(c);return (neg?'− ':'')+'€ '+Math.floor(c/100).toLocaleString('nl-NL')+','+String(c%100).padStart(2,'0');};
+const centen=s=>{s=String(s||'').replace(/\./g,'').replace(',','.');const n=Number(s);return Number.isFinite(n)?Math.round(n*100):0;};
+
+function werkbalk(titel,terug,acties=''){
+  return `<header class="werkbalk">
+    ${terug?`<button class="ikknop" aria-label="Terug" data-ga="${terug}">${ic('terug')}</button>`:`<img class="logo" src="${LOGO}" alt="OS Steakhouse">`}
+    <div class="titel">${titel}</div>
+    <div class="rechts">${acties}<div class="avatar" title="Test Beheerder">TB</div></div>
+  </header>`;
+}
+
+/* ---------------- schermen ---------------- */
+const S = {};
+
+S.nav1 = ()=>({
+  uitleg:'<b>Registraties-tegel, gebruiker met meerdere vestigingen</b> (nu: beheerders). Eerst de vestiging kiezen. Een manager met één vestiging slaat dit scherm over en ziet direct scherm 2.',
+  html: werkbalk('Registraties','start')+`<div class="centreer">
+    <p class="kopje">Kies een vestiging</p>
+    <div class="tegels">
+      <button class="tegel" data-ga="nav2">${ic('pand',28)}Heiloo</button>
+      <button class="tegel" data-ga="nav2">${ic('pand',28)}Heerhugowaard</button>
+    </div></div>`
+});
+
+S.nav2 = ()=>({
+  uitleg:'<b>Registraties van één vestiging.</b> Twee tegels. Onder de titel staat of het formulier van vandaag al is ingevuld, zodat je niet hoeft te zoeken. De vestiging staat in de titel (beheerder kan terug naar de keuze; manager met één vestiging ziet geen terugknop naar de keuze).',
+  html: werkbalk('Registraties · Heiloo','nav1')+`<div class="centreer">
+    <div class="tegels">
+      <button class="tegel" data-ga="overzicht">${ic('boek',28)}<span>FOH-logboek<small>Vandaag nog niet afgerond</small></span></button>
+      <button class="tegel" data-ga="kasHEI">${ic('kas',28)}<span>Kastelling<small>Gisteren ingevuld</small></span></button>
+    </div></div>`
+});
+
+S.overzicht = ()=>({
+  uitleg:'<b>Binnen een registratie: één grote knop voor vandaag, daaronder de eerder ingevulde registraties.</b> Is het formulier van vandaag al begonnen, dan staat er "Verder met vandaag". Filteren op maand en zoeken op naam (bestuurder, eter, invuller) of woord in de notities. Een manager ziet alleen zijn eigen vestiging.',
+  html: werkbalk('FOH-logboek · Heiloo','nav2')+`<div class="scroll"><div class="midden">
+    <button class="groot" data-ga="foh">${ic('plus',28)}<span>Logboek van vandaag<small>Maandag 7 december</small></span><span class="pijl">${ic('pijl')}</span></button>
+    <div class="filters">
+      <select class="veld" aria-label="Maand"><option>December 2026</option><option>November 2026</option></select>
+      <input class="veld" style="flex:1;min-width:220px" placeholder="Zoek op naam of woord">
+    </div>
+    <div class="lijst">
+      <div class="maand">December 2026</div>
+      <div class="item" data-ga="detail"><div class="datum">zo 6 dec<small>23:12</small></div><div class="wat">Test Manager HEI · 4 auto's · 3 eters · 2 klachten</div><span class="label goud">Gecorrigeerd</span></div>
+      <div class="item" data-ga="detail"><div class="datum">za 5 dec<small>23:40</small></div><div class="wat">Test Manager HEI · 5 auto's · 4 eters · verspilling 6</div></div>
+      <div class="item" data-ga="detail"><div class="datum">vr 4 dec<small>22:58</small></div><div class="wat">Test Beheerder · 3 auto's · 2 eters · geen bijzonderheden</div></div>
+      <div class="item" data-ga="detail"><div class="datum">do 3 dec<small>22:31</small></div><div class="wat">Test Manager HEI · 3 auto's · 1 klacht</div></div>
+    </div>
+  </div></div>`
+});
+
+/* ---- FOH-logboek ---- */
+const voertuigen = {HEI:['Auto 1','Auto 2','Auto 3','Auto 4','Peugeot']};
+const producten = ['Maaltijdsalades','Gemengde salades','Carpaccio','Broodjes','Spareribs','Kipsaté','Halve kip'];
+let fohStaat = {
+  auto:{'Auto 1':['Bezorger A'],'Auto 2':['Bezorger B','Bezorger C'],'Auto 3':[],'Auto 4':[],'Peugeot':['Bezorger D']},
+  eters:['Medewerker E','Medewerker F'],
+  versp:{'Spareribs':2,'Halve kip':1},
+  notities:[{soort:'Klacht',tekst:'Bestelling Bergen 20 min te laat, klant gebeld en excuses gemaakt.'},{soort:'Notitie',tekst:''}],
+};
+S.foh = ()=>({
+  uitleg:'<b>FOH-logboek: één formulier, vier blokken in dezelfde volgorde als het papieren formulier.</b> Naam en datum vult de app zelf in. Namen kies je met één tik uit eerder gebruikte namen (of typ een nieuwe). Verspilling met +/− in plaats van typen. De gouden <span class="vraag">n</span> zijn vragen aan jou (zie chat). Dezelfde opzet voor Heerhugowaard, met de eigen voertuigen (en eventueel eigen producten).',
+  html: werkbalk('FOH-logboek · Heiloo','overzicht')+`<div class="scroll"><div class="midden">
+    <div class="rij3" style="margin-bottom:14px">
+      <div><label class="l">Datum</label><input class="veld" type="date" value="2026-12-07"></div>
+      <div><label class="l">Ingevuld door ${V(1,'Automatisch de ingelogde gebruiker, of een vrij naamveld?')}</label><div class="vast">Test Manager HEI</div></div>
+      <div><label class="l">Vestiging</label><div class="vast">Heiloo</div></div>
+    </div>
+
+    <section class="kaart"><div class="kaartkop">${ic('auto')}<h2>Autoregistratie</h2><span class="meta">Wie heeft welk voertuig gebruikt ${V(2,'Wat betekenen de twee lege kolommen naast elke auto?')}</span></div>
+      ${voertuigen.HEI.map(v=>`<div class="voertuig"><div class="naam">${v}</div><div class="pillen">
+        ${(fohStaat.auto[v]||[]).map(n=>`<span class="pil">${n}<button aria-label="Verwijder ${n}" data-del-auto="${v}|${n}">✕</button></span>`).join('')}
+        <button class="pil voeg" data-add-auto="${v}">+ Bestuurder</button></div></div>`).join('')}
+      <p class="hint">De voertuigenlijst is per vestiging in te stellen (Heerhugowaard: lijst nog aan te leveren ${V(3,'Welke voertuigen heeft Heerhugowaard?')}).</p>
+    </section>
+
+    <section class="kaart"><div class="kaartkop">${ic('eten')}<h2>Eters</h2><span class="meta">Wie heeft meegegeten ${V(4,'Wat betekent het smalle vak naast de naam?')}</span></div>
+      <div class="pillen">${fohStaat.eters.map(n=>`<span class="pil">${n}<button aria-label="Verwijder ${n}" data-del-eter="${n}">✕</button></span>`).join('')}
+      <button class="pil voeg" data-add-eter>+ Eter</button></div>
+    </section>
+
+    <section class="kaart"><div class="kaartkop">${ic('prullen')}<h2>Verspilling</h2><span class="meta">Ook i.v.m. THT · aantal ${V(5,'Aantal stuks/porties, of iets anders (gewicht, bakken)?')}</span></div>
+      <div>${producten.map(p=>{const a=fohStaat.versp[p]||0;return `<div class="product"><span>${p}</span><div class="stap"><button aria-label="Minder ${p}" data-min="${p}">−</button><output class="${a?'':'nul'}">${a}</output><button aria-label="Meer ${p}" data-plus="${p}">+</button></div></div>`}).join('')}
+      <div class="product"><input class="veld" style="flex:1" placeholder="Ander product"><div class="stap"><button>−</button><output class="nul">0</output><button>+</button></div></div></div>
+    </section>
+
+    <section class="kaart"><div class="kaartkop">${ic('notitie')}<h2>Klachten en notities over de dag</h2><span class="meta">${V(6,'Wat betekent de smalle linkerkolom (tijd, bestelnummer)?')}</span></div>
+      <div>${fohStaat.notities.map((n,i)=>`<div class="notitieregel"><div class="seg" role="group" aria-label="Soort">${['Klacht','Notitie'].map(s=>`<button aria-pressed="${n.soort===s}" data-soort="${i}|${s}">${s}</button>`).join('')}</div><textarea class="veld" placeholder="Wat is er gebeurd?">${n.tekst}</textarea></div>`).join('')}</div>
+      <button class="pil voeg" data-add-notitie style="margin-top:8px">+ Klacht of notitie</button>
+    </section>
+  </div>
+  <div class="voetbalk"><span class="status">${ic('klok',18)} Tussentijds bewaard om 19:42 ${V(7,'Logboek de hele dag open houden en aanvullen, of in één keer invullen bij sluiting?')}</span><button class="hoofdknop" data-ga="overzicht">Logboek afronden</button></div>
+  </div>`
+});
+
+/* ---- Kastelling ---- */
+const kasHEI = {
+  soorten:[[10000,'100 euro'],[5000,'50 euro'],[2000,'20 euro'],[1000,'10 euro'],[500,'5 euro'],[200,'2 euro'],[100,'1 euro'],[50,'50 cent'],[20,'20 cent'],[10,'10 cent'],[5,'5 cent']],
+  aantal:{5000:2,2000:6,1000:7,500:5,200:12,100:9,50:8,20:10,10:6,5:4},
+  v:{cadeau:'25,00',winkel:'18,40',omzet:'2.330,50',paynl:'612,30',pax:'1.405,75',contant:'',envelop:''}, uitgaven:true
+};
+const kasHHW = {
+  soorten:[[5000,'50 euro'],[2000,'20 euro'],[1000,'10 euro'],[500,'5 euro'],[200,'2 euro'],[100,'1 euro'],[50,'50 cent'],[20,'20 cent'],[10,'10 cent'],[5,'5 cent']],
+  aantal:{5000:3,2000:9,1000:8,500:6,200:15,100:12,50:10,20:10,10:8,5:6},
+  start:15000,
+  v:{omzet:'2.980,40',verkocht:'50,00',ideal:'420,00',winkel:'12,95',verzilverd:'25,00',pax:'1.890,60',paynl:'355,20'}
+};
+const som = k => k.soorten.reduce((t,[w])=>t+w*(k.aantal[w]||0),0);
+
+function telTabel(k,id,totaalLabel){
+  return `<table class="tel"><thead><tr><th>Kassavak</th><th class="r">Aantal ${V(8,'Aantal munten/biljetten tellen (app rekent bedrag), of bedrag per vak invullen zoals op papier?')}</th><th class="r">Bedrag</th></tr></thead><tbody>
+    ${k.soorten.map(([w,n])=>`<tr><td class="soort">${n}</td><td class="r"><input inputmode="numeric" value="${k.aantal[w]||''}" data-tel="${id}|${w}" aria-label="Aantal ${n}"></td><td class="r" id="${id}b${w}">${euro(w*(k.aantal[w]||0))}</td></tr>`).join('')}
+    <tr class="totaal"><td colspan="2">${totaalLabel}</td><td class="r" id="${id}tot">${euro(som(k))}</td></tr></tbody></table>`;
+}
+const bedrag=(id,key,val)=>`<div class="bedraginvoer"><span>€</span><input inputmode="decimal" value="${val}" data-bedrag="${id}|${key}" placeholder="0,00"></div>`;
+
+function rekenHEI(){
+  const k=kasHEI, v=k.v;
+  const contant = v.contant===''? som(k) : centen(v.contant);
+  const totaal = centen(v.omzet) - (centen(v.paynl)+centen(v.pax)+contant);
+  return {contant,totaal,fooi: totaal<0? -totaal : 0};
+}
+S.kasHEI = ()=>{
+  const r=rekenHEI(), k=kasHEI;
+  return {
+  uitleg:'<b>Kastelling Heiloo — inhoud gelijk aan het papieren formulier, berekeningen automatisch.</b> Links tellen (totaal rekent mee), rechts de gegevens en bonnen. Daaronder de afsluiting: Totaal = omzet − (Pay.nl + PAX + contant geld); fooi = dat totaal zonder minteken. Voorbeeldbedragen zijn verzonnen. Waar de rekenwijze niet eenduidig is staat een vraag.',
+  html: werkbalk('Kastelling · Heiloo','nav2')+`<div class="scroll"><div class="midden">
+    <div class="rij2">
+      <section class="kaart"><div class="kaartkop">${ic('tel')}<h2>Kas tellen</h2></div>${telTabel(k,'hei','Totaal')}</section>
+      <div>
+        <section class="kaart">
+          <div style="margin-bottom:14px"><label class="l">Naam</label><div class="vast">Test Manager HEI</div></div>
+          <div style="margin-bottom:6px"><label class="l">Datum</label><input class="veld" type="date" value="2026-12-07"></div>
+        </section>
+        <section class="kaart">
+          <div class="schakel"><button class="tog" role="switch" aria-checked="${k.uitgaven}" data-tog="uitgaven" aria-label="Contante uitgaven ingevoerd"></button><span>Contante uitgaven ingevoerd ${V(9,'Is dit een vinkje (ja/nee), of moet hier een bedrag?')}</span></div>
+          <div class="regel"><div class="lab">Cadeaubonnen</div>${bedrag('hei','cadeau',k.v.cadeau)}</div>
+          <div class="regel"><div class="lab">Winkelbonnen ${V(10,'Tellen cadeaubonnen en winkelbonnen mee in de berekening, of zijn ze alleen ter info (in de envelop)?')}</div>${bedrag('hei','winkel',k.v.winkel)}</div>
+        </section>
+      </div>
+    </div>
+    <section class="kaart"><div class="kaartkop">${ic('kas')}<h2>Afsluiting</h2></div>
+      <div class="regel"><div class="lab">Totale "contante omzet" kassa</div>${bedrag('hei','omzet',k.v.omzet)}</div>
+      <div class="regel"><div class="lab"><span class="op">−</span>Mobiele pin van Pay.nl</div>${bedrag('hei','paynl',k.v.paynl)}</div>
+      <div class="regel"><div class="lab"><span class="op">−</span>PAX pin dagafsluiting</div>${bedrag('hei','pax',k.v.pax)}</div>
+      <div class="regel"><div class="lab"><span class="op">−</span>Contant geld ${V(11,'Is dit het totaal van de telling (incl. € 150 startkas?), of een apart bedrag?')}<small>Voorstel: automatisch het totaal van de telling</small></div>${bedrag('hei','contant',k.v.contant||'')}</div>
+      <div class="regel"><div class="lab">Totaal <span class="auto">berekend</span><small>Omzet − alles eronder (normaal een negatief bedrag)</small></div><div class="reken" id="heiTotaal">${euro(r.totaal)}</div></div>
+      <div class="regel uit"><div class="lab">Fooi <span class="auto">berekend</span><small>Bovenstaand totaal zonder minteken ${V(12,'Wat als het totaal positief is (kastekort)? Melding tonen, reden verplicht?')}</small></div><div class="reken" id="heiFooi">${euro(r.fooi)}</div></div>
+      <div class="regel"><div class="lab">Contant bedrag in envelop ${V(13,'Zelf invullen zoals op papier, of te berekenen (contant geld − startkas, of − fooi)?')}</div>${bedrag('hei','envelop',k.v.envelop)}</div>
+    </section>
+    <div class="instructie">${ic('info')}<span>Doe het kasformulier, contant geld, cadeaubonnen en winkelbonnen in een envelop met datum erop en leg deze in de kluis.</span></div>
+    <section class="kaart" style="margin-top:14px"><label class="l">Opmerkingen</label><textarea class="veld"></textarea></section>
+  </div>
+  <div class="voetbalk"><span class="status">Wordt pas opgeslagen bij Afronden</span><button class="hoofdknop" data-ga="nav2">Kastelling afronden</button></div>
+  </div>`};
+};
+
+function rekenHHW(){
+  const k=kasHHW,v=k.v, geteld=som(k), contant=geteld-k.start;
+  const benodigd=centen(v.omzet)+centen(v.verkocht);
+  const betaald=centen(v.ideal)+centen(v.winkel)+centen(v.verzilverd)+centen(v.pax)+centen(v.paynl)+contant;
+  const resultaat=benodigd-betaald;
+  return {geteld,contant,benodigd,resultaat,fooi:resultaat<0?-resultaat:0,inTeVullen:centen(v.pax)+centen(v.paynl)+contant+k.start};
+}
+S.kasHHW = ()=>{
+  const r=rekenHHW(), k=kasHHW;
+  return {
+  uitleg:'<b>Kastelling Heerhugowaard — eigen formulier, niet gelijkgetrokken met Heiloo.</b> Geen 100-euro-vak, wél startsaldo € 150, verkochte en verzilverde cadeaubonnen, iDEAL en "In te vullen". Alle uitkomsten (grijs label "berekend") rekent de app; je vult alleen de witte velden in.',
+  html: werkbalk('Kastelling · Heerhugowaard','nav1')+`<div class="scroll"><div class="midden">
+    <div class="rij2">
+      <section class="kaart"><div class="kaartkop">${ic('tel')}<h2>Kas tellen</h2></div>${telTabel(k,'hhw','Totaal geteld')}
+        <div class="regel"><div class="lab"><span class="op">−</span>Startsaldo<small>Vast bedrag ${V(14,'Is € 150 altijd vast, of per dag aanpasbaar?')}</small></div><div class="reken">${euro(k.start)}</div></div>
+        <div class="regel uit"><div class="lab">Contant geld <span class="auto">berekend</span><small>Invoeren in kassa ${V(15,'Hoort "(Invoeren in kassa)" bij contant geld of bij het startsaldo?')}</small></div><div class="reken" id="hhwContant">${euro(r.contant)}</div></div>
+      </section>
+      <div>
+        <section class="kaart">
+          <div style="margin-bottom:14px"><label class="l">Naam</label><div class="vast">Test Manager HHW</div></div>
+          <div><label class="l">Datum</label><input class="veld" type="date" value="2026-12-07"></div>
+        </section>
+        <section class="kaart"><div class="kaartkop"><h2>Benodigd</h2></div>
+          <div class="regel"><div class="lab">Omzet op de kassa</div>${bedrag('hhw','omzet',k.v.omzet)}</div>
+          <div class="regel"><div class="lab"><span class="op">+</span>Verkochte cadeaubonnen</div>${bedrag('hhw','verkocht',k.v.verkocht)}</div>
+          <div class="regel uit"><div class="lab">Totaal benodigd <span class="auto">berekend</span></div><div class="reken" id="hhwBenodigd">${euro(r.benodigd)}</div></div>
+        </section>
+      </div>
+    </div>
+    <section class="kaart"><div class="kaartkop">${ic('kas')}<h2>Betalingen en resultaat</h2></div>
+      <div class="regel"><div class="lab"><span class="op">−</span>iDEAL</div>${bedrag('hhw','ideal',k.v.ideal)}</div>
+      <div class="regel"><div class="lab"><span class="op">−</span>Winkelbonnen<small>Invoeren in kassa</small></div>${bedrag('hhw','winkel',k.v.winkel)}</div>
+      <div class="regel"><div class="lab"><span class="op">−</span>Verzilverde cadeaubonnen</div>${bedrag('hhw','verzilverd',k.v.verzilverd)}</div>
+      <div class="regel"><div class="lab"><span class="op">−</span>PAX dagafsluiting</div>${bedrag('hhw','pax',k.v.pax)}</div>
+      <div class="regel"><div class="lab"><span class="op">−</span>Pay.nl</div>${bedrag('hhw','paynl',k.v.paynl)}</div>
+      <div class="regel"><div class="lab"><span class="op">−</span>Contant geld <span class="auto">uit telling</span></div><div class="reken" id="hhwContant2">${euro(r.contant)}</div></div>
+      <div class="regel"><div class="lab">Resultaat <span class="auto">berekend</span><small>Benodigd − alles eronder (negatief = fooi)</small></div><div class="reken" id="hhwResultaat">${euro(r.resultaat)}</div></div>
+      <div class="regel uit"><div class="lab">Fooi <span class="auto">berekend</span><small>Resultaat zonder minteken ${V(12,'Wat als het resultaat positief is (kastekort)?')}</small></div><div class="reken" id="hhwFooi">${euro(r.fooi)}</div></div>
+      <div class="regel"><div class="lab">In te vullen <span class="auto">berekend</span><small>PAX + Pay.nl + contant geld + startkas ${V(16,'Waar wordt dit bedrag ingevuld (kassasysteem)? Klopt de formule zoals op papier?')}</small></div><div class="reken" id="hhwInTeVullen">${euro(r.inTeVullen)}</div></div>
+    </section>
+    <div class="instructie">${ic('info')}<span>Doe het kasformulier, contant geld, cadeaubonnen en winkelbonnen in een envelop met datum erop en leg deze in de kluis.</span></div>
+    <section class="kaart" style="margin-top:14px"><label class="l">Opmerkingen</label><textarea class="veld"></textarea></section>
+  </div>
+  <div class="voetbalk"><span class="status">Wordt pas opgeslagen bij Afronden</span><button class="hoofdknop" data-ga="nav1">Kastelling afronden</button></div>
+  </div>`};
+};
+
+S.detail = ()=>({
+  uitleg:'<b>Terugkijken en corrigeren.</b> Een afgeronde registratie is alleen-lezen. "Corrigeer" maakt een nieuwe versie met verplichte reden; de oorspronkelijke waarde blijft zichtbaar (doorgestreept). Rechts onderaan: met welke versie van het formulier hij is ingevuld.',
+  html: werkbalk('FOH-logboek · zo 6 december','overzicht','<button class="tekstknop">Corrigeer</button>')+`<div class="scroll"><div class="midden">
+    <div class="rij2">
+      <div>
+        <section class="kaart"><div class="kaartkop">${ic('auto')}<h2>Autoregistratie</h2></div>
+          <div class="voertuig"><div class="naam">Auto 1</div><span>Bezorger A</span></div>
+          <div class="voertuig"><div class="naam">Auto 2</div><span><span class="oud">Bezorger B</span><span class="nieuw">Bezorger C</span></span></div>
+          <div class="voertuig"><div class="naam">Peugeot</div><span>Bezorger D</span></div></section>
+        <section class="kaart"><div class="kaartkop">${ic('notitie')}<h2>Klachten en notities</h2></div>
+          <p style="margin:0 0 8px"><span class="label">Klacht</span> Bestelling Bergen 20 min te laat, klant gebeld.</p>
+          <p style="margin:0"><span class="label">Klacht</span> Saus vergeten bij bestelling via Thuisbezorgd.</p></section>
+      </div>
+      <section class="kaart"><div class="kaartkop"><h2>Geschiedenis</h2></div>
+        <div class="versies">
+          <div class="versie"><b>Correctie — 7 dec 10:15</b><span>Test Manager HEI · Reden: "Auto 2 was Bezorger C, niet B"</span></div>
+          <div class="versie"><b>Afgerond — 6 dec 23:12</b><span>Test Manager HEI · Heiloo</span></div>
+        </div>
+        <p class="hint" style="margin-top:20px">Ingevuld met formulier FOH-logboek, versie 1 (gepubliceerd 1 dec 2026)</p>
+      </section>
+    </div>
+  </div></div>`
+});
+
+S.beheer = ()=>({
+  uitleg:'<b>Beheer en Word-import (voorstel, later te bouwen).</b> Zelfde aanpak als de handboekimport: Kop 2 = registratie, vestiging uit de kop, eerst een voorbeeld met wat er verandert, niets automatisch verwijderen, alles in één keer of niets. Berekeningen blijven in code (harde eis); de import herkent ze wel en meldt ze.',
+  html: werkbalk('Beheer · Registraties','start','<button class="tekstknop">Importeer Word</button>')+`<div class="scroll"><div class="midden">
+    <section class="kaart"><div class="kaartkop">${ic('doc')}<h2>Importvoorbeeld · Os_Steakhouse_03_Registraties.docx</h2></div>
+      <div class="imp"><span class="naam">FOH-logboek<small>Algemeen sjabloon · Heiloo + Heerhugowaard</small></span><span class="label">Ongewijzigd</span></div>
+      <div class="imp"><span class="naam">Kastellingsformulier (Heiloo)<small>1 veld hernoemd: "Mobile pin van Pay.nl" → "Mobiele pin Pay.nl"</small></span><span class="label goud">Gewijzigd → concept</span></div>
+      <div class="imp"><span class="naam">Kastellingsformulier (Heerhugowaard)<small>Nieuwe regel "Tikkie" in de berekening gevonden</small></span><span class="label goud">Vraagt ontwikkelstap</span></div>
+      <div class="imp"><span class="naam">Bestuurders- en voertuigregistratie<small>Staat niet (meer) in de app</small></span><span class="label">Overgeslagen</span></div>
+      <div class="imp"><span class="naam">Temperatuurregistratie (Heiloo)<small>Alleen tekst- en getalvelden, geen berekening</small></span><span class="label goud">Nieuw → concept</span></div>
+    </section>
+    <section class="kaart"><div class="kaartkop">${ic('auto')}<h2>Instellingen per vestiging · FOH-logboek</h2></div>
+      <div class="imp"><span class="naam">Voertuigen Heiloo<small>Auto 1, Auto 2, Auto 3, Auto 4, Peugeot</small></span><button class="tekstknop">Wijzig</button></div>
+      <div class="imp"><span class="naam">Voertuigen Heerhugowaard<small>Nog niet ingesteld</small></span><button class="tekstknop">Wijzig</button></div>
+      <div class="imp"><span class="naam">Verspillingsproducten<small>7 producten · voor beide vestigingen</small></span><button class="tekstknop">Wijzig</button></div>
+    </section>
+  </div></div>`
+});
+
+/* ---------------- tekenen + interactie ---------------- */
+let huidig='nav1';
+function toon(s){
+  if(!S[s]){huidig='nav1';s='nav1'}
+  huidig=s; const r=S[s]();
+  document.getElementById('kader').innerHTML=r.html;
+  document.getElementById('uitleg').innerHTML=r.uitleg;
+  document.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.s===s));
+}
+document.querySelector('.keuze').addEventListener('click',e=>{const c=e.target.closest('.chip');if(c)toon(c.dataset.s)});
+document.getElementById('kader').addEventListener('click',e=>{
+  const t=e.target.closest('button,[data-ga]'); if(!t) return;
+  const d=t.dataset;
+  if(d.ga){ toon(d.ga==='start'?'nav1':d.ga); return; }
+  if(d.plus){fohStaat.versp[d.plus]=(fohStaat.versp[d.plus]||0)+1;toon('foh')}
+  if(d.min){fohStaat.versp[d.min]=Math.max(0,(fohStaat.versp[d.min]||0)-1);toon('foh')}
+  if(d.addAuto!==undefined){const n=prompt('Naam bestuurder (in de app: kiezen uit eerder gebruikte namen)');if(n){fohStaat.auto[d.addAuto].push(n);toon('foh')}}
+  if(d.delAuto){const [v,n]=d.delAuto.split('|');fohStaat.auto[v]=fohStaat.auto[v].filter(x=>x!==n);toon('foh')}
+  if(d.addEter!==undefined){const n=prompt('Naam eter');if(n){fohStaat.eters.push(n);toon('foh')}}
+  if(d.delEter){fohStaat.eters=fohStaat.eters.filter(x=>x!==d.delEter);toon('foh')}
+  if(d.addNotitie!==undefined){fohStaat.notities.push({soort:'Notitie',tekst:''});toon('foh')}
+  if(d.soort){const [i,s]=d.soort.split('|');fohStaat.notities[i].soort=s;toon('foh')}
+  if(d.tog){kasHEI.uitgaven=!kasHEI.uitgaven;t.setAttribute('aria-checked',kasHEI.uitgaven)}
+});
+document.getElementById('kader').addEventListener('input',e=>{
+  const d=e.target.dataset;
+  if(d.tel){const [id,w]=d.tel.split('|');const k=id==='hei'?kasHEI:kasHHW;k.aantal[w]=parseInt(e.target.value)||0;
+    document.getElementById(id+'b'+w).textContent=euro(w*(k.aantal[w]||0));document.getElementById(id+'tot').textContent=euro(som(k));}
+  if(d.bedrag){const [id,key]=d.bedrag.split('|');(id==='hei'?kasHEI:kasHHW).v[key]=e.target.value;}
+  if(huidig==='kasHEI'){const r=rekenHEI();heiTotaal.textContent=euro(r.totaal);heiFooi.textContent=euro(r.fooi);}
+  if(huidig==='kasHHW'){const r=rekenHHW();for(const [i,v] of [['hhwContant',r.contant],['hhwContant2',r.contant],['hhwBenodigd',r.benodigd],['hhwResultaat',r.resultaat],['hhwFooi',r.fooi],['hhwInTeVullen',r.inTeVullen]])document.getElementById(i).textContent=euro(v);}
+});
+toon('nav1');
+</script>
+</body>
+</html>

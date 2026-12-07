@@ -50,12 +50,13 @@ export async function zaaiBasis(
   const { withGebruiker } = await import("../src/kern/db/withGebruiker");
   const { gebruikerRol, vestiging } = await import("../src/kern/db/schema");
   const handboek = await import("../src/modules/handboek/service");
+  const registraties = await import("../src/modules/registraties/service");
 
   const beheerPool = new Pool({ connectionString: beheerUrl, max: 1 });
   const beheer = drizzle(beheerPool, { casing: "snake_case" });
   try {
     if (opties.opnieuw) {
-      await beheer.execute(sql`truncate handboek_publicatie, handboek_bijlage, handboek_versie, handboek_pagina, handboek_hoofdstuk, gebruiker_rol, vestiging,
+      await beheer.execute(sql`truncate registratie, registratie_concept, registratie_formulier_versie, registratie_formulier, handboek_publicatie, handboek_bijlage, handboek_versie, handboek_import, handboek_pagina, handboek_hoofdstuk, gebruiker_rol, vestiging,
         sessie, account, verificatie, twee_factor, rate_limit, gebruiker cascade`);
     } else {
       const res = await beheer.execute<{ aantal: number }>(sql`select count(*)::int as aantal from gebruiker`);
@@ -97,6 +98,9 @@ export async function zaaiBasis(
         );
       }
     });
+
+    // Registraties: de standaardformulieren (FOH-logboek, kastelling) per vestiging.
+    await registraties.installeerStandaardFormulieren(beheerderId);
 
     // Handboek: één testhoofdstuk met nep-inhoud (geen echte bedrijfsprocedures).
     const hoofdstuk = await handboek.maakHoofdstuk(beheerderId, {

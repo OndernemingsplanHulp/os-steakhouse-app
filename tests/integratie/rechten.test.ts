@@ -26,6 +26,15 @@ describe("rechtenlaag (code)", () => {
     expect(() => vereisRecht(managerHhw, "vestiging.bekijken", HEI)).toThrow(GeenToegangFout);
   });
 
+  it("registraties: manager vult in en beheert formulieren van de eigen vestiging; medewerker nog niet", () => {
+    const managerHei: RolToewijzing[] = [{ rol: "vestigingsmanager", vestigingId: HEI }];
+    expect(kan(managerHei, "registraties.invoeren", HEI)).toBe(true);
+    expect(kan(managerHei, "formulieren.beheren", HEI)).toBe(true);
+    expect(kan(medewerkerHei, "registraties.invoeren", HEI)).toBe(false);
+    expect(kan(medewerkerHei, "registraties.bekijken", HEI)).toBe(false);
+    expect(kan(medewerkerHei, "formulieren.beheren", HEI)).toBe(false);
+  });
+
   it("manager en medewerker mogen niet bewerken, ook niet op eigen vestiging", () => {
     expect(kan(managerHhw, "vestiging.bewerken", HHW)).toBe(false);
     expect(kan(medewerkerHei, "vestiging.bewerken", HEI)).toBe(false);

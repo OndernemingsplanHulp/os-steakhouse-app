@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { BookOpen, ClipboardList, Clock, ListChecks, Settings } from "lucide-react";
+import { BarChart3, BookOpen, ClipboardList, Clock, ListChecks, Settings } from "lucide-react";
 import { vereisGebruiker } from "@/kern/auth/sessie";
 import { isBeheerder } from "@/kern/rechten";
 import { mijnToewijzingen } from "@/kern/rechten/eigen";
@@ -10,7 +10,7 @@ const lijn = { strokeWidth: 1.75 } as const;
 
 /**
  * Startscherm (SPEC §10.4, ontwerp A): alleen tegels met icoon en titel. Onderdelen die nog niet
- * gebouwd zijn staan gedimd; het dashboard verschijnt pas als het bestaat (besluit 2026-12-07).
+ * gebouwd zijn staan gedimd, ook het financieel dashboard (alleen beheerders, vervolguitbreiding).
  */
 export default async function Startscherm() {
   const gebruiker = await vereisGebruiker();
@@ -42,12 +42,17 @@ export default async function Startscherm() {
             <Tegel titel="Taken & checklists" icoon={<ListChecks {...lijn} />} />
           </li>
           <li>
-            <Tegel titel="Registraties" icoon={<ClipboardList {...lijn} />} />
+            <Tegel titel="Registraties" icoon={<ClipboardList {...lijn} />} href="/registraties" />
           </li>
           {beheerder && (
-            <li>
-              <Tegel titel="Beheer" icoon={<Settings {...lijn} />} />
-            </li>
+            <>
+              <li>
+                <Tegel titel="Financieel dashboard" icoon={<BarChart3 {...lijn} />} />
+              </li>
+              <li>
+                <Tegel titel="Beheer" icoon={<Settings {...lijn} />} />
+              </li>
+            </>
           )}
           <li>
             <Tegel titel="Nostradamus" icoon={<Clock {...lijn} />} />

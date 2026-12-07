@@ -9,8 +9,10 @@ test("handboek op de telefoon: zijbalk openen, pagina kiezen, zijbalk sluit", as
   await expect(zijbalk(page).getByRole("link", { name: "Alle secties" })).not.toBeInViewport();
 
   await knop.click();
-  await zijbalk(page).getByRole("button", { name: /uitklappen$/ }).first().click();
-  await zijbalk(page).getByRole("link", { name: /Testpagina HHW/ }).click();
+  await zijbalk(page).getByRole("button", { name: "Testhoofdstuk uitklappen" }).click();
+  await zijbalk(page)
+    .getByRole("link", { name: /Testpagina HHW/ })
+    .click();
 
   await expect(page).toHaveURL(/\/handboek\/pagina\//);
   await expect(page.getByRole("heading", { level: 1, name: /Testpagina HHW/ })).toBeVisible();

@@ -11,8 +11,11 @@ export function Tegel({
   icoon,
   href,
   extern,
+  onder,
 }: {
   titel: string;
+  /** Korte status onder de titel, bijv. "Vandaag afgerond". */
+  onder?: string;
   icoon: ReactNode;
   href?: string;
   extern?: boolean;
@@ -24,7 +27,10 @@ export function Tegel({
       <span className="text-messing [&_svg]:size-7" aria-hidden>
         {icoon}
       </span>
-      <h2 className="min-w-0 truncate">{titel}</h2>
+      <span className="flex min-w-0 flex-col">
+        <h2 className="min-w-0 truncate">{titel}</h2>
+        {onder && <span className="truncate text-sm font-normal text-muted-foreground">{onder}</span>}
+      </span>
     </>
   );
   if (!href) {

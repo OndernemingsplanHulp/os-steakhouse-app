@@ -34,10 +34,10 @@ export default defineConfig({
     { name: "desktop", testIgnore: /telefoon\.spec\.ts/, use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } },
     {
       name: "tablet",
-      testMatch: /(smoke|startscherm|handboek)\.spec\.ts/,
+      testMatch: /(smoke|startscherm|handboek|handboek-import|zijbalk|registraties)\.spec\.ts/,
       use: { ...devices["Desktop Chrome"], viewport: { width: 1024, height: 768 }, hasTouch: true },
     },
-    { name: "ipad", testMatch: /(smoke|startscherm|handboek)\.spec\.ts/, use: { ...devices["iPad (gen 7) landscape"] } },
+    { name: "ipad", testMatch: /(smoke|startscherm|handboek|handboek-import|zijbalk|registraties)\.spec\.ts/, use: { ...devices["iPad (gen 7) landscape"] } },
     { name: "telefoon", testMatch: /(smoke|telefoon)\.spec\.ts/, use: { ...devices["iPhone 13"] } },
   ],
   webServer: {

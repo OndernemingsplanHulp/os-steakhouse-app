@@ -11,13 +11,27 @@ export const RECHTEN = [
   "algemeen.bewerken",
   "vestiging.bekijken",
   "vestiging.bewerken",
+  // Registraties (SPEC §10.2). formulieren.beheren = formulieren van de eigen vestiging aanpassen
+  // (besluit eigenaar 2026-12-07); algemene formulieren vragen algemeen.bewerken.
+  "registraties.invoeren",
+  "registraties.bekijken",
+  "registraties.corrigeren",
+  "formulieren.beheren",
 ] as const;
 export type Recht = (typeof RECHTEN)[number];
 
 // SPEC §4.2. Medewerker: welke onderdelen precies is nog open (§13.2); M4.
 const ROL_RECHTEN: Record<Rol, readonly Recht[]> = {
   org_beheerder: RECHTEN,
-  vestigingsmanager: ["algemeen.bekijken", "vestiging.bekijken"],
+  vestigingsmanager: [
+    "algemeen.bekijken",
+    "vestiging.bekijken",
+    "registraties.invoeren",
+    "registraties.bekijken",
+    "registraties.corrigeren",
+    "formulieren.beheren",
+  ],
+  // Registraties invullen: tot besluit over §13.18 alleen managers en beheerders (bevestigd door de eigenaar).
   medewerker: ["algemeen.bekijken", "vestiging.bekijken"],
 };
 
