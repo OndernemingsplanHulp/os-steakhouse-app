@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ontwerpvoorbeelden — OS Steakhouse</title>
+<style>
+  :root{
+    --bg:#1A1A1A; --kaart:#242424; --kaart2:#2C2C2C; --rand:#333333;
+    --tekst:#F5F5F5; --zacht:#A3A3A3; --goud:#B08D57; --goud-zacht:rgba(176,141,87,.14);
+    --radius:14px;
+    font-family: system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#0E0E0E;color:var(--tekst)}
+  button{font:inherit;color:inherit}
+  :focus-visible{outline:3px solid var(--goud);outline-offset:2px}
+
+  /* ---------- keuzebalk (geen onderdeel van het ontwerp) ---------- */
+  .keuze{position:sticky;top:0;z-index:10;background:#0E0E0E;border-bottom:1px solid #222;
+    display:flex;flex-wrap:wrap;gap:16px;align-items:center;padding:10px 16px}
+  .keuze b{color:var(--zacht);font-weight:500;font-size:13px;margin-right:4px}
+  .groep{display:flex;gap:6px;flex-wrap:wrap}
+  .chip{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid #3a3a3a;background:#1d1d1d;cursor:pointer;font-size:14px}
+  .chip[aria-pressed=true]{background:var(--goud);border-color:var(--goud);color:#1A1A1A;font-weight:600}
+  .uitleg{font-size:13px;color:var(--zacht);padding:8px 16px 0;max-width:1100px}
+
+  /* ---------- apparaatkader ---------- */
+  .schaal{margin:16px auto 40px;transform-origin:top left}
+  .kader{width:1024px;height:768px;border-radius:22px;border:10px solid #000;
+    box-shadow:0 0 0 1px #2a2a2a,0 30px 60px rgba(0,0,0,.6);background:var(--bg);overflow:hidden;position:relative}
+  .app{height:100%;display:flex;flex-direction:column}
+  .scroll{flex:1;overflow:auto}
+
+  /* ---------- gedeelde bouwstenen ---------- */
+  .logo{height:44px;width:44px;display:block}
+  .bovenbalk{display:flex;align-items:center;gap:14px;padding:12px 24px;border-bottom:1px solid var(--rand);min-height:64px}
+  .kruimel{color:var(--zacht);font-size:15px;display:flex;gap:8px;align-items:center;white-space:nowrap}
+  .kruimel a{color:var(--zacht);text-decoration:none}
+  .kruimel strong{color:var(--tekst);font-weight:500}
+  .rechts{margin-left:auto;display:flex;gap:10px;align-items:center}
+  .icoonknop{width:48px;height:48px;border-radius:12px;border:1px solid var(--rand);background:var(--kaart);display:grid;place-items:center;cursor:pointer}
+  .avatar{width:40px;height:40px;border-radius:50%;background:var(--kaart2);display:grid;place-items:center;font-size:14px;color:var(--zacht);border:1px solid var(--rand)}
+  h1{font-size:28px;margin:0 0 4px;font-weight:600;letter-spacing:-.01em}
+  h2{font-size:18px;margin:0 0 12px;font-weight:600}
+  .sub{color:var(--zacht);margin:0 0 24px;font-size:16px}
+  .inhoud{padding:28px 32px}
+  .kaart{background:var(--kaart);border:1px solid var(--rand);border-radius:var(--radius)}
+  .label{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:3px 10px;border-radius:999px;border:1px solid var(--rand);color:var(--zacht);white-space:nowrap}
+  .label.hhw{border-color:#5b4a2f;color:#D9BE8F}
+  .label.hei{border-color:#3d4a5c;color:#A9C1DD}
+  .label.concept{border-style:dashed}
+  .knop{min-height:48px;padding:0 20px;border-radius:12px;border:1px solid var(--rand);background:var(--kaart2);cursor:pointer;font-size:16px;display:inline-flex;align-items:center;gap:8px}
+  .knop.hoofd{background:var(--goud);border-color:var(--goud);color:#1A1A1A;font-weight:600}
+  .zoek{display:flex;align-items:center;gap:12px;min-height:56px;padding:0 18px;border-radius:14px;background:var(--kaart);border:1px solid var(--rand);color:var(--zacht);font-size:17px}
+  .rij{display:flex;align-items:center;gap:14px;min-height:64px;padding:0 18px;border-bottom:1px solid var(--rand)}
+  .rij:last-child{border-bottom:0}
+  .rij .t{flex:1}
+  .rij .t div:first-child{font-size:16px}
+  .rij .t div+div{font-size:13px;color:var(--zacht);margin-top:2px}
+  .pijl{color:var(--zacht)}
+  .grid{display:grid;gap:16px}
+  .tegel{background:var(--kaart);border:1px solid var(--rand);border-radius:var(--radius);padding:22px;min-height:150px;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer}
+  .tegel:hover{border-color:#4a4a4a}
+  .tegel .ic{width:44px;height:44px;border-radius:12px;background:var(--goud-zacht);display:grid;place-items:center}
+  .tegel .naam{font-size:19px;font-weight:600;margin-top:14px}
+  .tegel .info{font-size:14px;color:var(--zacht);margin-top:4px}
+  .tegel.uit{opacity:.45;cursor:default}
+  .lees{max-width:680px;font-size:18px;line-height:1.65}
+  .lees h2{font-size:22px;margin-top:28px}
+  .lees ol{padding-left:24px}
+  .lees li{margin:6px 0}
+  table.tab{border-collapse:collapse;width:100%;font-size:16px}
+  table.tab td,table.tab th{border:1px solid var(--rand);padding:10px 12px;text-align:left}
+  table.tab th{background:var(--kaart2);font-weight:600}
+  .veld{display:flex;flex-direction:column;gap:6px;margin-bottom:18px}
+  .veld span{font-size:15px;color:var(--zacht)}
+  .veld div{min-height:52px;border-radius:12px;border:1px solid var(--rand);background:var(--kaart2);display:flex;align-items:center;padding:0 14px;color:#777}
+  .stat{padding:18px}
+  .stat .g{font-size:30px;font-weight:600}
+  .stat .o{font-size:14px;color:var(--zacht)}
+  svg.i{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .goud{color:var(--goud)}
+  .voorbeeld{position:absolute;right:14px;bottom:10px;font-size:11px;color:#666}
+
+  /* ---------- variant B: zijbalk ---------- */
+  .b-app{display:flex;height:100%}
+  .b-zij{width:250px;border-right:1px solid var(--rand);background:#1F1F1F;display:flex;flex-direction:column;padding:18px 12px;gap:4px}
+  .b-zij .logo{margin:4px 12px 18px}
+  .b-nav{display:flex;align-items:center;gap:12px;min-height:50px;padding:0 14px;border-radius:12px;color:var(--zacht);cursor:pointer;font-size:16px}
+  .b-nav.actief{background:var(--kaart2);color:var(--tekst)}
+  .b-nav.actief svg{color:var(--goud)}
+  .b-kop{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:#777;padding:16px 14px 6px}
+  .b-onder{margin-top:auto;display:flex;align-items:center;gap:10px;padding:12px 14px;border-top:1px solid var(--rand);font-size:14px;color:var(--zacht)}
+  .b-main{flex:1;display:flex;flex-direction:column;min-width:0}
+  .b-lijst{width:290px;border-right:1px solid var(--rand);overflow:auto}
+
+  /* ---------- variant C: tab bar onderaan ---------- */
+  .c-tabbar{display:flex;justify-content:center;gap:8px;border-top:1px solid var(--rand);background:#1F1F1F;padding:8px 12px 12px}
+  .c-tab{width:120px;min-height:56px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;color:var(--zacht);cursor:pointer}
+  .c-tab.actief{color:var(--goud)}
+  .c-actie{background:var(--kaart);border:1px solid var(--rand);border-radius:var(--radius);padding:18px;min-height:110px;display:flex;gap:14px;align-items:flex-start;cursor:pointer}
+  .c-actie .ic{width:48px;height:48px;border-radius:12px;background:var(--goud-zacht);display:grid;place-items:center;flex:none}
+  .c-actie .naam{font-size:17px;font-weight:600}
+  .c-actie .info{font-size:14px;color:var(--zacht);margin-top:4px}
+</style>
+</head>
+<body>
+
+<div class="keuze" role="toolbar" aria-label="Kies variant en scherm">
+  <div class="groep" id="varianten"><b>Variant</b></div>
+  <div class="groep" id="schermen"><b>Scherm</b></div>
+</div>
+<p class="uitleg" id="uitleg"></p>
+
+<div class="schaal" id="schaal"><div class="kader"><div id="app" class="app"></div><div class="voorbeeld">Voorbeeldinhoud — geen echte handboektekst</div></div></div>
+
+<script>
+/* ---------- iconen ---------- */
+const I = {
+  boek:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/>',
+  klembord:'<rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4h6v3H9z"/><path d="M9 12h6M9 16h4"/>',
+  grafiek:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  tandwiel:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-2.7-1.1l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.6 1.6 0 0 0 3.6 15H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.1-2.7l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 2.7-1.1V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 2.7 1.1l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0 1.1 2.7H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1.3z"/>',
+  klok:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  zoek:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  huis:'<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/>',
+  auto:'<path d="M5 16h14l-1.5-6h-11z"/><circle cx="8" cy="17.5" r="1.5"/><circle cx="16" cy="17.5" r="1.5"/>',
+  euro:'<path d="M17 6a7 7 0 1 0 0 12"/><path d="M4 10h9M4 14h9"/>',
+  pijl:'<path d="m9 6 6 6-6 6"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  slot:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  mensen:'<circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.5"/><path d="M15.5 14.5A5 5 0 0 1 21 19"/>',
+  pand:'<path d="M3 21h18M5 21V7l7-4 7 4v14"/><path d="M9 21v-5h6v5"/>',
+  lijst:'<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>',
+  bewerk:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',
+  link:'<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>'
+};
+const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
+const LOGO = '<img class="logo" src="data:image/png;base64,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" alt="OS Steakhouse">';
+
+/* ---------- voorbeelddata (nep) ---------- */
+const HOOFDSTUKKEN = [
+  {naam:'Openen & sluiten', n:6, icoon:'klok'},
+  {naam:'Keuken', n:9, icoon:'lijst'},
+  {naam:'Bediening', n:7, icoon:'mensen'},
+  {naam:'Hygiëne', n:5, icoon:'slot'},
+  {naam:'Personeel', n:4, icoon:'boek'},
+  {naam:'Techniek & storingen', n:3, icoon:'tandwiel'},
+];
+const PAGINAS = [
+  {t:'Sluitlijst', b:'hhw', w:'Gewijzigd 2 dagen geleden'},
+  {t:'Sluitlijst', b:'hei', w:'Gewijzigd vorige week'},
+  {t:'Openingslijst', b:'alg', w:'Gewijzigd 3 weken geleden'},
+  {t:'Dagkaart', b:'alg', w:'Gewijzigd gisteren'},
+  {t:'Alarm en sleutels', b:'hhw', w:'Concept', concept:true},
+];
+const bereik = b => b==='hhw' ? '<span class="label hhw">Heerhugowaard</span>'
+  : b==='hei' ? '<span class="label hei">Heiloo</span>' : '<span class="label">Algemeen</span>';
+
+/* ---------- gedeelde schermdelen ---------- */
+function paginaLees(){
+  return `
+  <div style="display:flex;gap:10px;align-items:center;margin-bottom:10px">${bereik('hhw')}<span class="label">Gepubliceerd · versie 4</span></div>
+  <h1>Sluitlijst</h1>
+  <p class="sub">Openen &amp; sluiten · laatst gewijzigd 2 dagen geleden</p>
+  <div class="lees">
+    <p>Voorbeeldtekst. Hier komt de inhoud uit het bestaande handboek, met koppen, lijsten, tabellen en afbeeldingen.</p>
+    <h2>Voorbeeldkop</h2>
+    <ol><li>Voorbeeldstap één</li><li>Voorbeeldstap twee</li><li>Voorbeeldstap drie</li></ol>
+    <table class="tab"><tr><th>Onderdeel</th><th>Wie</th><th>Wanneer</th></tr>
+      <tr><td>Voorbeeld A</td><td>Voorbeeld</td><td>Voorbeeld</td></tr>
+      <tr><td>Voorbeeld B</td><td>Voorbeeld</td><td>Voorbeeld</td></tr></table>
+  </div>
+  <div style="display:flex;justify-content:space-between;max-width:680px;margin-top:28px">
+    <button class="knop">← Openingslijst</button><button class="knop">Alarm en sleutels →</button>
+  </div>`;
+}
+function paginaActies(){
+  return `<button class="knop">${ic('klok')} Versies</button><button class="knop hoofd">${ic('bewerk')} Bewerken</button>`;
+}
+function registraties(kolommen){
+  return `
+  <h1>Registraties</h1><p class="sub">Vul een formulier in of bekijk eerdere registraties van je vestiging.</p>
+  <div class="grid" style="grid-template-columns:repeat(${kolommen},1fr);margin-bottom:28px">
+    <div class="c-actie"><div class="ic goud">${ic('auto')}</div><div><div class="naam">Bestuurder / voertuig</div><div class="info">Nieuwe registratie invullen</div></div></div>
+    <div class="c-actie" style="opacity:.5"><div class="ic goud">${ic('euro')}</div><div><div class="naam">Kassatelling</div><div class="info">Binnenkort — proces nog te bevestigen</div></div></div>
+  </div>
+  <h2>Recent ingevuld</h2>
+  <div class="kaart">
+    ${['Vandaag 17:42','Gisteren 22:10','Ma 14:05'].map((d,i)=>`<div class="rij">${ic('auto')}<div class="t"><div>Bestuurder / voertuig</div><div>${d} · Test Manager HHW</div></div>${i===1?'<span class="label">Gecorrigeerd</span>':''}${bereik('hhw')}<span class="pijl">${ic('pijl')}</span></div>`).join('')}
+  </div>`;
+}
+function beheer(kolommen){
+  const items=[['mensen','Gebruikers','Managers en beheerders, 2FA resetten'],['pand','Vestigingen','Heerhugowaard, Heiloo'],
+    ['boek','Hoofdstukken','Volgorde, namen en iconen'],['klembord','Formulieren','Keuzelijsten en toelichting'],
+    ['lijst','Logboek','Wie deed wat en wanneer'],['link','Snelkoppelingen','Nostradamus']];
+  return `<h1>Beheer</h1><p class="sub">Alleen zichtbaar voor beheerders.</p>
+  <div class="grid" style="grid-template-columns:repeat(${kolommen},1fr)">
+  ${items.map(([i,n,o])=>`<div class="c-actie"><div class="ic goud">${ic(i)}</div><div><div class="naam">${n}</div><div class="info">${o}</div></div></div>`).join('')}
+  </div>`;
+}
+function hoofdstukLijst(){
+  return `<div class="kaart">${PAGINAS.map(p=>`<div class="rij"><div class="t"><div>${p.t}</div><div>${p.w}</div></div>${p.concept?'<span class="label concept">Concept</span>':''}${bereik(p.b)}<span class="pijl">${ic('pijl')}</span></div>`).join('')}</div>`;
+}
+
+/* ================= VARIANT A — TEGELS ================= */
+function A(scherm){
+  const kruimel = {
+    start:'<strong>Start</strong>',
+    handboek:'<a href="#">Start</a> › <strong>Handboek</strong>',
+    hoofdstuk:'<a href="#">Start</a> › <a href="#">Handboek</a> › <strong>Openen &amp; sluiten</strong>',
+    pagina:'<a href="#">Handboek</a> › <a href="#">Openen &amp; sluiten</a> › <strong>Sluitlijst</strong>',
+    registraties:'<a href="#">Start</a> › <strong>Registraties</strong>',
+    beheer:'<a href="#">Start</a> › <strong>Beheer</strong>'}[scherm];
+  const top = `<div class="bovenbalk">${LOGO}<div class="kruimel" style="margin-left:18px">${kruimel}</div>
+    <div class="rechts">${scherm==='pagina'?paginaActies():''}<button class="icoonknop" aria-label="Zoeken">${ic('zoek')}</button><div class="avatar">TB</div></div></div>`;
+  let body='';
+  if(scherm==='start'){
+    const tegels=[['boek','Handboek','6 hoofdstukken'],['klembord','Registraties','Bestuurder / voertuig'],['tandwiel','Beheer','Gebruikers, vestigingen, logboek'],['grafiek','Dashboard','Binnenkort',1],['link','Nostradamus','Inklokken (opent nieuw tabblad)']];
+    body=`<h1>Goedemiddag</h1><p class="sub">Test Beheerder · alle vestigingen</p>
+    <div class="grid" style="grid-template-columns:repeat(3,1fr)">
+    ${tegels.map(([i,n,o,uit])=>`<div class="tegel ${uit?'uit':''}"><div class="ic goud">${ic(i)}</div><div><div class="naam">${n}</div><div class="info">${o}</div></div></div>`).join('')}
+    </div>`;
+  }
+  if(scherm==='handboek'){
+    body=`<div style="display:flex;align-items:end;justify-content:space-between;margin-bottom:22px"><div><h1>Handboek</h1><p class="sub" style="margin:0">Kies een hoofdstuk</p></div></div>
+    <div class="zoek" style="margin-bottom:22px">${ic('zoek')} Zoek in het handboek…</div>
+    <div class="grid" style="grid-template-columns:repeat(3,1fr)">
+    ${HOOFDSTUKKEN.map(h=>`<div class="tegel" style="min-height:130px"><div class="ic goud">${ic(h.icoon)}</div><div><div class="naam">${h.naam}</div><div class="info">${h.n} pagina's</div></div></div>`).join('')}
+    </div>`;
+  }
+  if(scherm==='hoofdstuk') body=`<h1>Openen &amp; sluiten</h1><p class="sub">Lijsten voor het begin en einde van de dienst</p>${hoofdstukLijst()}`;
+  if(scherm==='pagina') body=paginaLees();
+  if(scherm==='registraties') body=registraties(2);
+  if(scherm==='beheer') body=beheer(3);
+  return `${top}<div class="scroll"><div class="inhoud">${body}</div></div>`;
+}
+
+/* ================= VARIANT B — ZIJBALK ================= */
+function B(scherm){
+  const actief = {start:'start',handboek:'handboek',hoofdstuk:'handboek',pagina:'handboek',registraties:'registraties',beheer:'beheer'}[scherm];
+  const nav = (k,i,n,uit)=>`<div class="b-nav ${actief===k?'actief':''}" ${uit?'style="opacity:.45"':''}>${ic(i)}${n}</div>`;
+  const zij = `<nav class="b-zij">${LOGO}
+    <div class="zoek" style="min-height:48px;font-size:15px;margin:0 2px 10px">${ic('zoek')} Zoeken</div>
+    ${nav('start','huis','Start')}${nav('handboek','boek','Handboek')}${nav('registraties','klembord','Registraties')}${nav('dashboard','grafiek','Dashboard · binnenkort',1)}
+    <div class="b-kop">Beheer</div>${nav('beheer','tandwiel','Beheer')}
+    <div class="b-kop">Snelkoppelingen</div>${nav('x','link','Nostradamus')}
+    <div class="b-onder"><div class="avatar">TB</div><div>Test Beheerder<br><span style="font-size:12px">Alle vestigingen</span></div></div>
+  </nav>`;
+  let main='';
+  if(scherm==='start'){
+    main=`<div class="scroll"><div class="inhoud"><h1>Goedemiddag</h1><p class="sub">Dit is er sinds je laatste bezoek veranderd.</p>
+    <div class="grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:26px">
+      <div class="kaart stat"><div class="g">3</div><div class="o">Handboekpagina's gewijzigd deze week</div></div>
+      <div class="kaart stat"><div class="g">1</div><div class="o">Concept wacht op publicatie</div></div>
+      <div class="kaart stat"><div class="g">12</div><div class="o">Registraties deze week</div></div>
+    </div>
+    <h2>Recent gewijzigd in het handboek</h2>${hoofdstukLijst()}</div></div>`;
+  }
+  if(['handboek','hoofdstuk','pagina'].includes(scherm)){
+    const lijst = `<div class="b-lijst"><div style="padding:18px 18px 8px;font-size:13px;color:var(--zacht);text-transform:uppercase;letter-spacing:.08em">Hoofdstukken</div>
+      ${HOOFDSTUKKEN.map((h,i)=>`<div class="b-nav ${i===0&&scherm!=='handboek'?'actief':''}" style="margin:0 8px">${ic(h.icoon)}<span style="flex:1">${h.naam}</span><span style="font-size:13px">${h.n}</span></div>`).join('')}</div>`;
+    let rechts='';
+    if(scherm==='handboek') rechts=`<div class="inhoud"><h1>Handboek</h1><p class="sub">Kies links een hoofdstuk, of zoek.</p><div class="zoek">${ic('zoek')} Zoek in het handboek…</div></div>`;
+    if(scherm==='hoofdstuk') rechts=`<div class="inhoud"><h1>Openen &amp; sluiten</h1><p class="sub">6 pagina's</p>${hoofdstukLijst()}</div>`;
+    if(scherm==='pagina') rechts=`<div class="bovenbalk"><div class="kruimel"><a href="#">Openen &amp; sluiten</a> › <strong>Sluitlijst</strong></div><div class="rechts">${paginaActies()}</div></div><div class="inhoud">${paginaLees()}</div>`;
+    main=`<div style="display:flex;flex:1;min-height:0">${lijst}<div class="scroll">${rechts}</div></div>`;
+  }
+  if(scherm==='registraties') main=`<div class="scroll"><div class="inhoud">${registraties(2)}</div></div>`;
+  if(scherm==='beheer') main=`<div class="scroll"><div class="inhoud">${beheer(2)}</div></div>`;
+  return `<div class="b-app">${zij}<div class="b-main">${main}</div></div>`;
+}
+
+/* ================= VARIANT C — TAKEN & ZOEKEN ================= */
+function C(scherm){
+  const actief = {start:'start',handboek:'handboek',hoofdstuk:'handboek',pagina:'handboek',registraties:'registraties',beheer:'beheer'}[scherm];
+  const tab=(k,i,n)=>`<div class="c-tab ${actief===k?'actief':''}">${ic(i)}<span>${n}</span></div>`;
+  const tabbar=`<nav class="c-tabbar">${tab('start','huis','Vandaag')}${tab('handboek','boek','Handboek')}${tab('registraties','klembord','Registraties')}${tab('beheer','tandwiel','Beheer')}</nav>`;
+  const top=`<div class="bovenbalk">${LOGO}<div class="rechts"><span class="label hhw">Heerhugowaard</span><div class="avatar">TB</div></div></div>`;
+  let body='';
+  if(scherm==='start'){
+    body=`<h1>Wat wil je doen?</h1><p class="sub">Maandag 7 december</p>
+    <div class="zoek" style="min-height:64px;font-size:19px;margin-bottom:26px">${ic('zoek')} Zoek een lijst, instructie of formulier…</div>
+    <div class="grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:28px">
+      <div class="c-actie"><div class="ic goud">${ic('klok')}</div><div><div class="naam">Sluitlijst</div><div class="info">Heerhugowaard</div></div></div>
+      <div class="c-actie"><div class="ic goud">${ic('lijst')}</div><div><div class="naam">Dagkaart</div><div class="info">Algemeen</div></div></div>
+      <div class="c-actie"><div class="ic goud">${ic('auto')}</div><div><div class="naam">Voertuig registreren</div><div class="info">Nieuw formulier</div></div></div>
+    </div>
+    <div class="grid" style="grid-template-columns:1.4fr 1fr">
+      <div><h2>Recent gewijzigd</h2>${hoofdstukLijst()}</div>
+      <div><h2>Snelkoppelingen</h2><div class="kaart"><div class="rij">${ic('link')}<div class="t"><div>Nostradamus</div><div>Opent in nieuw tabblad</div></div></div><div class="rij" style="opacity:.5">${ic('grafiek')}<div class="t"><div>Dashboard</div><div>Binnenkort</div></div></div></div></div>
+    </div>`;
+  }
+  if(scherm==='handboek'){
+    body=`<div class="zoek" style="min-height:64px;font-size:19px;margin-bottom:24px">${ic('zoek')} Zoek in het handboek…</div>
+    <h2>Hoofdstukken</h2><div class="kaart">${HOOFDSTUKKEN.map(h=>`<div class="rij">${ic(h.icoon)}<div class="t"><div>${h.naam}</div><div>${h.n} pagina's</div></div><span class="pijl">${ic('pijl')}</span></div>`).join('')}</div>`;
+  }
+  if(scherm==='hoofdstuk') body=`<div class="kruimel" style="margin-bottom:14px"><a href="#">Handboek</a> › <strong>Openen &amp; sluiten</strong></div><h1>Openen &amp; sluiten</h1><p class="sub">6 pagina's</p>${hoofdstukLijst()}`;
+  if(scherm==='pagina') body=`<div style="display:flex;align-items:center;margin-bottom:16px"><div class="kruimel"><a href="#">Handboek</a> › <a href="#">Openen &amp; sluiten</a> › <strong>Sluitlijst</strong></div><div class="rechts">${paginaActies()}</div></div>${paginaLees()}`;
+  if(scherm==='registraties') body=registraties(2);
+  if(scherm==='beheer') body=beheer(2);
+  return `${top}<div class="scroll"><div class="inhoud">${body}</div></div>${tabbar}`;
+}
+
+/* ---------- keuzebalk ---------- */
+const VARIANTEN = {
+  A:{naam:'A — Tegels', f:A, uitleg:'Variant A — Tegels: grote tegels op het startscherm, bovenbalk met kruimelpad. Elk onderdeel opent schermvullend. Eenvoudigst en meest herkenbaar (Fitts, Hick, Krug).'},
+  B:{naam:'B — Zijbalk', f:B, uitleg:'Variant B — Zijbalk: vaste navigatie links zoals Notities en Instellingen op de iPad; het handboek toont hoofdstukken en inhoud naast elkaar. Altijd zichtbaar waar je bent (Apple HIG sidebar/split view, Norman).'},
+  C:{naam:'C — Taken & zoeken', f:C, uitleg:'Variant C — Taken & zoeken: het startscherm vraagt "Wat wil je doen?" met grote zoekbalk en snelle acties; navigatie onderaan als tab bar. Snelst voor dagelijks gebruik (Few, Krug, Apple HIG tab bar).'},
+};
+const SCHERMEN = {start:'Start', handboek:'Handboek', hoofdstuk:'Hoofdstuk', pagina:'Handboekpagina', registraties:'Registraties', beheer:'Beheer'};
+let v='A', s='start';
+function teken(){
+  document.getElementById('app').innerHTML = VARIANTEN[v].f(s);
+  document.getElementById('uitleg').textContent = VARIANTEN[v].uitleg;
+  document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed', b.dataset.v===v));
+  document.querySelectorAll('[data-s]').forEach(b=>b.setAttribute('aria-pressed', b.dataset.s===s));
+}
+const vg=document.getElementById('varianten'), sg=document.getElementById('schermen');
+Object.entries(VARIANTEN).forEach(([k,x])=>{const b=document.createElement('button');b.className='chip';b.dataset.v=k;b.textContent=x.naam;b.onclick=()=>{v=k;teken()};vg.append(b)});
+Object.entries(SCHERMEN).forEach(([k,n])=>{const b=document.createElement('button');b.className='chip';b.dataset.s=k;b.textContent=n;b.onclick=()=>{s=k;teken()};sg.append(b)});
+const q=new URLSearchParams(location.search); if(q.get('v')) v=q.get('v'); if(q.get('s')) s=q.get('s');
+teken();
+function pas(){const w=Math.min(1,(document.documentElement.clientWidth-24)/1044);const el=document.getElementById('schaal');
+  el.style.width='1044px';el.style.transform=`scale(${w})`;el.style.marginLeft=Math.max(12,(document.documentElement.clientWidth-1044*w)/2)+'px';el.style.height=(788*w)+'px';}
+addEventListener('resize',pas);pas();
+</script>
+</body>
+</html>

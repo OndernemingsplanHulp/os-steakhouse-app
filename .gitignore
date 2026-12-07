@@ -50,3 +50,6 @@ next-env.d.ts
 
 # lokale bestandsopslag (dev/test)
 /opslag/
+
+# bronbestanden van Os (echte bedrijfsinhoud, niet in Git)
+/bronnen/

@@ -17,3 +17,5 @@ Eén regel per afgeronde taak. Nieuwste onderaan.
 | 2026-12-04 | M1 | Handboek: datamodel met RLS, append-only versies, publicatielog en service met rechtencontrole |
 | 2026-12-04 | M1 | Handboek-schermen: hoofdstukken, pagina's, editor (tabellen, afbeeldingen), publiceren, versies terugzetten |
 | 2026-12-04 | M1 | Proefmodule verwijderd; tests (integratie + e2e desktop/tablet/iPad) op het handboek; eigen 404-pagina |
+| 2026-12-07 | M1 | Rechtenwijziging handboek (manager: eigen vestigingspagina's) vastgelegd als to-do; UX-onderzoek en drie ontwerpvarianten in `docs/ontwerp/` |
+| 2026-12-07 | M1 | Ontwerp A uitgewerkt als klikbaar voorbeeld (`docs/ontwerp/ontwerp-a.html`); huisstijlkleuren naar het zwart van het logo |

@@ -72,11 +72,11 @@ docs/             SPEC, BESLUITEN, mijlpalen, LOGBOEK, BEHEER
 
 ## Beveiligingsregels (harde eisen — nooit overtreden)
 
-- **Autorisatie in twee lagen (SPEC §9.8):** elke actie controleert rechten server-side via één centrale functie; RLS is het smalle vangnet (vestigingsafscherming, handboek alleen beheerder, append-only). De UI verbergen is nooit genoeg.
+- **Autorisatie in twee lagen (SPEC §9.8):** elke actie controleert rechten server-side via één centrale functie; RLS is het smalle vangnet (vestigingsafscherming, handboek-schrijfrecht, append-only). De UI verbergen is nooit genoeg.
 - **Elke databasequery** op gebruikersdata loopt via de wrapper die per transactie `set_config('app.gebruiker_id', …, true)` zet. Uitzonderingen alleen: migraties, seeds en de auth-laag.
 - De app-databaserol heeft **geen** `SUPERUSER` en **geen** `BYPASSRLS`. Vestigingstabellen: `ENABLE` + `FORCE ROW LEVEL SECURITY`.
 - Gebruikers zien **nooit** gegevens of bestanden van een vestiging waarvoor ze niet bevoegd zijn. Bestanden alleen downloaden na rechtencontrole.
-- **Handboekinhoud wijzigen kan alleen een beheerder** — ook niet via directe API-aanroepen (test dit).
+- **Handboekinhoud wijzigen:** een beheerder alles (algemeen + elke vestiging); een vestigingsmanager **alleen vestigingspagina's van de eigen vestiging** (besloten 2026-12-07, nog te bouwen, details SPEC §13.22). Algemene pagina's en andere vestigingen nooit — ook niet via directe API-aanroepen of SQL (test dit).
 - Registraties en versies zijn onveranderbaar; correctie = nieuwe versie met reden.
 - **Nooit** wachtwoorden, pincodes, tokens, TOTP-secrets of -codes loggen, tonen of in foutmeldingen zetten. Generieke inlogfoutmeldingen.
 - Wachtwoorden/pincodes alleen via Better Auth; eigen tokens alleen als hash in de database. Geen eigen cryptografie.
@@ -90,7 +90,7 @@ docs/             SPEC, BESLUITEN, mijlpalen, LOGBOEK, BEHEER
 
 ## Huisstijl (zie SPEC §9.7)
 
-Donker, minimalistisch, rustig. Achtergrond `#1A1A1A`, kaarten `#242424`, randen `#333333`, tekst `#F5F5F5` / `#A3A3A3`, accent spaarzaam `#B08D57`. Tablet-first: knoppen/velden ≥ 48 px. WCAG 2.2 AA (contrast, zichtbare focus, labels). Alleen donker thema.
+Donker, minimalistisch, rustig. Achtergrond `#131313` (zwart van het logo), kaarten `#1C1C1C`, randen `#2A2A2A`, tekst `#F5F5F5` / `#A3A3A3`, accent spaarzaam `#B08D57`. Tablet-first: knoppen/velden ≥ 48 px. WCAG 2.2 AA (contrast, zichtbare focus, labels). Alleen donker thema. Gekozen ontwerp: **variant A** (`docs/ontwerp/ontwerp-a.html`).
 
 ## Definitie van "klaar" (per taak)
 

@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ontwerp A — OS Steakhouse</title>
+<style>
+  :root{
+    --bg:#131313;        /* zwart uit het logo */
+    --zij:#161616;       /* zijbalk, net iets lichter dan de achtergrond */
+    --vlak:#1C1C1C;      /* tegels */
+    --vlak2:#232323;     /* hover / actief */
+    --rand:#2A2A2A;
+    --tekst:#F5F5F5; --zacht:#A3A3A3; --stil:#707070;
+    --goud:#B08D57;
+    font-family: -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#080808;color:var(--tekst)}
+  button,input{font:inherit;color:inherit}
+  :focus-visible{outline:3px solid var(--goud);outline-offset:2px}
+
+  /* keuzebalk (hoort niet bij het ontwerp) */
+  .keuze{position:sticky;top:0;z-index:10;background:#080808;border-bottom:1px solid #1d1d1d;display:flex;gap:16px;flex-wrap:wrap;align-items:center;padding:10px 16px}
+  .keuze b{color:var(--zacht);font-weight:500;font-size:13px;margin-right:4px}
+  .groep{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .chip{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid #333;background:#151515;cursor:pointer;font-size:14px}
+  .chip[aria-pressed=true]{background:var(--goud);border-color:var(--goud);color:#131313;font-weight:600}
+  .notitie{max-width:1044px;margin:10px auto 0;padding:0 16px;font-size:13px;color:var(--stil)}
+
+  /* iPad-kader */
+  .schaal{margin:16px auto 40px;transform-origin:top left}
+  .kader{width:1024px;height:768px;border-radius:22px;border:10px solid #000;box-shadow:0 0 0 1px #222,0 30px 60px rgba(0,0,0,.6);background:var(--bg);overflow:hidden;display:flex}
+
+  /* ---------- zijbalk ---------- */
+  .zij{width:300px;flex:none;background:var(--zij);border-right:1px solid var(--rand);display:flex;flex-direction:column;overflow:hidden;transition:width .25s ease,border-color .25s}
+  .zij.dicht{width:0;border-color:transparent}
+  .zij-binnen{width:300px;display:flex;flex-direction:column;height:100%}
+  .zij-kop{height:64px;display:flex;align-items:center;padding:0 12px 0 16px;flex:none}
+  .zij-kop img{width:56px;height:56px;cursor:pointer;margin-left:-6px}
+  .zij-lijst{flex:1;overflow:auto;padding:4px 12px 16px}
+  .zoekveld{display:flex;align-items:center;gap:10px;height:44px;padding:0 12px;border-radius:12px;background:var(--vlak);color:var(--stil);margin-bottom:12px}
+  .zoekveld input{flex:1;min-width:0;background:transparent;border:0;outline:0;font-size:16px;color:var(--tekst)}
+  .zoekveld input::placeholder{color:var(--stil)}
+  .rij{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:0 12px;border:0;background:transparent;border-radius:12px;cursor:pointer;font-size:16px;text-align:left;color:var(--tekst)}
+  .rij:hover{background:var(--vlak)}
+  .rij svg{color:var(--goud);flex:none}
+  .rij.actief{background:var(--vlak2)}
+  .rij .disc{margin-left:auto;color:var(--stil);display:grid;place-items:center;width:32px;height:32px;border-radius:8px;transition:transform .15s}
+  .rij .disc.open{transform:rotate(90deg)}
+  .sub{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:0 12px 0 48px;border:0;background:transparent;border-radius:12px;cursor:pointer;font-size:15px;text-align:left;color:var(--zacht)}
+  .sub:hover{background:var(--vlak);color:var(--tekst)}
+  .sub.actief{background:var(--vlak2);color:var(--tekst);font-weight:500}
+  .mini{margin-left:auto;font-size:11px;color:var(--stil);border:1px solid var(--rand);border-radius:999px;padding:1px 7px}
+  .scheiding{height:1px;background:var(--rand);margin:8px 12px}
+
+  /* ---------- hoofdgedeelte ---------- */
+  .hoofd{flex:1;display:flex;flex-direction:column;min-width:0}
+  .werkbalk{height:64px;flex:none;display:flex;align-items:center;gap:4px;padding:0 12px}
+  .werkbalk .titel{font-size:17px;font-weight:600;margin-left:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .werkbalk .logo{width:56px;height:56px;margin-left:4px;cursor:pointer}
+  .rechts{margin-left:auto;display:flex;gap:4px;align-items:center}
+  .ik{width:48px;height:48px;border-radius:12px;border:0;background:transparent;display:grid;place-items:center;cursor:pointer;color:var(--goud)}
+  .ik:hover{background:var(--vlak)}
+  .tekstknop{min-height:48px;padding:0 14px;border:0;background:transparent;border-radius:12px;color:var(--goud);font-size:17px;font-weight:600;cursor:pointer}
+  .tekstknop:hover{background:var(--vlak)}
+  .avatar{width:36px;height:36px;border-radius:50%;background:var(--vlak2);display:grid;place-items:center;font-size:13px;color:var(--zacht);margin:0 6px}
+  .inhoud{flex:1;overflow:auto;padding:12px 48px 48px}
+  h1{font-size:34px;font-weight:700;margin:8px 0 24px;letter-spacing:-.02em}
+
+  /* tegels: horizontale blokken, icoon + titel */
+  .tegels{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+  .tegel{display:flex;align-items:center;gap:14px;height:88px;padding:0 22px;background:var(--vlak);border:0;border-radius:16px;cursor:pointer;font-size:17px;font-weight:600;text-align:left}
+  .tegel:hover{background:var(--vlak2)}
+  .tegel svg{color:var(--goud);flex:none}
+
+  /* pagina */
+  .label{display:inline-flex;font-size:13px;padding:3px 10px;border-radius:999px;border:1px solid var(--rand);color:var(--zacht)}
+  .label.HHW{border-color:#5b4a2f;color:#D9BE8F}
+  .label.HEI{border-color:#3d4a5c;color:#A9C1DD}
+  .label.concept{border-style:dashed}
+  .lees{max-width:640px;font-size:18px;line-height:1.7}
+  .lees p{margin:0 0 16px}
+  .lees ol{padding-left:22px;margin:0 0 16px}
+  .lees li{margin:6px 0}
+  .lees h3{font-size:20px;margin:28px 0 10px}
+  .verder{display:flex;justify-content:space-between;max-width:640px;margin-top:40px;padding-top:12px;border-top:1px solid var(--rand)}
+  .verder button{background:transparent;border:0;color:var(--goud);cursor:pointer;min-height:48px;font-size:16px;padding:0 4px}
+  .resultaat{display:block;width:100%;text-align:left;background:var(--vlak);border:0;border-radius:14px;padding:16px 18px;margin-bottom:10px;cursor:pointer}
+  .resultaat:hover{background:var(--vlak2)}
+  .resultaat .r1{font-size:17px;display:flex;gap:10px;align-items:center}
+  .resultaat .r2{font-size:14px;color:var(--zacht);margin-top:4px}
+  mark{background:rgba(176,141,87,.35);color:var(--tekst);border-radius:3px;padding:0 2px}
+  .leeg{color:var(--zacht)}
+  svg.i{stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+</style>
+</head>
+<body>
+<div class="keuze" role="toolbar" aria-label="Voorbeeldinstellingen">
+  <div class="groep"><b>Ingelogd als</b>
+    <button class="chip" data-rol="beheerder">Beheerder</button>
+    <button class="chip" data-rol="HHW">Manager Heerhugowaard</button>
+    <button class="chip" data-rol="HEI">Manager Heiloo</button>
+  </div>
+  <div class="groep"><b>Ga naar</b>
+    <button class="chip" data-ga="start">Start</button>
+    <button class="chip" data-ga="handboek">Handboek</button>
+    <button class="chip" data-ga="pagina">Handboekpagina</button>
+  </div>
+</div>
+<p class="notitie">Klikbaar voorbeeld in een iPad-kader (liggend). Secties en teksten zijn nep; de echte namen komen uit je handboek. Zijbalk verbergen/tonen: het icoon linksboven.</p>
+<div class="schaal" id="schaal"><div class="kader" id="app"></div></div>
+
+<script>
+const LOGO='data:image/png;base64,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';
+const I={
+  zijbalk:'<rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="M9.5 4.5v15"/><path d="M5.5 8h2M5.5 11h2"/>',
+  terug:'<path d="m14.5 5-7 7 7 7"/>',
+  boek:'<path d="M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5z"/><path d="M12 6.5v13"/>',
+  klembord:'<rect x="5.5" y="4.5" width="13" height="16" rx="2.5"/><path d="M9 4.5V3.5h6v1"/><path d="M9 11h6M9 15h4"/>',
+  tandwiel:'<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M2.5 12h3M18.5 12h3M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/>',
+  raster:'<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
+  klok:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  zoek:'<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>',
+  pijl:'<path d="m9.5 6 6 6-6 6"/>',
+  link:'<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10"/>',
+  vuur:'<path d="M12 3c3 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-5 3-7 1 2 2 3 3 3 0-3 0-5 0-7z"/>',
+  mensen:'<circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.5"/><path d="M15.5 14.5A5 5 0 0 1 21 19"/>',
+  schild:'<path d="M12 3 4.5 6v6c0 4.5 3.2 7.6 7.5 9 4.3-1.4 7.5-4.5 7.5-9V6z"/>',
+  lijst:'<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>',
+  moersleutel:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.5-.5-.5-2.5z"/>',
+  historie:'<path d="M3.5 12a8.5 8.5 0 1 0 2.5-6"/><path d="M3.5 4v4h4"/><path d="M12 8v4l3 2"/>'
+};
+const ic=(n,s=24)=>`<svg class="i" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
+
+/* ---- nep-handboek: sectie (Kop 1) -> pagina's (Kop 2) met bereik ---- */
+const T='Voorbeeldtekst. Hier komt straks de tekst uit het echte handboek te staan.';
+const SECTIES=[
+  {naam:'Sectie 1', icoon:'klok', paginas:[
+    {t:'Pagina 1.1', b:'ALG', w:'openen'},{t:'Pagina 1.2', b:'HHW', w:'sluiten'},{t:'Pagina 1.2', b:'HEI', w:'sluiten'},{t:'Pagina 1.3', b:'ALG', w:'alarm'}]},
+  {naam:'Sectie 2', icoon:'vuur', paginas:[
+    {t:'Pagina 2.1', b:'ALG', w:'grill'},{t:'Pagina 2.2', b:'ALG', w:'saus'},{t:'Pagina 2.3', b:'HEI', w:'voorraad'},{t:'Pagina 2.4', b:'ALG', w:'recept', concept:true}]},
+  {naam:'Sectie 3', icoon:'mensen', paginas:[
+    {t:'Pagina 3.1', b:'ALG', w:'gasten'},{t:'Pagina 3.2', b:'HHW', w:'terras'}]},
+  {naam:'Sectie 4', icoon:'schild', paginas:[
+    {t:'Pagina 4.1', b:'ALG', w:'hygiëne'},{t:'Pagina 4.2', b:'ALG', w:'temperatuur'}]},
+  {naam:'Sectie 5', icoon:'lijst', paginas:[
+    {t:'Pagina 5.1', b:'ALG', w:'rooster'},{t:'Pagina 5.2', b:'HHW', w:'contact'},{t:'Pagina 5.2', b:'HEI', w:'contact'}]},
+  {naam:'Sectie 6', icoon:'moersleutel', paginas:[
+    {t:'Pagina 6.1', b:'ALG', w:'storing'}]},
+];
+const NAAM={ALG:'Algemeen',HHW:'Heerhugowaard',HEI:'Heiloo'};
+
+let rol='beheerder', scherm='start', sIdx=0, pIdx=0, zoekterm='', open=new Set(), zijOpen=true;
+const beheerder=()=>rol==='beheerder';
+/* rechten: beheerder ziet alles (ook concepten); manager alleen Algemeen + eigen vestiging, alleen gepubliceerd */
+const zichtbaar=p=>beheerder() || (!p.concept && (p.b==='ALG' || p.b===rol));
+const paginasVan=s=>SECTIES[s].paginas.map((p,i)=>({...p,i})).filter(zichtbaar);
+const secties=()=>SECTIES.map((s,i)=>({...s,i})).filter(s=>paginasVan(s.i).length>0);
+const label=p=>`<span class="label ${p.b}">${NAAM[p.b]}</span>${p.concept?' <span class="label concept">Concept</span>':''}`;
+const avatar=()=>`<div class="avatar" title="Account">${beheerder()?'TB':'TM'}</div>`;
+
+/* ---------- startscherm: geen zijbalk ---------- */
+function startScherm(){
+  const t=[['boek','Handboek','handboek'],['klembord','Registraties',null]];
+  if(beheerder()) t.push(['tandwiel','Beheer',null]);
+  t.push(['link','Nostradamus',null]);
+  return `<div class="hoofd">
+    <header class="werkbalk"><img class="logo" src="${LOGO}" alt="OS Steakhouse"><div class="rechts">${avatar()}</div></header>
+    <main class="inhoud" style="padding-top:32px">
+      <div class="tegels">${t.map(([i,n,g])=>`<button class="tegel" ${g?`data-ga="${g}"`:''}>${ic(i,28)}${n}</button>`).join('')}</div>
+    </main></div>`;
+}
+
+/* ---------- zijbalk handboek ---------- */
+function zijbalk(){
+  const nav=secties().map(sec=>{
+    const isOpen=open.has(sec.i);
+    const hier = scherm==='pagina' && sec.i===sIdx && !isOpen;
+    return `<button class="rij ${hier?'actief':''}" data-sectie="${sec.i}">${ic(sec.icoon,22)}${sec.naam}
+        <span class="disc ${isOpen?'open':''}" data-toggle="${sec.i}" role="button" aria-label="${isOpen?'Inklappen':'Uitklappen'}" aria-expanded="${isOpen}">${ic('pijl',18)}</span></button>
+      ${isOpen?paginasVan(sec.i).map(pg=>`<button class="sub ${scherm==='pagina'&&sec.i===sIdx&&pg.i===pIdx?'actief':''}" data-sectie="${sec.i}" data-pagina="${pg.i}">${pg.t}${pg.b!=='ALG'?`<span class="mini">${pg.b}</span>`:''}${pg.concept?`<span class="mini">concept</span>`:''}</button>`).join(''):''}`;
+  }).join('');
+  return `<aside class="zij ${zijOpen?'':'dicht'}" aria-label="Handboek-navigatie" ${zijOpen?'':'aria-hidden="true"'}>
+    <div class="zij-binnen">
+      <div class="zij-kop"><img src="${LOGO}" alt="OS Steakhouse — naar start" data-ga="start"></div>
+      <div class="zij-lijst">
+        <label class="zoekveld">${ic('zoek',18)}<input id="zoeknav" placeholder="Zoeken" autocomplete="off"></label>
+        <button class="rij ${scherm==='handboek'?'actief':''}" data-ga="handboek">${ic('raster',22)}Alle secties</button>
+        <div class="scheiding"></div>
+        ${nav}
+      </div>
+    </div></aside>`;
+}
+
+/* werkbalk volgens Apple: links zijbalk-knop + terug + titel, rechts acties */
+function werkbalk(titel, terugNaar, acties=''){
+  return `<header class="werkbalk">
+    <button class="ik" data-zij aria-label="${zijOpen?'Zijbalk verbergen':'Zijbalk tonen'}" title="${zijOpen?'Zijbalk verbergen':'Zijbalk tonen'}">${ic('zijbalk')}</button>
+    <button class="ik" data-ga="${terugNaar}" aria-label="Terug" title="Terug">${ic('terug')}</button>
+    <div class="titel">${titel}</div>
+    <div class="rechts">${acties}${avatar()}</div>
+  </header>`;
+}
+
+function handboekScherm(){
+  return zijbalk()+`<div class="hoofd">${werkbalk('', 'start')}
+    <main class="inhoud"><h1>Handboek</h1>
+      <div id="hbinhoud">${zoekterm?resultaten():tegelsSecties()}</div>
+    </main></div>`;
+}
+function tegelsSecties(){
+  return `<div class="tegels">${secties().map(s=>`<button class="tegel" data-sectie="${s.i}">${ic(s.icoon,28)}${s.naam}</button>`).join('')}</div>`;
+}
+function resultaten(){
+  const q=zoekterm.toLowerCase(), uit=[];
+  SECTIES.forEach((s,si)=>s.paginas.forEach((p,pi)=>{
+    if(!zichtbaar(p)) return;
+    if((p.t+' '+p.w+' '+s.naam).toLowerCase().includes(q)) uit.push({s,si,p,pi});
+  }));
+  const kop=`<p class="leeg" style="margin:-8px 0 18px">Resultaten voor “${zoekterm}”</p>`;
+  if(!uit.length) return `<p class="leeg">Niets gevonden voor “${zoekterm}”.</p>`;
+  const mk=t=>t.replace(new RegExp('('+zoekterm.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','ig'),'<mark>$1</mark>');
+  return kop+uit.map(r=>`<button class="resultaat" data-sectie="${r.si}" data-pagina="${r.pi}">
+    <div class="r1">${mk(r.p.t)} ${label(r.p)}</div><div class="r2">${r.s.naam} · …over ${mk(r.p.w)}…</div></button>`).join('');
+}
+
+function paginaScherm(){
+  const s=SECTIES[sIdx], p=s.paginas[pIdx];
+  const alle=[]; secties().forEach(sec=>paginasVan(sec.i).forEach(pg=>alle.push([sec.i,pg.i,pg.t])));
+  const k=alle.findIndex(([a,b])=>a===sIdx&&b===pIdx), vor=alle[k-1], vol=alle[k+1];
+  const acties = beheerder()
+    ? `<button class="ik" aria-label="Versies" title="Versies">${ic('historie')}</button><button class="tekstknop">Wijzig</button>` : '';
+  return zijbalk()+`<div class="hoofd">${werkbalk(s.naam,'handboek',acties)}
+    <main class="inhoud">
+      ${label(p)}
+      <h1>${p.t}</h1>
+      <div class="lees">
+        <p>${T}</p>
+        <ol><li>Voorbeeldstap één</li><li>Voorbeeldstap twee</li><li>Voorbeeldstap drie</li></ol>
+        <h3>Kop 3 binnen deze pagina</h3>
+        <p>${T}</p>
+      </div>
+      <div class="verder">
+        ${vor?`<button data-sectie="${vor[0]}" data-pagina="${vor[1]}">‹ ${vor[2]}</button>`:'<span></span>'}
+        ${vol?`<button data-sectie="${vol[0]}" data-pagina="${vol[1]}">${vol[2]} ›</button>`:'<span></span>'}
+      </div>
+    </main></div>`;
+}
+
+function teken(){
+  if(scherm==='pagina' && !zichtbaar(SECTIES[sIdx].paginas[pIdx])){
+    const s=secties()[0]; sIdx=s.i; pIdx=paginasVan(s.i)[0].i; open.add(sIdx);
+  }
+  if(scherm==='pagina') open.add(sIdx);
+  document.getElementById('app').innerHTML = scherm==='start'?startScherm(): scherm==='handboek'?handboekScherm(): paginaScherm();
+  document.querySelectorAll('[data-rol]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.rol===rol));
+  document.querySelectorAll('.keuze [data-ga]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ga===scherm));
+  const zn=document.getElementById('zoeknav');
+  if(zn){
+    zn.value=zoekterm;
+    zn.oninput=()=>{ zoekterm=zn.value;
+      if(scherm!=='handboek'){ scherm='handboek'; teken(); return; }
+      document.getElementById('hbinhoud').innerHTML=zoekterm?resultaten():tegelsSecties(); };
+    if(zoekterm && scherm==='handboek'){ zn.focus(); zn.setSelectionRange(99,99); }
+  }
+}
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-rol],[data-ga],[data-sectie],[data-toggle],[data-zij]'); if(!el) return;
+  if(el.dataset.rol!==undefined){rol=el.dataset.rol; teken(); return;}
+  if(el.hasAttribute('data-zij')){
+    zijOpen=!zijOpen; document.querySelector('.zij')?.classList.toggle('dicht',!zijOpen);
+    el.setAttribute('aria-label',zijOpen?'Zijbalk verbergen':'Zijbalk tonen'); el.title=el.getAttribute('aria-label'); return;
+  }
+  if(el.dataset.toggle!==undefined){e.stopPropagation(); const i=+el.dataset.toggle; open.has(i)?open.delete(i):open.add(i); teken(); return;}
+  if(el.dataset.ga!==undefined){scherm=el.dataset.ga; zoekterm=''; teken(); return;}
+  if(el.dataset.sectie!==undefined){
+    sIdx=+el.dataset.sectie; pIdx= el.dataset.pagina!==undefined ? +el.dataset.pagina : paginasVan(sIdx)[0].i;
+    scherm='pagina'; zoekterm=''; teken();
+  }
+});
+function pas(){const w=Math.min(1,(document.documentElement.clientWidth-24)/1044);const el=document.getElementById('schaal');
+  el.style.width='1044px';el.style.transform=`scale(${w})`;el.style.marginLeft=Math.max(12,(document.documentElement.clientWidth-1044*w)/2)+'px';el.style.height=(788*w)+'px';}
+addEventListener('resize',pas);pas();teken();
+</script>
+</body>
+</html>

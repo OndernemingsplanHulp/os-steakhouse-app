@@ -1,0 +1,61 @@
+# UX-onderzoek: hoe het startscherm en de onderdelen eruit moeten zien
+
+Datum: 2026-12-07 · Status: **gekozen: variant A**, uitgewerkt in [`ontwerp-a.html`](ontwerp-a.html) (de drie oorspronkelijke varianten staan in [`ontwerpvoorbeelden.html`](ontwerpvoorbeelden.html))
+
+Doel: een rustige, snelle app voor eigenaren en vestigingsmanagers, vooral op de iPad in de zaak (staand en liggend) en op de pc. Niet een "dashboard vol cijfers", maar een **werkplek**: snel het juiste handboekblad vinden, een registratie invullen en beheren.
+
+## Bronnen en wat we eruit halen
+
+| Bron | Kernpunt | Wat het voor ons betekent |
+|---|---|---|
+| **Apple Human Interface Guidelines** — navigatie, tab bars, sidebars, layout | Tab bar voor een **klein aantal** hoofdonderdelen; op iPad mag die een **zijbalk** worden als er meer onderdelen zijn. Aanraakdoelen minimaal **44×44 pt**. Inhoud gaat voor, de interface treedt terug ("deference", "clarity"). | Maximaal 4–5 hoofdonderdelen. Knoppen ≥ 48 px (wij zitten al ruim boven Apple's 44). Weinig decoratie, inhoud groot. |
+| **Steve Krug — *Don't Make Me Think*** | Elke pagina moet zonder nadenken duidelijk zijn: waar ben ik, wat kan ik hier, hoe kom ik terug. Mensen scannen, ze lezen niet. | Altijd een duidelijke paginatitel + kruimelpad. Labels in gewone taal ("Sluitlijst", niet "Documenten"). |
+| **Don Norman — *The Design of Everyday Things*** | Zichtbaarheid, feedback, voorkomen van fouten, herkennen in plaats van herinneren. | Bereik-label (Algemeen / HHW / HEI) altijd zichtbaar. Bevestiging bij publiceren. Direct zichtbaar of iets opgeslagen is. |
+| **Jakob Nielsen — 10 usability-heuristieken (NN/g)** | o.a. herkennen boven herinneren, consistentie, minimalistisch ontwerp, foutpreventie; *progressive disclosure*: zelden gebruikte functies naar een tweede scherm. | Beheerfuncties (versies, archiveren) niet op de leespagina tonen voor managers; voor beheerders achter één knop. |
+| **Stephen Few — *Information Dashboard Design*** | Een dashboard is **in één oogopslag** te lezen: het belangrijkste het grootst en linksboven, minder belangrijk lager. Geen sier. | Op het startscherm alleen wat vandaag telt: zoeken, de 2–3 meest gebruikte acties, recente wijzigingen. Cijfers pas bij het financieel dashboard. |
+| **Laws of UX (Jon Yablonski)** — Fitts, Hick, Jakob | Fitts: grote, nabije doelen zijn sneller. Hick: meer keuzes = langer kiezen. Jakob: mensen verwachten dat jouw app werkt zoals apps die ze al kennen. | Grote tegels/knoppen, weinig keuzes per scherm, navigatie zoals iPad-apps (tab bar of zijbalk). |
+| **Refactoring UI (Wathan & Schoger)** | Hiërarchie via grootte, gewicht en kleur — niet alles even hard. Grijstinten met één accentkleur. Ruimte geeft rust. | Past op onze huisstijl: donker, grijzen, spaarzaam goud (`#B08D57`) voor de belangrijkste actie. |
+| **WCAG 2.2 AA** (W3C) | Aanraakdoel min. 24×24 px (2.5.8), contrast ≥ 4,5:1, zichtbare focus, geen informatie alleen via kleur. | Bereik-label = tekst én kleur. Focusrand goud. Al harde eis in SPEC. |
+
+## Ontwerpregels die in alle drie de varianten gelden
+
+1. **Maximaal 5 hoofdonderdelen:** Start, Handboek, Registraties, Beheer (alleen beheerders), later Dashboard.
+2. **Zoeken staat altijd binnen één tik**, want managers zoeken vooral iets op (G1, G5).
+3. **Bereik altijd als tekstlabel** (Algemeen / Heerhugowaard / Heiloo), nooit alleen kleur.
+4. **Eén hoofdactie per scherm** in goud; de rest rustig grijs.
+5. **Leespagina = leesbaar:** maximaal ~70 tekens per regel, grote letter (18 px), ruime regelafstand.
+6. **Knoppen en tegels ≥ 48 px**, ook op de pc (consistent).
+7. **Beheerfuncties pas zichtbaar als je ze mag gebruiken** (en altijd ook server-side gecontroleerd).
+
+## Apple-principes in variant A (uitwerking 2026-12-07)
+
+Bron: Apple HIG — [Toolbars](https://developer.apple.com/design/human-interface-guidelines/toolbars), [Sidebars](https://developer.apple.com/design/human-interface-guidelines/sidebars), [SF Symbols](https://developer.apple.com/design/human-interface-guidelines/sf-symbols), [Disclosure controls](https://developer.apple.com/design/human-interface-guidelines/disclosure-controls).
+
+| Apple-richtlijn | Zo toegepast |
+|---|---|
+| Werkbalk heeft drie zones: leidend (links), midden, volgend (rechts). Links uiterst: *terug* en *zijbalk tonen/verbergen*, daarna de titel. | Werkbalk: [zijbalk-icoon] [‹ terug] Titel van de sectie … rechts de acties en het account. |
+| Rechts staan de acties die altijd zichtbaar moeten zijn, met de hoofdactie als tekstknop. | Beheerder: icoon *Versies* en tekstknop **Wijzig** in goud. Managers zien geen knoppen. |
+| Terugknop als los symbool, niet als één capsule met tekst. | Alleen een chevron ‹. |
+| Zijbalk mag verborgen worden voor meer ruimte, maar staat standaard zichtbaar (vindbaarheid). | Zijbalk standaard open, verbergen/tonen met het zijbalk-icoon. Op iPad straks ook vegen vanaf de linkerrand. |
+| Zijbalk voor een diepe structuur; uitklappen met een *disclosure*-pijl. | Secties (Kop 1) met pijl om pagina's (Kop 2) te tonen; "Alle secties" bovenaan; zoeken bovenaan de zijbalk. |
+| Symbolen in één consistente lijnstijl; tekst + icoon in lijsten. | Eén set lijniconen (lijndikte 1,75), goud alleen voor iconen en de hoofdactie. |
+| Grote titel bovenaan de inhoud. | Paginatitel 34 px vet; werkbalk-titel toont de sectie. |
+| Aanraakdoelen ≥ 44 pt. | Alle knoppen en rijen ≥ 44–48 px. |
+
+## De drie varianten
+
+| | **A — Tegels** | **B — Zijbalk** | **C — Taken & zoeken** |
+|---|---|---|---|
+| Idee | Startscherm met grote tegels, bovenbalk met kruimelpad. Elk onderdeel opent schermvullend. | Vaste zijbalk links (zoals Notities, Instellingen en Bestanden op iPad); inhoud rechts. | Startscherm is "Wat wil je doen?": grote zoekbalk + snelle acties + recent gewijzigd. Navigatie onderaan als tab bar. |
+| Sterk in | Eenvoudigst, heel herkenbaar, beste voor wie de app weinig gebruikt. | Snel wisselen tussen onderdelen, je ziet altijd waar je bent. Sterk op pc en iPad liggend. | Snelst voor dagelijks gebruik: 1 tik naar de sluitlijst of een registratie. |
+| Minder sterk | Meer heen-en-weer tikken (terug naar start). | Neemt ruimte in op iPad staand (zijbalk klapt dan in). | Iets meer ontwerp- en bouwwerk; "snelle acties" moeten goed gekozen worden. |
+| Past bij bron | Fitts, Hick, Krug | Apple HIG (sidebar/split view), Norman (zichtbaarheid) | Few (één oogopslag), Krug (scannen), Apple HIG (tab bar) |
+
+## Webbronnen
+
+- [Apple HIG — Sidebars](https://developer.apple.com/design/human-interface-guidelines/sidebars) · [Tab bars](https://developer.apple.com/design/human-interface-guidelines/tab-bars) · [Navigation and search](https://developer.apple.com/design/human-interface-guidelines/navigation-and-search) · [Split views](https://developer.apple.com/design/human-interface-guidelines/split-views)
+- [Apple — UI Design Tips (44×44 pt)](https://developer.apple.com/design/tips)
+- [Apple — Elevating your iPad app with a tab bar and sidebar](https://developer.apple.com/documentation/uikit/elevating-your-ipad-app-with-a-tab-bar-and-sidebar)
+- [W3C — Understanding SC 2.5.8 Target Size (Minimum)](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum)
+- [WHO dashboard guide (citeert Stephen Few)](https://extranet.who.int/map/help/en/dashboards/11.1/reference/author-effective-dashboards.htm)
+- Boeken: Krug, *Don't Make Me Think, Revisited* (2014) · Norman, *The Design of Everyday Things* (2013) · Few, *Information Dashboard Design* (2013) · Yablonski, *Laws of UX* (2020/2024) · Wathan & Schoger, *Refactoring UI* (2018) · Nielsen, *10 Usability Heuristics* (NN/g)
