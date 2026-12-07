@@ -92,6 +92,8 @@ docs/             SPEC, BESLUITEN, mijlpalen, LOGBOEK, BEHEER
 
 Donker, minimalistisch, rustig. Achtergrond `#131313` (zwart van het logo), kaarten `#1C1C1C`, randen `#2A2A2A`, tekst `#F5F5F5` / `#A3A3A3`, accent spaarzaam `#B08D57`. Tablet-first: knoppen/velden ≥ 48 px. WCAG 2.2 AA (contrast, zichtbare focus, labels). Alleen donker thema. Gekozen ontwerp: **variant A** (`docs/ontwerp/ontwerp-a.html`).
 
+**Skill `ui-ux-pro-max`** (`.claude/skills/ui-ux-pro-max`, extern, MIT, versie `10228aa`): **alleen als nakijklijst** voor UX, toegankelijkheid, aanraken, formulieren, navigatie en schermformaten (`references/quick-reference.md`, `--domain`/`--stack nextjs`). **Nooit** kleuren, lettertypes, stijlen of een ontwerpsysteem overnemen; sla zijn stap "Generate Design System" en `--persist` over. Huisstijl, ontwerp A en SPEC gaan altijd voor. `references/pro-rules.md` geldt voor native apps, niet voor deze web-app.
+
 ## Definitie van "klaar" (per taak)
 
 - [ ] Doet wat SPEC en het mijlpaalbestand vragen — niet meer
