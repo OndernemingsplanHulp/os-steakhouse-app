@@ -38,3 +38,4 @@ Eén regel per afgeronde taak. Nieuwste onderaan.
 | 2026-12-09 | M3 | Taken & checklists gebouwd (ontwerp v3): overzicht per dag met FOH/Keuken, invullen met automatisch bewaren per regel, afrondpaneel, correctie, printweergave, weeklijst-editor in beheer, import Heiloo (buiten Git); unit-, integratie- (mag wel/mag niet, RLS) en e2e-tests |
 | 2026-12-09 | M3 | Taken: nummering op elke lijst, vakjes rechts, weekbalk + kalender voor datumkeuze |
 | 2026-12-09 | M3 | Taken-overzicht: groep "Voor morgen" (uithalen, bestellen) vóór Sluiting; sluitlijsten onderaan |
+| 2026-12-09 | M3 | Taken: Heerhugowaard omgezet uit de bronbijlage (10 lijsten, 0 verschillen met bron en importdeel), lokaal geïmporteerd; klusjeslijst (periodiek) nog niet |
