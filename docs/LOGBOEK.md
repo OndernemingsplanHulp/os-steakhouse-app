@@ -33,3 +33,4 @@ Eén regel per afgeronde taak. Nieuwste onderaan.
 | 2026-12-07 | M3 | Startpagina variant 3: logo, begroeting op tijdstip, Inklokken-knop (nog niet klikbaar tot het Nostradamus-adres er is), "Wat wil je doen?", 2×2 gecentreerd; unit-test begroeting, e2e desktop/tablet/iPad/telefoon |
 | 2026-12-09 | — | Werkwijze aangepast: controle naar gewicht van de wijziging (CLAUDE.md, besluiten) |
 | 2026-12-09 | M3 | Taken & checklists: herzien Heiloo-document gecontroleerd tegen de bronbijlage, ontwerpvoorstel v2 (incl. printen), SPEC §10.5, besluiten en M3-stroom D bijgewerkt |
+| 2026-12-09 | M3 | Taken & checklists: dagkaart = uitvoeringsdag (geen verschuiving), melding "Dagkaart leeg" in ontwerp en SPEC |

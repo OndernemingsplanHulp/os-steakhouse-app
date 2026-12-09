@@ -137,6 +137,7 @@
   <button class="chip" data-s="checklist">3 · Checklist</button>
   <button class="chip" data-s="hoeveel">4 · Uithalen (voor morgen)</button>
   <button class="chip" data-s="bestel">5 · Bestellijst</button>
+  <button class="chip" data-s="bestel-leeg">5b · Lege dagkaart</button>
   <button class="chip" data-s="sauzen">6 · Sauzen</button>
   <button class="chip" data-s="beheer">7 · Beheer: weeklijst</button>
   <button class="chip" data-s="print">8 · Printen</button>
@@ -187,10 +188,10 @@
       <button class="lijst" data-ga="checklist"><svg class="ring" viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" stroke="#7FA97F" stroke-width="4" fill="none"/></svg><span class="t"><b>Taken van vandaag – keuken</b><span>Spareribs wegen + lakken (14 platen) · Afzuigkap helemaal schoon</span></span><span class="status s-klaar">Afgerond 15:40</span></button>
       <p class="moment">Sluiting</p>
       <button class="lijst" data-ga="hoeveel"><svg class="ring" viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" stroke="#2A2A2A" stroke-width="4" fill="none"/></svg><span class="t"><b>Uithalen – keuken</b><span>Voor morgen (donderdag) · 17 producten</span></span><span class="status s-open">Nog niet gestart</span></button>
-      <button class="lijst" data-ga="bestel"><svg class="ring" viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" stroke="#2A2A2A" stroke-width="4" fill="none"/></svg><span class="t"><b>Bestellen · Nice to Meat</b><span>Voor morgen (donderdag) · 5 producten</span></span><span class="status s-open">Nog niet gestart</span></button>
-      <button class="lijst" data-ga="bestel"><svg class="ring" viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" stroke="#2A2A2A" stroke-width="4" fill="none"/></svg><span class="t"><b>Bestellen · Weijdehoeve</b><span>Voor morgen (donderdag) · 7 producten</span></span><span class="status s-open">Nog niet gestart</span></button>
-      <button class="lijst" data-ga="bestel"><svg class="ring" viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" stroke="#2A2A2A" stroke-width="4" fill="none"/></svg><span class="t"><b>Bestellen · Dutch Sea Foods</b><span>Voor morgen (donderdag) · 6 producten</span></span><span class="status s-open">Nog niet gestart</span></button>
-      <button class="lijst" data-ga="bestel"><svg class="ring" viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" stroke="#2A2A2A" stroke-width="4" fill="none"/></svg><span class="t"><b>Bestellen · Groenten</b><span>Voor morgen (donderdag) · 19 producten</span></span><span class="status s-let">2 normen ontbreken</span></button>
+      <button class="lijst" data-ga="bestel-leeg"><svg class="ring" viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" stroke="#2A2A2A" stroke-width="4" fill="none"/></svg><span class="t"><b>Bestellen · Nice to Meat</b><span>Voor morgen (donderdag) · 5 producten</span></span><span class="status s-let">Dagkaart leeg</span></button>
+      <button class="lijst" data-ga="bestel-leeg"><svg class="ring" viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" stroke="#2A2A2A" stroke-width="4" fill="none"/></svg><span class="t"><b>Bestellen · Weijdehoeve</b><span>Voor morgen (donderdag) · 7 producten</span></span><span class="status s-let">Dagkaart leeg</span></button>
+      <button class="lijst" data-ga="bestel-leeg"><svg class="ring" viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" stroke="#2A2A2A" stroke-width="4" fill="none"/></svg><span class="t"><b>Bestellen · Dutch Sea Foods</b><span>Voor morgen (donderdag) · 6 producten</span></span><span class="status s-let">Dagkaart leeg</span></button>
+      <button class="lijst" data-ga="bestel-leeg"><svg class="ring" viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" stroke="#2A2A2A" stroke-width="4" fill="none"/></svg><span class="t"><b>Bestellen · Groenten</b><span>Voor morgen (donderdag) · 19 producten</span></span><span class="status s-let">Dagkaart leeg</span></button>
       <button class="lijst" data-ga="checklist"><svg class="ring" viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" stroke="#2A2A2A" stroke-width="4" fill="none"/></svg><span class="t"><b>Sluitlijst keuken – schoonmaaktaken</b><span>19 taken</span></span><span class="status s-open">Nog niet gestart</span></button>
       <button class="lijst" data-ga="checklist"><svg class="ring" viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" stroke="#2A2A2A" stroke-width="4" fill="none"/></svg><span class="t"><b>Sluitlijst keuken – eindcontrole</b><span>4 taken</span></span><span class="status s-open">Nog niet gestart</span></button>
     </div>
@@ -237,7 +238,7 @@
   </div>
   <div class="scroll"><div class="midden">
     <h1>Uithalen – keuken</h1>
-    <p class="sub">Voor morgen, <b style="color:var(--tekst)">donderdag</b> · normen van donderdag</p>
+    <p class="sub">Voor morgen, <b style="color:var(--tekst)">donderdag</b> · hoeveelheden van de dagkaart van woensdag</p>
     <div class="kaart">
       <div class="kolomkop"><span style="width:30px"></span><span style="flex:1">Product</span><span style="width:200px">Hoeveelheid</span></div>
       <div id="hv"></div>
@@ -252,12 +253,12 @@
 <section class="scherm" data-s="bestel">
   <div class="werkbalk">
     <button class="ikknop" aria-label="Terug" data-ga="overzicht"><svg class="i" width="24" height="24" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
-    <span class="titel">Heiloo · Keuken · woensdag</span>
+    <span class="titel">Heiloo · Keuken · donderdag</span>
     <div class="rechts"><button class="tekstknop" data-ga="print"><svg class="i" width="20" height="20" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M8 14h8v7H8z"/></svg>Printen</button></div>
   </div>
   <div class="scroll"><div class="midden">
     <h1>Bestellen · Groenten</h1>
-    <p class="sub">Voor morgen, <b style="color:var(--tekst)">donderdag</b>. Nodig is de vaste norm; vul bij Bestel in wat er nog bij moet. De app verstuurt niets.</p>
+    <p class="sub">Voor morgen, <b style="color:var(--tekst)">vrijdag</b> · dagkaart van donderdag. Nodig is de vaste norm; vul bij Bestel in wat er nog bij moet. De app verstuurt niets.</p>
     <div class="waarschuw">Voor 2 producten ontbreekt de norm. <span style="color:var(--zacht)">(Alleen managers en beheerders zien deze melding.)</span></div>
     <div class="kaart">
       <div class="kolomkop"><span style="flex:1">Product</span><span style="width:200px">Nodig</span><span style="width:110px">Bestel</span></div>
@@ -265,6 +266,30 @@
     </div>
     <label class="l" for="t3">Toelichting (optioneel)</label>
     <textarea id="t3" class="toel"></textarea>
+  </div></div>
+  <div class="onderbalk"><p>Nog niets opgeslagen</p><button class="knop">Opslaan als concept</button><button class="knop hoofd">Afronden</button></div>
+</section>
+
+<!-- 5b BESTELLIJST LEGE DAGKAART -->
+<section class="scherm" data-s="bestel-leeg">
+  <div class="werkbalk">
+    <button class="ikknop" aria-label="Terug" data-ga="overzicht"><svg class="i" width="24" height="24" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <span class="titel">Heiloo · Keuken · woensdag</span>
+  </div>
+  <div class="scroll"><div class="midden">
+    <h1>Bestellen · Nice to Meat</h1>
+    <p class="sub">Voor morgen, <b style="color:var(--tekst)">donderdag</b> · dagkaart van woensdag.</p>
+    <div class="waarschuw"><span><b>De dagkaart van woensdag is leeg voor deze lijst.</b> Er staan geen normen bij Nodig. Vul ze aan in Beheer, of bevestig daar dat leeg juist is; dan verdwijnt deze melding. <span style="color:var(--zacht)">(Alleen managers en beheerders zien deze melding.)</span></span></div>
+    <div class="kaart">
+      <div class="kolomkop"><span style="flex:1">Product</span><span style="width:200px">Nodig</span><span style="width:110px">Bestel</span></div>
+      <div class="rij"><span class="naam">Flat iron (per 10)</span><span class="norm leeg">—</span><input class="veld" aria-label="Bestel flat iron"></div>
+      <div class="rij"><span class="naam">Carpaccio Kogels</span><span class="norm leeg">—</span><input class="veld" aria-label="Bestel carpaccio kogels"></div>
+      <div class="rij"><span class="naam">Schnitzels</span><span class="norm leeg">—</span><input class="veld" aria-label="Bestel schnitzels"></div>
+      <div class="rij"><span class="naam">Ribeyes (per 8)</span><span class="norm leeg">—</span><input class="veld" aria-label="Bestel ribeyes"></div>
+      <div class="rij"><span class="naam">Halve kip (per doos)</span><span class="norm leeg">—</span><input class="veld" aria-label="Bestel halve kip"></div>
+    </div>
+    <label class="l" for="t3b">Toelichting (optioneel)</label>
+    <textarea id="t3b" class="toel"></textarea>
   </div></div>
   <div class="onderbalk"><p>Nog niets opgeslagen</p><button class="knop">Opslaan als concept</button><button class="knop hoofd">Afronden</button></div>
 </section>
@@ -299,7 +324,7 @@
   </div>
   <div class="scroll"><div class="midden" style="max-width:980px">
     <div class="tabs"><span class="aan">Producten en normen</span><span>Instellingen</span><span>Versies</span></div>
-    <p class="sub" style="margin-bottom:10px">Elke kolom is de dag <b style="color:var(--tekst)">waarvoor</b> je bestelt (zoals de papieren dagkaart). Op woensdag toont de app dus de kolom donderdag. Leeg vak = norm ontbreekt, wordt nooit als 0 gelezen. Taken die maar op sommige dagen gelden (bijv. "Oven delen (ZA+ZO)") krijgen vinkjes per dag in plaats van een norm.</p>
+    <p class="sub" style="margin-bottom:10px">Elke kolom is een <b style="color:var(--tekst)">dagkaart</b>: de dag waarop je bestelt (levering de dag erna), precies zoals op papier. Leeg vak = norm ontbreekt, wordt nooit als 0 gelezen. Taken die maar op sommige dagen gelden (bijv. "Oven delen (ZA+ZO)") krijgen vinkjes per dag in plaats van een norm.</p>
     <div class="kaart" style="padding:8px 10px;overflow:auto">
       <table class="raster">
         <thead><tr><th></th><th>Product</th><th>ma</th><th>di</th><th>wo</th><th>do</th><th>vr</th><th>za</th><th>zo</th></tr></thead>
@@ -307,6 +332,7 @@
       </table>
     </div>
     <button class="knop" style="width:100%;border-style:dashed;color:var(--zacht)">+ Product toevoegen</button>
+    <div class="waarschuw" style="margin-top:14px;align-items:center"><span style="flex:1"><b>Dagkaart leeg op ma, wo en za.</b> Vul de normen aan, of bevestig dat leeg juist is.</span><button class="knop">Leeg is juist</button></div>
   </div></div>
 </section>
 
@@ -336,12 +362,13 @@
 <script>
 const uitleg = {
   vestiging:"<b>Alleen voor beheerders.</b> Managers en medewerkers gaan direct naar hun eigen vestiging, net als bij Registraties.",
-  overzicht:"De app opent op <b>vandaag</b>, met de tabbladen <b>Front of house / Keuken</b>, en toont de lijsten in de volgorde van de dienst. <b>Uithalen (keuken) en Bestellen</b> staan bij de sluiting met het label <b>“voor morgen (donderdag)”</b>, omdat ze de normen van de volgende dag gebruiken. Lijsten met ontbrekende normen krijgen een oranje label, dat alleen managers en beheerders zien. De telefonische aannamelijst is weggelaten.",
+  overzicht:"De app opent op <b>vandaag</b>, met de tabbladen <b>Front of house / Keuken</b>, en toont de lijsten in de volgorde van de dienst. <b>Uithalen (keuken) en Bestellen</b> staan bij de sluiting met het label <b>“voor morgen (donderdag)”</b>; ze gebruiken de dagkaart van <b>vandaag</b> (woensdag), want die vul je op woensdag in voor de levering van donderdag. De dagkaart van woensdag heeft geen bestelnormen, daarom staat er “Dagkaart leeg”. Lijsten met ontbrekende normen krijgen een oranje label, dat alleen managers en beheerders zien. De telefonische aannamelijst is weggelaten.",
   checklist:"<b>Checklist:</b> tik op de hele regel om af te vinken. Elke uitvoering begint leeg, en onder elk formulier staat een optioneel veld <b>Toelichting</b>. Concept, Afronden (ook met open punten) en Corrigeren werken zoals bij Registraties. Rechtsboven staat <b>Printen</b>.",
   hoeveel:"<b>Hoeveelhedenlijst</b> (Uithalen, Dag-MEP, Koude kant, Toetjes, FOH-MEP): de hoeveelheid is een <b>vaste norm die je alleen kunt lezen</b>; die past de manager of beheerder aan in Beheer. Bij het uitvoeren vink je alleen af. Teksten als “voldoende”, “checken” en “? dozen” staan er letterlijk.",
-  bestel:"<b>Bestellijst:</b> Nodig is de vaste norm voor morgen, Bestel is een leeg tekstveld (er staan gemengde eenheden zoals “1,5 dozen” en “15x500g=10kg”, dus er wordt niets uitgerekend). Een ontbrekende norm blijft leeg en geeft een waarschuwing voor beheer. Waarden als “X” staan er letterlijk.",
+  bestel:"<b>Bestellijst (donderdag):</b> Nodig is de vaste norm van de dagkaart van vandaag (de levering is morgen), Bestel is een leeg tekstveld (er staan gemengde eenheden zoals “1,5 dozen” en “15x500g=10kg”, dus er wordt niets uitgerekend). Een ontbrekende norm blijft leeg en geeft een waarschuwing voor beheer. Waarden als “X” staan er letterlijk.",
+  'bestel-leeg':"<b>Lege dagkaart:</b> op maandag, woensdag en zaterdag staan in de bron geen bestelnormen. De lijst blijft gewoon beschikbaar met lege Nodig-vakken, maar managers en beheerders zien een melding. In Beheer kunnen ze de normen aanvullen, of bevestigen dat leeg juist is; daarna verdwijnt de melding.",
   sauzen:"<b>Sauzen (zondag):</b> de enige lijst met een berekening. Te pompen = norm − voorraad, minimaal 0, en alleen bij een eenduidige getalnorm (“12 kratten”). Bij “1 krat ruim vol” vul je Te pompen zelf in. De pesto-instructie staat onder de lijst en is geen invulregel.",
-  beheer:"<b>Weeklijst-editor</b> (alleen managers voor de eigen vestiging, en beheerders): één lijst met een kolom per weekdag. Alle verschillen per dag blijven bewaard. Publiceren maakt een nieuwe versie; eerder ingevulde lijsten veranderen niet. Elke regel onthoudt achter de schermen zijn bron-ID’s (bijv. HEI-WO-KEU-BEST-NTM / R001), zodat de Word-import die later komt dezelfde regels terugvindt.",
+  beheer:"<b>Weeklijst-editor</b> (alleen managers voor de eigen vestiging, en beheerders): één lijst met een kolom per weekdag. Alle verschillen per dag blijven bewaard. Publiceren maakt een nieuwe versie; eerder ingevulde lijsten veranderen niet. Onderaan staat de melding voor lege dagkaarten, met de knop <b>Leeg is juist</b>. Elke regel onthoudt achter de schermen zijn bron-ID’s (bijv. HEI-WO-KEU-BEST-NTM / R001), zodat de Word-import die later komt dezelfde regels terugvindt.",
   print:"<b>Printen:</b> een A4-weergave in de vorm van de oorspronkelijke papieren lijst (zelfde titel, volgorde, nummering en instructies), maar met de <b>huidige</b> normen en teksten uit de app. Kies <b>Leeg</b> om met de hand in te vullen, of <b>Zoals ingevuld</b> voor een concept of afgeronde lijst. Dit gebruikt de printfunctie van de browser, dus ook “Opslaan als PDF” en AirPrint op de iPad."
 };
 function toon(s){
@@ -372,7 +399,7 @@ punten.forEach((p,i)=>{
 function tel(){const n=cl.querySelectorAll('[aria-checked=true]').length;document.getElementById('cl-teller').textContent=`${n} van ${punten.length} afgevinkt`;document.getElementById('cl-balk').style.width=(n/punten.length*100)+'%';}
 
 const vinkRij=(naam,norm)=>{const leeg=norm===null;return `<div class="rij klik" role="checkbox" aria-checked="false" tabindex="0"><span class="vink">${vinkSvg}</span><span class="naam">${esc(naam)}</span><span class="norm${leeg?' leeg':''}">${leeg?'Norm ontbreekt':esc(norm)}</span></div>`;};
-const uith=[["Frites","? dozen"],["Italiaanse bollen","2 volle doos"],["Hamburger broodjes","2 volle box"],["Zalm","10 stuks"],["Vega burgers","8 stuks"],["Frikadellen","voldoende"],["Kroketten","voldoende"],["Groenten kroketjes","voldoende"],["Duivelse garnalen","checken"],["Uiensoep","8 stuks"],["Peperjus","2 bakken"],["Truffeljus","2 bakken"],["Champignonsaus","2 bakken"],["VR: schnitzel dozen","3 stuks"],["VR: zoete friet","2 volle dozen"],["VR: Kaassoufflet","1 dichte doos"],["VR: Kipnugget","1 dichte doos"]];
+const uith=[["Frites","? dozen"],["Italiaanse bollen","20 bollen"],["Hamburger broodjes","1,5 volle box"],["Zalm","6 stuks"],["Vega burgers","6 stuks"],["Frikadellen","voldoende"],["Kroketten","voldoende"],["Groenten kroketjes","voldoende"],["Duivelse garnalen","checken"],["Uiensoep","6 stuks"],["Peperjus","2 bakken"],["Truffeljus","2 bakken"],["Champignonsaus","2 bakken"],["VR: schnitzel dozen","3 stuks"],["VR: zoete friet","2 volle dozen"],["VR: Kaassoufflet","1 dichte doos"],["VR: Kipnugget","1 dichte doos"]];
 document.getElementById('hv').innerHTML=uith.map(([n,v])=>vinkRij(n,v)).join('');
 document.querySelectorAll('#hv .rij').forEach(r=>r.onclick=()=>wissel(r));
 
