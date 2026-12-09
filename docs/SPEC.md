@@ -729,7 +729,7 @@ Bij elke lijst: optionele **instructie** (vaste tekst) en onder elke uitvoering 
 
 **Beheren** (beheeromgeving, weeklijst-editor): beheerder alle vestigingen (en algemeen); **vestigingsmanager alleen lijsten van de eigen vestiging** — aanmaken, wijzigen, publiceren, archiveren zonder goedkeuring (§13.23) — nooit algemene of andere vestigingen, ook niet via API of SQL. Wijzigen = concept → publiceren = nieuwe versie.
 
-**Uitvoerders.** Managers en beheerders; **medewerkers ook** (besloten 2026-12-09). Medewerkers kunnen pas inloggen na M4 (medewerkeraccounts); welk recht zij krijgen en wat ze terugzien: §13.27. Medewerkers wijzigen nooit lijstdefinities, teksten of normen.
+**Uitvoerders.** Managers en beheerders; **medewerkers ook** (besloten 2026-12-09). Medewerkers kunnen pas inloggen na M4 (medewerkeraccounts); zij zien alleen de lijsten van vandaag en mogen afronden; de precieze rechtenindeling volgt later (§13.27). Medewerkers wijzigen nooit lijstdefinities, teksten of normen.
 
 **Printen.** Bij elke lijst een knop **Printen**: een A4-printweergave (browserprint, ook "Opslaan als PDF"; geen extra dependency) in de vorm van de oorspronkelijke papieren lijst — zelfde titel, volgorde, nummering en instructies — met de **actuele** teksten en normen voor de gekozen dag. Keuze **leeg** (om met de hand in te vullen) of **zoals ingevuld** (concept of afgeronde registratie, met uitvoerder en tijdstip). Wat op papier wordt ingevuld komt niet automatisch in de app. Geen exacte nabootsing van de Word-opmaak (kleuren, samengevoegde dagkaarten).
 
@@ -853,7 +853,7 @@ Taakgerichte tests met Robert, Klaas en de vestigingsmanagers, op het apparaat w
 24. **Drie Word-documenten** (handboek, taken & checklists, registraties): selectie, indeling en vestigingstoewijzing doet Os. Markering voor de import per document vaststellen bij aanlevering. Het registratiedocument is vermoedelijk invoer voor de formulierdefinities in code, geen gegevensimport — bevestigen.
 25. **Medewerkers in het systeem** (wens eigenaar 2026-12-07, to-do): medewerkers vastleggen zodat ze in formulieren gekozen kunnen worden (bijv. bestuurder bij een auto in het FOH-logboek). Hangt samen met §13.18; nu typt de invuller namen zelf in.
 26. **Kastelling — nog door Os te bevestigen:** (a) tellen cadeau- en winkelbonnen in Heiloo mee in de berekening? Nu alleen ter informatie, zoals op het papieren formulier. (b) In Heiloo is "contant geld" het totaal van de telling, **zonder** de startkas eraf te halen (zoals op papier); in Heerhugowaard gaat het startsaldo er wel af. (c) Bij welk veld hoort de aanwijzing "Invoeren in kassa"? Nu bij het startsaldo. (d) Voertuigen Heerhugowaard: nog onbekend; de manager vult ze zelf aan.
-27. **Medewerkers bij Taken & checklists** (besloten 2026-12-09 dát zij uitvoeren): (a) krijgen zij een apart recht om alleen taken en checklists uit te voeren, of ook `registraties.invoeren` (dan ook FOH-logboek en kastelling)? (b) zien zij alleen de lijsten van vandaag (concept verder invullen, afronden) en niets van eerdere dagen? (c) mogen zij afronden of alleen opslaan als concept? Vereist medewerkeraccounts (M4).
+27. **Medewerkers — indeling toegang** (besloten 2026-12-09: medewerkers krijgen later toegang tot registraties, taken & checklists en delen van het handboek; bij taken & checklists zien zij **alleen de lijsten van vandaag** en mogen zij **afronden**). Nog open: de precieze indeling per onderdeel en de rechten die daarbij horen; wordt later door de eigenaar bepaald. Vereist medewerkeraccounts (M4).
 
 ---
 
