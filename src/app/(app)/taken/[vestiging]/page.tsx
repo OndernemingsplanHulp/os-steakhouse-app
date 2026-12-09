@@ -40,6 +40,17 @@ export default async function TakenOverzicht({ params, searchParams }: Props) {
   const lijsten = data.lijsten.filter((l) => l.afdeling === afdeling);
   const open = lijsten.filter((l) => l.stand !== "afgerond");
   const morgen = DAGNAMEN[(dagIndex(data.datum) + 1) % 7];
+  const perMoment = (m: (typeof MOMENTEN)[number]) => ({
+    sleutel: m,
+    titel: MOMENT_NAAM[m],
+    hier: open.filter((l) => l.moment === m && !l.voorMorgen),
+  });
+  const groepen = [
+    perMoment("opening"),
+    perMoment("overdag"),
+    { sleutel: "morgen", titel: `Voor morgen (${morgen?.toLowerCase()})`, hier: open.filter((l) => l.voorMorgen) },
+    perMoment("sluiting"),
+  ];
   const lijstUrl = (l: LijstStand) => `${basis}/${l.id}${isVandaag ? "" : `?datum=${data.datum}`}`;
 
   return (
@@ -122,17 +133,17 @@ export default async function TakenOverzicht({ params, searchParams }: Props) {
           })}
         </nav>
 
+        {/* Volgorde van de dienst; uithalen en bestellen (voor morgen) staan vóór de sluitlijsten. */}
         {lijsten.length === 0 && <p className="mt-10 text-center text-muted-foreground">Geen lijsten op deze dag.</p>}
 
-        {MOMENTEN.map((m) => {
-          const hier = open.filter((l) => l.moment === m);
+        {groepen.map(({ sleutel, titel, hier }) => {
           if (hier.length === 0) return null;
           const bestel = hier.filter((l) => l.type === "bestel");
           const eersteBestel = hier.findIndex((l) => l.type === "bestel");
           return (
-            <section key={m} aria-labelledby={`moment-${m}`}>
-              <h2 id={`moment-${m}`} className="mt-6 mb-2 ml-1 text-[13px] font-semibold tracking-wider text-muted-foreground uppercase">
-                {MOMENT_NAAM[m]}
+            <section key={sleutel} aria-labelledby={`groep-${sleutel}`}>
+              <h2 id={`groep-${sleutel}`} className="mt-6 mb-2 ml-1 text-[13px] font-semibold tracking-wider text-muted-foreground uppercase">
+                {titel}
               </h2>
               <ul className="flex flex-col gap-2">
                 {hier.map((l, i) => {
@@ -140,9 +151,7 @@ export default async function TakenOverzicht({ params, searchParams }: Props) {
                   if (l.type === "bestel") {
                     return (
                       <li key="bestel">
-                        <p className="mt-1 mb-1.5 ml-1 text-sm text-muted-foreground">
-                          Bestellen <span className="text-messing">voor morgen ({morgen})</span>
-                        </p>
+                        <p className="mt-1 mb-1.5 ml-1 text-sm text-muted-foreground">Bestellen</p>
                         <ul className="overflow-hidden rounded-2xl bg-card" aria-label="Bestellen">
                           {bestel.map((b) => (
                             <li key={b.id} className="border-t border-border first:border-t-0">
