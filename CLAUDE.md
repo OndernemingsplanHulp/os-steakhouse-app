@@ -18,12 +18,19 @@ De app moet volledig werken en beheerbaar zijn **zonder** AI of Claude Code.
 ## Werkwijze
 
 1. **Werk per mijlpaal** in kleine, complete gebruikersstromen die de eigenaar kan zien. M0 → M1 eerst; M2/M3 daarna; M4 **alleen na besluit van de eigenaar**; M5 als laatste. Begin een mijlpaal pas als de vorige is geaccepteerd.
-2. **Lees eerst** het mijlpaalbestand en de genoemde SPEC-secties. Maak een korte takenlijst en werk die af. Bouw infrastructuur pas wanneer een stroom die nodig heeft.
+2. **Lees alleen wat de taak nodig heeft:** bij een nieuwe stroom het mijlpaalbestand en de genoemde SPEC-secties; bij een kleine wijziging alleen de betrokken code. Bouw infrastructuur pas wanneer een stroom die nodig heeft.
 3. **Bij twijfel of ontbrekende info: stop en vraag.** Vul open punten (SPEC §13) en *aannames* **nooit** zelf in. Bedenk geen functies die niet gevraagd zijn. Werk nooit met verzonnen bedrijfsinhoud (rekenregels, procedures) — vraag erom.
-4. **Tests horen bij de taak.** Een taak is pas af als de tests erbij geschreven zijn en slagen. Voor rechten: altijd "mag wel" én "mag niet", op UI-, API-, database- en bestandsniveau waar relevant.
-5. **Na elke taak:** `pnpm lint && pnpm typecheck && pnpm test` groen.
-6. **Na elke mijlpaal:** acceptatielijst nalopen, `pnpm test:e2e` draaien, per punt ✅ / ❌ rapporteren, en de gebruikersstroom laten zien aan de eigenaar.
-7. **Kleine commits** per afgeronde taak, Nederlandstalige commitberichten (bijv. `M1: versie herstellen in handboek`).
+4. **Controle naar gewicht van de wijziging** (testfase; besloten 2026-12-09):
+
+   | Niveau | Voorbeelden | Controle |
+   |---|---|---|
+   | **Klein** | layout, tekst, kleur, verplaatsen | `pnpm lint && pnpm typecheck`, korte blik in de browser. Geen nieuwe tests, geen e2e. Docs: alleen één regel in `LOGBOEK.md`. |
+   | **Middel** | nieuwe functie zonder rechten, geld of registraties | Unittests voor de logica, `pnpm test`; e2e alleen de betrokken spec op desktop (`pnpm test:e2e --project=desktop <spec>`). |
+   | **Zwaar** | rechten, vestigingsafscherming, inloggen, berekeningen, registraties, opslag | Volledig: "mag wel" én "mag niet" op UI-, API-, database- en bestandsniveau, `pnpm lint && pnpm typecheck && pnpm test` groen. |
+
+   Bij twijfel over het niveau: kies het zwaardere. Geen e2e-tests voor puur visuele opmaak (positie, centrering) zolang het ontwerp nog verandert. UX-onderzoek, ontwerpvarianten en de skill `ui-ux-pro-max` alleen op verzoek.
+5. **Einde mijlpaal of demo voor Os:** acceptatielijst nalopen, volledige `pnpm test:e2e` (alle apparaten), SPEC/BESLUITEN/BEHEER bijwerken, per punt ✅ / ❌ rapporteren en de gebruikersstroom laten zien aan de eigenaar.
+6. **Kleine commits** per afgeronde taak, Nederlandstalige commitberichten (bijv. `M1: versie herstellen in handboek`).
 
 ## Harde eisen, voorkeuren en ruimte
 
@@ -97,7 +104,6 @@ Donker, minimalistisch, rustig. Achtergrond `#131313` (zwart van het logo), kaar
 ## Definitie van "klaar" (per taak)
 
 - [ ] Doet wat SPEC en het mijlpaalbestand vragen — niet meer
-- [ ] Tests groen, incl. "mag niet"-tests waar rechten een rol spelen
-- [ ] `pnpm lint`, `pnpm typecheck`, `pnpm test` groen
-- [ ] Werkt op desktop, tablet (1024×768) en iPad (WebKit) als er UI is
-- [ ] Regel in `docs/LOGBOEK.md` (en `BESLUITEN.md` bij een besluit of afwijking)
+- [ ] Controles van het juiste niveau groen (zie Werkwijze punt 4); "mag niet"-tests altijd waar rechten een rol spelen
+- [ ] Regel in `docs/LOGBOEK.md` (en `BESLUITEN.md` alleen bij een echt besluit of afwijking)
+- [ ] Desktop, tablet (1024×768), iPad (WebKit) en telefoon: volledig getest aan het einde van de mijlpaal

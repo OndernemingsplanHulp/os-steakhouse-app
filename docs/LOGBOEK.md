@@ -31,3 +31,4 @@ Eén regel per afgeronde taak. Nieuwste onderaan.
 | 2026-12-07 | M3 | Startscherm: gedimde tegel Financieel dashboard (beheerders) + e2e; klikbare HTML-demo voor de opdrachtgever (map `demo/`, niet in Git) |
 | 2026-12-07 | M3 | Startpagina herzien na UX-onderzoek: kaarten met uitleg, tandwiel naar nieuwe beheerpagina per rol, Nostradamus als snelkoppelingsstrook; tests (unit, e2e desktop/tablet/iPad/telefoon) |
 | 2026-12-07 | M3 | Startpagina variant 3: logo, begroeting op tijdstip, Inklokken-knop (nog niet klikbaar tot het Nostradamus-adres er is), "Wat wil je doen?", 2×2 gecentreerd; unit-test begroeting, e2e desktop/tablet/iPad/telefoon |
+| 2026-12-09 | — | Werkwijze aangepast: controle naar gewicht van de wijziging (CLAUDE.md, besluiten) |
