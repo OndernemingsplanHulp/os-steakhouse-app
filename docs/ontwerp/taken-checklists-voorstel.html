@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voorstel Taken & checklists (v2) — OS Steakhouse</title>
+<style>
+  :root{
+    --bg:#131313; --vlak:#1C1C1C; --vlak2:#232323; --rand:#2A2A2A;
+    --tekst:#F5F5F5; --zacht:#A3A3A3; --stil:#8A8A8A; --goud:#B08D57; --groen:#7FA97F; --oranje:#C9925A;
+    font-family:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#080808;color:var(--tekst)}
+  button,input,textarea{font:inherit;color:inherit}
+  :focus-visible{outline:3px solid var(--goud);outline-offset:2px}
+  svg.i{stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+  .keuze{position:sticky;top:0;z-index:20;background:#080808;border-bottom:1px solid #1d1d1d;display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:10px 16px}
+  .keuze b{color:var(--zacht);font-weight:500;font-size:13px;margin-right:6px}
+  .chip{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid #333;background:#151515;cursor:pointer;font-size:14px}
+  .chip[aria-pressed=true]{background:var(--goud);border-color:var(--goud);color:#131313;font-weight:600}
+  .notitie{max-width:1024px;margin:12px auto 0;padding:0 16px;font-size:14px;color:var(--zacht);line-height:1.55}
+  .notitie b{color:var(--tekst)}
+
+  .kader{width:1024px;max-width:calc(100vw - 16px);height:768px;margin:12px auto 40px;border-radius:22px;border:10px solid #000;box-shadow:0 0 0 1px #222,0 30px 60px rgba(0,0,0,.6);background:var(--bg);overflow:hidden;display:flex;flex-direction:column;position:relative}
+  .scherm{display:none;flex:1;flex-direction:column;min-height:0}
+  .scherm.aan{display:flex}
+  .werkbalk{height:64px;flex:none;display:flex;align-items:center;gap:4px;padding:0 12px}
+  .werkbalk .titel{font-size:17px;font-weight:600;margin-left:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .werkbalk .rechts{margin-left:auto;display:flex;gap:6px;align-items:center}
+  .ikknop{width:48px;height:48px;display:grid;place-items:center;border:0;background:transparent;border-radius:12px;cursor:pointer;color:var(--zacht)}
+  .ikknop:hover{background:var(--vlak)}
+  .tekstknop{min-height:48px;padding:0 16px;border:0;background:transparent;border-radius:12px;cursor:pointer;color:var(--goud);font-weight:600;font-size:16px;display:inline-flex;align-items:center;gap:8px}
+  .tekstknop:hover{background:var(--vlak)}
+  .scroll{flex:1;overflow:auto}
+  .midden{max-width:880px;margin:0 auto;padding:8px 28px 120px}
+  .centreer{flex:1;display:flex;flex-direction:column;justify-content:center;padding:0 48px 80px}
+
+  .tegels{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+  .tegel{display:flex;align-items:center;gap:14px;height:88px;padding:0 22px;background:var(--vlak);border:0;border-radius:16px;cursor:pointer;font-size:17px;font-weight:600;text-align:left}
+  .tegel:hover{background:var(--vlak2)}
+  .tegel svg{color:var(--goud)}
+  .tegel small{display:block;font-weight:400;font-size:13px;color:var(--stil);margin-top:2px}
+  .kopje{font-size:13px;color:var(--stil);margin:0 0 12px 4px;font-weight:500}
+
+  .segment{display:flex;background:var(--vlak);border-radius:14px;padding:4px;gap:4px}
+  .segment button{flex:1;min-height:48px;border:0;border-radius:10px;background:transparent;cursor:pointer;font-size:16px;color:var(--zacht);font-weight:500;white-space:nowrap}
+  .segment button[aria-pressed=true]{background:var(--vlak2);color:var(--tekst);font-weight:600;box-shadow:inset 0 -2px 0 var(--goud)}
+  .dagen{display:flex;gap:6px;align-items:center;margin-bottom:12px}
+  .dag{min-width:48px;min-height:48px;padding:0 12px;border-radius:12px;border:1px solid var(--rand);background:transparent;cursor:pointer;color:var(--zacht);font-size:15px}
+  .dag[aria-pressed=true]{border-color:var(--goud);color:var(--tekst);font-weight:600}
+
+  .moment{margin:22px 0 8px 4px;font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--stil)}
+  .moment em{font-style:normal;text-transform:none;letter-spacing:0;color:var(--goud);font-weight:500;margin-left:6px}
+  .lijst{display:flex;align-items:center;gap:14px;min-height:72px;padding:12px 18px;background:var(--vlak);border-radius:14px;margin-bottom:8px;cursor:pointer;border:0;width:100%;text-align:left}
+  .lijst:hover{background:var(--vlak2)}
+  .lijst .t{flex:1;min-width:0}
+  .lijst .t b{display:block;font-size:16px;font-weight:600}
+  .lijst .t span{font-size:13px;color:var(--stil)}
+  .status{font-size:13px;padding:4px 10px;border-radius:999px;white-space:nowrap}
+  .s-open{color:var(--zacht);background:var(--vlak2)}
+  .s-concept{color:var(--oranje);background:rgba(201,146,90,.12)}
+  .s-klaar{color:var(--groen);background:rgba(127,169,127,.12)}
+  .s-let{color:var(--oranje);border:1px solid #5a4128}
+  .ring{width:40px;height:40px;flex:none}
+
+  h1{font-size:24px;margin:4px 0 4px}
+  .sub{color:var(--zacht);font-size:15px;margin:0 0 16px}
+  .instructie{display:flex;gap:10px;background:var(--vlak);border-left:3px solid var(--goud);border-radius:10px;padding:12px 16px;margin-bottom:14px;font-size:15px;color:var(--zacht);line-height:1.45}
+  .waarschuw{display:flex;gap:10px;border:1px solid #5a4128;background:rgba(201,146,90,.08);border-radius:10px;padding:12px 16px;margin-bottom:14px;font-size:14px;color:#e2c09a}
+  .voortgang{height:6px;background:var(--vlak2);border-radius:999px;overflow:hidden;margin:0 0 16px}
+  .voortgang i{display:block;height:100%;background:var(--goud);border-radius:999px;transition:width .2s}
+  .kaart{background:var(--vlak);border-radius:16px;padding:6px 6px;margin-bottom:14px}
+  .punt{display:flex;align-items:center;gap:14px;min-height:60px;padding:8px 14px;border-radius:12px;cursor:pointer;width:100%;border:0;background:transparent;text-align:left;font-size:16px;line-height:1.35}
+  .punt:hover{background:var(--vlak2)}
+  .vink{width:30px;height:30px;border-radius:9px;border:2px solid #555;display:grid;place-items:center;flex:none}
+  .vink svg{opacity:0;color:#131313}
+  [aria-checked=true] > .vink{background:var(--goud);border-color:var(--goud)}
+  [aria-checked=true] > .vink svg{opacity:1}
+  .punt[aria-checked=true] .tekst{color:var(--stil);text-decoration:line-through;text-decoration-color:#555}
+  .punt .nr{width:22px;color:var(--stil);font-size:14px;text-align:right;flex:none}
+
+  .kolomkop{display:flex;gap:12px;padding:10px 14px 2px;font-size:12px;color:var(--stil);text-transform:uppercase;letter-spacing:.05em}
+  .rij{display:flex;align-items:center;gap:12px;min-height:60px;padding:6px 14px;border-top:1px solid var(--rand);cursor:default}
+  .rij:first-child{border-top:0}
+  .rij .naam{flex:1;min-width:0;font-size:16px}
+  .rij .norm{width:200px;font-size:16px;color:var(--tekst)}
+  .rij .norm.leeg{color:var(--oranje);font-size:14px}
+  .rij.klik{cursor:pointer;border-radius:12px}
+  .rij.klik:hover{background:var(--vlak2)}
+  .rij[aria-checked=true] .naam,.rij[aria-checked=true] .norm{color:var(--stil);text-decoration:line-through;text-decoration-color:#555}
+  .veld{width:110px;min-height:48px;padding:0 12px;border-radius:12px;border:1px solid var(--rand);background:var(--bg);font-size:17px}
+  .veld:focus{outline:none;border-color:var(--goud)}
+  .reken{width:110px;min-height:48px;display:flex;align-items:center;padding:0 12px;border-radius:12px;background:var(--vlak2);color:var(--zacht);font-size:17px;font-variant-numeric:tabular-nums}
+  textarea.toel{width:100%;min-height:88px;padding:12px 14px;border-radius:12px;border:1px solid var(--rand);background:var(--bg);font-size:16px;resize:vertical}
+  label.l{display:block;font-size:14px;color:var(--zacht);margin:6px 0 8px}
+
+  .onderbalk{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:12px;padding:12px 28px;background:rgba(19,19,19,.96);border-top:1px solid var(--rand)}
+  .onderbalk p{flex:1;margin:0;font-size:14px;color:var(--zacht)}
+  .knop{min-height:48px;padding:0 20px;border-radius:12px;border:1px solid var(--rand);background:transparent;cursor:pointer;font-size:16px;font-weight:600}
+  .knop.hoofd{background:var(--goud);border-color:var(--goud);color:#131313}
+
+  table.raster{width:100%;border-collapse:collapse;font-size:14px}
+  .raster th{font-weight:500;color:var(--stil);font-size:12px;text-transform:uppercase;letter-spacing:.05em;padding:8px 6px;text-align:left}
+  .raster td{border-top:1px solid var(--rand);padding:6px;vertical-align:middle}
+  .raster td.n{font-size:15px;min-width:140px}
+  .raster input{width:100%;min-width:72px;min-height:44px;padding:0 8px;border-radius:10px;border:1px solid var(--rand);background:var(--bg);font-size:14px}
+  .raster input.ont{border-color:var(--oranje)}
+  .greep{color:#555;cursor:grab;width:24px}
+  .tabs{display:flex;gap:20px;border-bottom:1px solid var(--rand);margin-bottom:16px}
+  .tabs span{padding:12px 2px;font-size:15px;color:var(--zacht)}
+  .tabs span.aan{color:var(--tekst);font-weight:600;box-shadow:inset 0 -2px 0 var(--goud)}
+
+  /* print-voorbeeld (A4 staand, wit) */
+  .papierbak{flex:1;overflow:auto;background:#3a3a3a;padding:24px 0}
+  .a4{width:595px;min-height:842px;margin:0 auto;background:#fff;color:#111;padding:40px 44px;font-size:12px;box-shadow:0 6px 24px rgba(0,0,0,.5)}
+  .a4 .pkop{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #111;padding-bottom:8px;margin-bottom:12px}
+  .a4 .pkop b{font-size:18px;letter-spacing:.02em}
+  .a4 .meta{font-size:11px;line-height:1.5;text-align:right}
+  .a4 .pinstr{font-weight:700;margin:6px 0 10px}
+  .a4 table{width:100%;border-collapse:collapse}
+  .a4 th{text-align:left;font-size:10px;text-transform:uppercase;border-bottom:1px solid #111;padding:4px}
+  .a4 td{border-bottom:1px solid #bbb;padding:6px 4px;vertical-align:top}
+  .a4 .hok{display:inline-block;width:14px;height:14px;border:1.5px solid #111}
+  .a4 .lijnen{margin-top:16px}
+  .a4 .lijnen div{border-bottom:1px solid #999;height:22px}
+  .a4 .voet{margin-top:18px;font-size:10px;color:#555;display:flex;justify-content:space-between}
+</style>
+</head>
+<body>
+
+<div class="keuze" role="toolbar" aria-label="Scherm kiezen">
+  <b>Scherm:</b>
+  <button class="chip" data-s="vestiging">1 · Vestiging</button>
+  <button class="chip" data-s="overzicht">2 · Vandaag</button>
+  <button class="chip" data-s="checklist">3 · Checklist</button>
+  <button class="chip" data-s="hoeveel">4 · Uithalen (voor morgen)</button>
+  <button class="chip" data-s="bestel">5 · Bestellijst</button>
+  <button class="chip" data-s="sauzen">6 · Sauzen</button>
+  <button class="chip" data-s="beheer">7 · Beheer: weeklijst</button>
+  <button class="chip" data-s="print">8 · Printen</button>
+</div>
+<p class="notitie" id="uitleg"></p>
+
+<div class="kader">
+
+<!-- 1 VESTIGING -->
+<section class="scherm" data-s="vestiging">
+  <div class="werkbalk">
+    <button class="ikknop" aria-label="Terug"><svg class="i" width="24" height="24" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <span class="titel">Taken & checklists</span>
+  </div>
+  <div class="centreer">
+    <p class="kopje">Kies een vestiging</p>
+    <div class="tegels">
+      <button class="tegel" data-ga="overzicht"><svg class="i" width="28" height="28" viewBox="0 0 24 24"><path d="M3 9l1-5h16l1 5M4 9v11h16V9M3 9h18M9 20v-6h6v6"/></svg><span>Heerhugowaard<small>Vandaag 2 van 11 lijsten klaar</small></span></button>
+      <button class="tegel" data-ga="overzicht"><svg class="i" width="28" height="28" viewBox="0 0 24 24"><path d="M3 9l1-5h16l1 5M4 9v11h16V9M3 9h18M9 20v-6h6v6"/></svg><span>Heiloo<small>Vandaag 3 van 15 lijsten klaar</small></span></button>
+    </div>
+  </div>
+</section>
+
+<!-- 2 OVERZICHT -->
+<section class="scherm" data-s="overzicht">
+  <div class="werkbalk">
+    <button class="ikknop" aria-label="Terug" data-ga="vestiging"><svg class="i" width="24" height="24" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <span class="titel">Taken & checklists · Heiloo</span>
+    <div class="rechts"><button class="tekstknop" data-ga="beheer">Beheer</button></div>
+  </div>
+  <div class="scroll"><div class="midden">
+    <div class="dagen" role="group" aria-label="Dag">
+      <button class="dag">ma</button><button class="dag">di</button>
+      <button class="dag" aria-pressed="true">wo · vandaag</button>
+      <button class="dag">do</button><button class="dag">vr</button><button class="dag">za</button><button class="dag">zo</button>
+    </div>
+    <div class="segment" role="group" aria-label="Afdeling" id="afd">
+      <button aria-pressed="false" data-afd="foh">Front of house · 1/5</button>
+      <button aria-pressed="true" data-afd="keu">Keuken · 2/10</button>
+    </div>
+
+    <div data-afdlijst="keu">
+      <p class="moment">Voorbereiding</p>
+      <button class="lijst" data-ga="checklist"><svg class="ring" viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" stroke="#2A2A2A" stroke-width="4" fill="none"/><circle cx="20" cy="20" r="16" stroke="#C9925A" stroke-width="4" fill="none" stroke-dasharray="36 101" transform="rotate(-90 20 20)" stroke-linecap="round"/></svg><span class="t"><b>Dag-MEP – keuken</b><span>4 van 11 klaar</span></span><span class="status s-concept">Concept · 14:32</span></button>
+      <p class="moment">Productie</p>
+      <button class="lijst" data-ga="checklist"><svg class="ring" viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" stroke="#2A2A2A" stroke-width="4" fill="none"/></svg><span class="t"><b>Productiewerkzaamheden – keuken</b><span>17 taken</span></span><span class="status s-open">Nog niet gestart</span></button>
+      <p class="moment">Taken van vandaag</p>
+      <button class="lijst" data-ga="checklist"><svg class="ring" viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" stroke="#7FA97F" stroke-width="4" fill="none"/></svg><span class="t"><b>Taken van vandaag – keuken</b><span>Spareribs wegen + lakken (14 platen) · Afzuigkap helemaal schoon</span></span><span class="status s-klaar">Afgerond 15:40</span></button>
+      <p class="moment">Sluiting</p>
+      <button class="lijst" data-ga="hoeveel"><svg class="ring" viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" stroke="#2A2A2A" stroke-width="4" fill="none"/></svg><span class="t"><b>Uithalen – keuken</b><span>Voor morgen (donderdag) · 17 producten</span></span><span class="status s-open">Nog niet gestart</span></button>
+      <button class="lijst" data-ga="bestel"><svg class="ring" viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" stroke="#2A2A2A" stroke-width="4" fill="none"/></svg><span class="t"><b>Bestellen · Nice to Meat</b><span>Voor morgen (donderdag) · 5 producten</span></span><span class="status s-open">Nog niet gestart</span></button>
+      <button class="lijst" data-ga="bestel"><svg class="ring" viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" stroke="#2A2A2A" stroke-width="4" fill="none"/></svg><span class="t"><b>Bestellen · Weijdehoeve</b><span>Voor morgen (donderdag) · 7 producten</span></span><span class="status s-open">Nog niet gestart</span></button>
+      <button class="lijst" data-ga="bestel"><svg class="ring" viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" stroke="#2A2A2A" stroke-width="4" fill="none"/></svg><span class="t"><b>Bestellen · Dutch Sea Foods</b><span>Voor morgen (donderdag) · 6 producten</span></span><span class="status s-open">Nog niet gestart</span></button>
+      <button class="lijst" data-ga="bestel"><svg class="ring" viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" stroke="#2A2A2A" stroke-width="4" fill="none"/></svg><span class="t"><b>Bestellen · Groenten</b><span>Voor morgen (donderdag) · 19 producten</span></span><span class="status s-let">2 normen ontbreken</span></button>
+      <button class="lijst" data-ga="checklist"><svg class="ring" viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" stroke="#2A2A2A" stroke-width="4" fill="none"/></svg><span class="t"><b>Sluitlijst keuken – schoonmaaktaken</b><span>19 taken</span></span><span class="status s-open">Nog niet gestart</span></button>
+      <button class="lijst" data-ga="checklist"><svg class="ring" viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" stroke="#2A2A2A" stroke-width="4" fill="none"/></svg><span class="t"><b>Sluitlijst keuken – eindcontrole</b><span>4 taken</span></span><span class="status s-open">Nog niet gestart</span></button>
+    </div>
+
+    <div data-afdlijst="foh" hidden>
+      <p class="moment">Opening</p>
+      <button class="lijst" data-ga="checklist"><svg class="ring" viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" stroke="#7FA97F" stroke-width="4" fill="none"/></svg><span class="t"><b>Openlijst front of house</b><span>15 van 15</span></span><span class="status s-klaar">Afgerond 16:52</span></button>
+      <p class="moment">Voorbereiding</p>
+      <button class="lijst"><svg class="ring" viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" stroke="#2A2A2A" stroke-width="4" fill="none"/></svg><span class="t"><b>Voorbereiding koude kant</b><span>3 producten</span></span><span class="status s-open">Nog niet gestart</span></button>
+      <button class="lijst"><svg class="ring" viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" stroke="#2A2A2A" stroke-width="4" fill="none"/></svg><span class="t"><b>MEP-lijst front of house</b><span>5 producten</span></span><span class="status s-let">Onvolledig · 4 normen ontbreken</span></button>
+      <p class="moment">Uithalen</p>
+      <button class="lijst"><svg class="ring" viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" stroke="#2A2A2A" stroke-width="4" fill="none"/></svg><span class="t"><b>Toetjesuithaallijst</b><span>3 producten</span></span><span class="status s-open">Nog niet gestart</span></button>
+      <p class="moment">Sluiting</p>
+      <button class="lijst" data-ga="checklist"><svg class="ring" viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" stroke="#2A2A2A" stroke-width="4" fill="none"/></svg><span class="t"><b>Sluitlijst front of house</b><span>25 taken (zondag 26)</span></span><span class="status s-open">Nog niet gestart</span></button>
+    </div>
+  </div></div>
+</section>
+
+<!-- 3 CHECKLIST -->
+<section class="scherm" data-s="checklist">
+  <div class="werkbalk">
+    <button class="ikknop" aria-label="Terug" data-ga="overzicht"><svg class="i" width="24" height="24" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <span class="titel">Heiloo · Front of house · woensdag</span>
+    <div class="rechts"><button class="tekstknop" data-ga="print"><svg class="i" width="20" height="20" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M8 14h8v7H8z"/></svg>Printen</button></div>
+  </div>
+  <div class="scroll"><div class="midden">
+    <h1>Openlijst front of house</h1>
+    <p class="sub" id="cl-teller">0 van 15 afgevinkt</p>
+    <div class="voortgang"><i id="cl-balk" style="width:0"></i></div>
+    <div class="instructie">ALLES UITERLIJK 17.00 UUR KLAAR:</div>
+    <div class="kaart" id="cl"></div>
+    <label class="l" for="t1">Toelichting (optioneel)</label>
+    <textarea id="t1" class="toel" placeholder="Bijv. waarom een taak open is gebleven"></textarea>
+  </div></div>
+  <div class="onderbalk"><p>Concept bewaard om 14:32</p><button class="knop">Opslaan als concept</button><button class="knop hoofd">Afronden</button></div>
+</section>
+
+<!-- 4 HOEVEELHEDEN -->
+<section class="scherm" data-s="hoeveel">
+  <div class="werkbalk">
+    <button class="ikknop" aria-label="Terug" data-ga="overzicht"><svg class="i" width="24" height="24" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <span class="titel">Heiloo · Keuken · woensdag</span>
+    <div class="rechts"><button class="tekstknop" data-ga="print"><svg class="i" width="20" height="20" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M8 14h8v7H8z"/></svg>Printen</button></div>
+  </div>
+  <div class="scroll"><div class="midden">
+    <h1>Uithalen – keuken</h1>
+    <p class="sub">Voor morgen, <b style="color:var(--tekst)">donderdag</b> · normen van donderdag</p>
+    <div class="kaart">
+      <div class="kolomkop"><span style="width:30px"></span><span style="flex:1">Product</span><span style="width:200px">Hoeveelheid</span></div>
+      <div id="hv"></div>
+    </div>
+    <label class="l" for="t2">Toelichting (optioneel)</label>
+    <textarea id="t2" class="toel"></textarea>
+  </div></div>
+  <div class="onderbalk"><p>Nog niets opgeslagen</p><button class="knop">Opslaan als concept</button><button class="knop hoofd">Afronden</button></div>
+</section>
+
+<!-- 5 BESTELLIJST -->
+<section class="scherm" data-s="bestel">
+  <div class="werkbalk">
+    <button class="ikknop" aria-label="Terug" data-ga="overzicht"><svg class="i" width="24" height="24" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <span class="titel">Heiloo · Keuken · woensdag</span>
+    <div class="rechts"><button class="tekstknop" data-ga="print"><svg class="i" width="20" height="20" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M8 14h8v7H8z"/></svg>Printen</button></div>
+  </div>
+  <div class="scroll"><div class="midden">
+    <h1>Bestellen · Groenten</h1>
+    <p class="sub">Voor morgen, <b style="color:var(--tekst)">donderdag</b>. Nodig is de vaste norm; vul bij Bestel in wat er nog bij moet. De app verstuurt niets.</p>
+    <div class="waarschuw">Voor 2 producten ontbreekt de norm. <span style="color:var(--zacht)">(Alleen managers en beheerders zien deze melding.)</span></div>
+    <div class="kaart">
+      <div class="kolomkop"><span style="flex:1">Product</span><span style="width:200px">Nodig</span><span style="width:110px">Bestel</span></div>
+      <div id="gro"></div>
+    </div>
+    <label class="l" for="t3">Toelichting (optioneel)</label>
+    <textarea id="t3" class="toel"></textarea>
+  </div></div>
+  <div class="onderbalk"><p>Nog niets opgeslagen</p><button class="knop">Opslaan als concept</button><button class="knop hoofd">Afronden</button></div>
+</section>
+
+<!-- 6 SAUZEN -->
+<section class="scherm" data-s="sauzen">
+  <div class="werkbalk">
+    <button class="ikknop" aria-label="Terug" data-ga="overzicht"><svg class="i" width="24" height="24" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <span class="titel">Heiloo · Front of house · zondag</span>
+    <div class="rechts"><button class="tekstknop" data-ga="print"><svg class="i" width="20" height="20" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M8 14h8v7H8z"/></svg>Printen</button></div>
+  </div>
+  <div class="scroll"><div class="midden">
+    <h1>Sauzen – wekelijkse inventarisatielijst</h1>
+    <p class="sub">Vul de voorraad in; Te pompen rekent de app uit (norm − voorraad, nooit onder nul).</p>
+    <div class="kaart">
+      <div class="kolomkop"><span style="flex:1">Product</span><span style="width:150px">Totaal nodig</span><span style="width:110px">Voorraad</span><span style="width:110px">Te pompen</span><span style="width:48px">Gedaan</span></div>
+      <div id="sz"></div>
+    </div>
+    <div class="instructie"><b style="color:var(--tekst);white-space:nowrap">Pesto: (LET OP—&gt;)</b><span>pesto moet de avond van tevoren uit de vriezer gehaald worden pesto wordt eerst in een kom gedaan en gemengd met een flinke scheut olijfolie en daarna pas afgevuld (niet direct uit zak)</span></div>
+    <label class="l" for="t4">Toelichting (optioneel)</label>
+    <textarea id="t4" class="toel"></textarea>
+  </div></div>
+  <div class="onderbalk"><p>Nog niets opgeslagen</p><button class="knop">Opslaan als concept</button><button class="knop hoofd">Afronden</button></div>
+</section>
+
+<!-- 7 BEHEER -->
+<section class="scherm" data-s="beheer">
+  <div class="werkbalk">
+    <button class="ikknop" aria-label="Terug" data-ga="overzicht"><svg class="i" width="24" height="24" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <span class="titel">Beheer · Bestellen · Nice to Meat · Heiloo</span>
+    <div class="rechts"><button class="tekstknop">Voorbeeld</button><button class="knop hoofd" style="min-height:44px">Publiceren</button></div>
+  </div>
+  <div class="scroll"><div class="midden" style="max-width:980px">
+    <div class="tabs"><span class="aan">Producten en normen</span><span>Instellingen</span><span>Versies</span></div>
+    <p class="sub" style="margin-bottom:10px">Elke kolom is de dag <b style="color:var(--tekst)">waarvoor</b> je bestelt (zoals de papieren dagkaart). Op woensdag toont de app dus de kolom donderdag. Leeg vak = norm ontbreekt, wordt nooit als 0 gelezen. Taken die maar op sommige dagen gelden (bijv. "Oven delen (ZA+ZO)") krijgen vinkjes per dag in plaats van een norm.</p>
+    <div class="kaart" style="padding:8px 10px;overflow:auto">
+      <table class="raster">
+        <thead><tr><th></th><th>Product</th><th>ma</th><th>di</th><th>wo</th><th>do</th><th>vr</th><th>za</th><th>zo</th></tr></thead>
+        <tbody id="raster"></tbody>
+      </table>
+    </div>
+    <button class="knop" style="width:100%;border-style:dashed;color:var(--zacht)">+ Product toevoegen</button>
+  </div></div>
+</section>
+
+<!-- 8 PRINT -->
+<section class="scherm" data-s="print">
+  <div class="werkbalk">
+    <button class="ikknop" aria-label="Terug" data-ga="checklist"><svg class="i" width="24" height="24" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <span class="titel">Printvoorbeeld · Openlijst front of house</span>
+    <div class="rechts">
+      <div class="segment" style="width:330px"><button aria-pressed="true">Leeg</button><button aria-pressed="false">Zoals ingevuld</button></div>
+      <button class="knop hoofd" style="min-height:44px">Printen</button>
+    </div>
+  </div>
+  <div class="papierbak">
+    <div class="a4">
+      <div class="pkop"><b>OPENLIJST FRONT OF HOUSE</b><div class="meta">Os Steakhouse Heiloo<br>Woensdag ____ / ____ / ______<br>Ingevuld door: ________________</div></div>
+      <p class="pinstr">ALLES UITERLIJK 17.00 UUR KLAAR:</p>
+      <table><thead><tr><th style="width:24px">#</th><th>Taak</th><th style="width:40px">Klaar</th></tr></thead><tbody id="pr"></tbody></table>
+      <div class="lijnen"><b>Toelichting</b><div></div><div></div><div></div></div>
+      <div class="voet"><span>Versie 3 · gepubliceerd 9-12-2026</span><span>Geprint uit de app op 9-12-2026 14:40</span></div>
+    </div>
+  </div>
+</section>
+
+</div>
+
+<script>
+const uitleg = {
+  vestiging:"<b>Alleen voor beheerders.</b> Managers en medewerkers gaan direct naar hun eigen vestiging, net als bij Registraties.",
+  overzicht:"De app opent op <b>vandaag</b>, met de tabbladen <b>Front of house / Keuken</b>, en toont de lijsten in de volgorde van de dienst. <b>Uithalen (keuken) en Bestellen</b> staan bij de sluiting met het label <b>“voor morgen (donderdag)”</b>, omdat ze de normen van de volgende dag gebruiken. Lijsten met ontbrekende normen krijgen een oranje label, dat alleen managers en beheerders zien. De telefonische aannamelijst is weggelaten.",
+  checklist:"<b>Checklist:</b> tik op de hele regel om af te vinken. Elke uitvoering begint leeg, en onder elk formulier staat een optioneel veld <b>Toelichting</b>. Concept, Afronden (ook met open punten) en Corrigeren werken zoals bij Registraties. Rechtsboven staat <b>Printen</b>.",
+  hoeveel:"<b>Hoeveelhedenlijst</b> (Uithalen, Dag-MEP, Koude kant, Toetjes, FOH-MEP): de hoeveelheid is een <b>vaste norm die je alleen kunt lezen</b>; die past de manager of beheerder aan in Beheer. Bij het uitvoeren vink je alleen af. Teksten als “voldoende”, “checken” en “? dozen” staan er letterlijk.",
+  bestel:"<b>Bestellijst:</b> Nodig is de vaste norm voor morgen, Bestel is een leeg tekstveld (er staan gemengde eenheden zoals “1,5 dozen” en “15x500g=10kg”, dus er wordt niets uitgerekend). Een ontbrekende norm blijft leeg en geeft een waarschuwing voor beheer. Waarden als “X” staan er letterlijk.",
+  sauzen:"<b>Sauzen (zondag):</b> de enige lijst met een berekening. Te pompen = norm − voorraad, minimaal 0, en alleen bij een eenduidige getalnorm (“12 kratten”). Bij “1 krat ruim vol” vul je Te pompen zelf in. De pesto-instructie staat onder de lijst en is geen invulregel.",
+  beheer:"<b>Weeklijst-editor</b> (alleen managers voor de eigen vestiging, en beheerders): één lijst met een kolom per weekdag. Alle verschillen per dag blijven bewaard. Publiceren maakt een nieuwe versie; eerder ingevulde lijsten veranderen niet. Elke regel onthoudt achter de schermen zijn bron-ID’s (bijv. HEI-WO-KEU-BEST-NTM / R001), zodat de Word-import die later komt dezelfde regels terugvindt.",
+  print:"<b>Printen:</b> een A4-weergave in de vorm van de oorspronkelijke papieren lijst (zelfde titel, volgorde, nummering en instructies), maar met de <b>huidige</b> normen en teksten uit de app. Kies <b>Leeg</b> om met de hand in te vullen, of <b>Zoals ingevuld</b> voor een concept of afgeronde lijst. Dit gebruikt de printfunctie van de browser, dus ook “Opslaan als PDF” en AirPrint op de iPad."
+};
+function toon(s){
+  document.querySelectorAll('.scherm').forEach(e=>e.classList.toggle('aan',e.dataset.s===s));
+  document.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.s===s));
+  document.getElementById('uitleg').innerHTML=uitleg[s];
+}
+document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>toon(c.dataset.s));
+document.querySelectorAll('[data-ga]').forEach(b=>b.addEventListener('click',()=>toon(b.dataset.ga)));
+toon('overzicht');
+
+document.querySelectorAll('#afd button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#afd button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  document.querySelectorAll('[data-afdlijst]').forEach(l=>l.hidden=l.dataset.afdlijst!==b.dataset.afd);
+});
+const wissel=el=>el.setAttribute('aria-checked',el.getAttribute('aria-checked')!=='true');
+const vinkSvg='<svg class="i" width="18" height="18" viewBox="0 0 24 24" style="stroke-width:3"><path d="M5 12l5 5 9-10"/></svg>';
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+
+const punten=["Lichten aanzetten.","PRIO: auto met de minste accu opladen indien nodig.","Computer opnieuw opstarten (anders is kassa langzaam)","IJsmachine aanzetten.","Sopje maken (vol & heet!) met doekjes.","To do’s agenda checken en telefoonlijst leeg maken.","Saus bakken uit de koelkast halen en klaarzetten.","Salade toebehoren deksels afwassen en THT checken.","Salades en carpaccio’s voorbereiden.","Fietsen (met accu), kaarsen en menukaarten naar buiten.","Voordeur en tafel schoon + menukaarten en tijdschriften.","Muziek aanzetten op een radiozender (nooit spotify).","Softijs en siropen bijvullen indien nodig.","Registratiemap invullen.","Voor 17.00 uur laatste rondje lopen en alles recht-trekken. Puntjes op de i. Heb je een mooi net winkeltje?"];
+const cl=document.getElementById('cl'), pr=document.getElementById('pr');
+punten.forEach((p,i)=>{
+  const b=document.createElement('button');b.className='punt';b.setAttribute('role','checkbox');b.setAttribute('aria-checked','false');
+  b.innerHTML=`<span class="nr">${i+1}</span><span class="vink">${vinkSvg}</span><span class="tekst">${esc(p)}</span>`;
+  b.onclick=()=>{wissel(b);tel();};cl.appendChild(b);
+  pr.insertAdjacentHTML('beforeend',`<tr><td>${i+1}.</td><td>${esc(p)}</td><td><span class="hok"></span></td></tr>`);
+});
+function tel(){const n=cl.querySelectorAll('[aria-checked=true]').length;document.getElementById('cl-teller').textContent=`${n} van ${punten.length} afgevinkt`;document.getElementById('cl-balk').style.width=(n/punten.length*100)+'%';}
+
+const vinkRij=(naam,norm)=>{const leeg=norm===null;return `<div class="rij klik" role="checkbox" aria-checked="false" tabindex="0"><span class="vink">${vinkSvg}</span><span class="naam">${esc(naam)}</span><span class="norm${leeg?' leeg':''}">${leeg?'Norm ontbreekt':esc(norm)}</span></div>`;};
+const uith=[["Frites","? dozen"],["Italiaanse bollen","2 volle doos"],["Hamburger broodjes","2 volle box"],["Zalm","10 stuks"],["Vega burgers","8 stuks"],["Frikadellen","voldoende"],["Kroketten","voldoende"],["Groenten kroketjes","voldoende"],["Duivelse garnalen","checken"],["Uiensoep","8 stuks"],["Peperjus","2 bakken"],["Truffeljus","2 bakken"],["Champignonsaus","2 bakken"],["VR: schnitzel dozen","3 stuks"],["VR: zoete friet","2 volle dozen"],["VR: Kaassoufflet","1 dichte doos"],["VR: Kipnugget","1 dichte doos"]];
+document.getElementById('hv').innerHTML=uith.map(([n,v])=>vinkRij(n,v)).join('');
+document.querySelectorAll('#hv .rij').forEach(r=>r.onclick=()=>wissel(r));
+
+const gro=[["Gem. Tomaatjes","6 bakjes"],["Basilicum","X"],["Champignons",null],["Cherrytomaat","1,5 dozen"],["Citroen","15 stuks"],["Gepelde knoflook","1 zak"],["Komkommer","20 stuks"],["Peterselie","6 bossen"],["Aardappel gratin zak","Min. 6"],["Groenten",null],["Rucola","4 bakjes"],["Pluk sla","15x500g=10kg"],["Tomaten blokjes","X"],["Tomaat","1,5 dozen"],["Uien ringen","X"],["Rode uien (bl. krat=5kg)","5kg"],["Winterwortel jullienne","1 zak 1kg"],["Witte kool 2mm","1 zak 1kg"],["Rode kool 2mm","1 zak 1kg"]];
+document.getElementById('gro').innerHTML=gro.map(([n,v])=>`<div class="rij"><span class="naam">${esc(n)}</span><span class="norm${v===null?' leeg':''}">${v===null?'Norm ontbreekt':esc(v)}</span><input class="veld" aria-label="Bestel ${esc(n)}"></div>`).join('');
+
+const sz=[["Mayonaise","12 kratten",12],["Knoflooksaus","4 kratten",4],["Truffelmayo","6 kratten",6],["Hamburgersaus","4 kratten",4],["Dressing","7 kratten",7],["Kinderzakjes","4 kratten",4],["Cocktailsaus","1 krat ruim vol",null]];
+const szEl=document.getElementById('sz');
+sz.forEach(([n,t,g])=>{const r=document.createElement('div');r.className='rij';
+  r.innerHTML=`<span class="naam">${n}</span><span style="width:150px">${t}</span><input class="veld" inputmode="decimal" aria-label="Voorraad ${n}">${g===null?`<input class="veld" inputmode="decimal" aria-label="Te pompen ${n}">`:`<span class="reken" aria-live="polite">—</span>`}<button class="vink" role="checkbox" aria-checked="false" aria-label="${n} gedaan" style="width:48px;height:48px;background:transparent;cursor:pointer">${vinkSvg}</button>`;
+  szEl.appendChild(r);
+  const v=r.querySelector('input'),u=r.querySelector('.reken'),k=r.querySelector('button');
+  k.onclick=()=>{const a=k.getAttribute('aria-checked')!=='true';k.setAttribute('aria-checked',a);k.style.background=a?'var(--goud)':'transparent';k.style.borderColor=a?'var(--goud)':'#555';k.querySelector('svg').style.opacity=a?1:0;};
+  if(u) v.oninput=()=>{const x=parseFloat(v.value.replace(',','.'));u.textContent=isNaN(x)?'—':String(Math.max(0,g-x)).replace('.',',');};
+});
+
+// Echte normen uit de dagkaarten (kolom = dag waarvoor besteld wordt); ma, wo en za zijn in de bron leeg.
+const ntm=[["Flat iron (per 10)",["","50","","60","50","","40"]],["Carpaccio Kogels",["","20","","20","20","","20"]],["Schnitzels",["","10x10","","10x10","10x10","","10x10"]],["Ribeyes (per 8)",["","16","","16","24","","16"]],["Halve kip (per doos)",["","10","","10","10","","10"]]];
+document.getElementById('raster').innerHTML=ntm.map(([n,d])=>`<tr><td class="greep">⋮⋮</td><td class="n">${n}</td>`+d.map((x,i)=>`<td><input value="${x}" class="${x?'':'ont'}" aria-label="${n} ${['ma','di','wo','do','vr','za','zo'][i]}" placeholder="${x?'':'ontbreekt'}"></td>`).join('')+'</tr>').join('');
+</script>
+</body>
+</html>

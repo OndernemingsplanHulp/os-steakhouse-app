@@ -1,7 +1,8 @@
 # Specificatie: Steakhouse-platform — rollen, inloggen, architectuur en modules
 
 > **Doel van dit document:** functionele en technische specificatie van het steakhouse-platform: rechten- en inlogsysteem, architectuur, de modules Handboek / Registraties / Financieel dashboard en de AI-beheerassistent. Bedoeld als input voor ontwikkeling (o.a. met Claude Code).
-> **Status:** ontwerp versie 2.1 — 7 december 2026
+> **Status:** ontwerp versie 2.2 — 9 december 2026
+> **Wijzigingen 2.2 (9 december 2026):** Taken & checklists herzien (§10.5): waarden per regel (hoeveelheden, bestellen, inventarisatie), concept opslaan zoals Registraties, weeklijst met normen per weekdag, doeldag morgen, printen, medewerkers voeren uit; open punt §13.27.
 > **Wijzigingen 2.1:** derde hoofdonderdeel **Taken & checklists** (§10.5), technisch een soort registratie; §13.20 besloten; nieuwe open punten §13.23–13.24.
 > **Wijzigingen 2.0 (na onafhankelijke review):** status per eis (§0.1); werken in mijlpalen met kleine, complete gebruikersstromen in plaats van strikte fases (§12); technische autorisatieproef vóór verdere bouw; RLS beperkt tot vestigingsafscherming en handboek-schrijfrecht (§9.8); zaakapparaat is een "vertrouwd apparaat", **geen** tweede factor, en de medewerkerslogin is een aanname die Os eerst bevestigt (§6); import van bestaande Word/Excel-documenten (§10.1.1); registraties beperkt tot twee vaste formulieren met eenvoudige instellingen, generieke formulierbouwer naar later (§10.2); kassatelling als "te bevestigen" met vragenlijst; gebruikerstests (§12.2); AI- en dashboardfases teruggebracht tot doel en spelregels (§10.3, §11).
 > **Wijzigingen 1.3:** eisen uit het eerdere interne projectvoorstel verwerkt: managers handboek alleen-lezen, handboek met tegels en vaste hoofdstukindeling, bestuurder bij voertuigregistratie, raadplegen per formulier instelbaar, Better Auth als bewezen auth-basis, eigenaarschap/overdracht (§9.9), startscherm met Nostradamus-tegel (§10.4), nieuwe fasering met online test en livegang na de registraties (§12), hosting als beslismoment.
@@ -71,7 +72,7 @@ Een steakhouse-organisatie met momenteel 2 vestigingen en geplande groei:
 | **2FA** | Tweestapsverificatie, hier via TOTP (authenticator-app). |
 | **Deactiveren** | Account uitschakelen zonder historie te verwijderen. |
 | **Audit log / logboek** | Vastlegging van wie wat wanneer deed. |
-| **Checklist** | Vaste lijst afvinkpunten (bijv. openings- of sluitlijst) die wordt uitgevoerd en afgerond; een afgeronde checklist is een registratie (§10.5). |
+| **Checklist** | Vaste lijst (bijv. openings- of sluitlijst, dag-MEP, bestellijst) die wordt uitgevoerd en afgerond; een afgeronde lijst is een registratie (§10.5). |
 
 ---
 
@@ -120,7 +121,7 @@ Regels:
 | `ai_assistent.gebruiken` | De AI-beheerassistent gebruiken (§11) |
 
 > **Handboek** gebruikt de rechten `algemeen.*` en `vestiging.*`: algemene handboekpagina's vallen onder `algemeen`, vestigingspagina's onder `vestiging`.
-> **Taken & checklists** (§10.5) gebruikt **geen nieuwe rechten**: checklists beheren volgt `algemeen.bewerken` / `vestiging.bewerken` (zoals het handboek), uitvoeren = `registraties.invoeren`, terugvinden = `registraties.bekijken`, correctie = `registraties.corrigeren`.
+> **Taken & checklists** (§10.5) gebruikt **geen nieuwe rechten**: checklists beheren volgt `algemeen.bewerken` / `vestiging.bewerken` (zoals het handboek), uitvoeren = `registraties.invoeren` (medewerkers: open punt §13.27), terugvinden = `registraties.bekijken`, correctie = `registraties.corrigeren`.
 > De lijst wordt later uitgebreid bij nieuwe modules. Welke onderdelen medewerkers precies zien is nog open (zie §13).
 
 ### 4.2 Rechtenmatrix
@@ -698,23 +699,47 @@ Technische uitwerking (grafiekbibliotheek, widgetmodel, importwijze) wordt bepaa
 - **Geen integratie met Nostradamus**: geen gegevensuitwisseling, geen gedeelde login. Alleen een link.
 - Alleen `https://`-links toegestaan.
 
-### 10.5 Taken & checklists (besloten 2026-12-07)
+### 10.5 Taken & checklists (besloten 2026-12-07, herzien 2026-12-09)
 
-Doel: terugkerende werkzaamheden (bijv. openingslijsten, sluitlijsten, dagelijkse voorbereidingen) uitvoeren, afvinken en afronden, en later terugvinden. Voor de gebruiker een **eigen onderdeel** met eigen tegel; technisch een **soort registratie** binnen de module Registraties (zelfde basis: formulier → versie → onveranderbare registratie, §10.2). Geen apart taakbeheersysteem.
+Doel: terugkerende werkzaamheden (openings- en sluitlijsten, dag-MEP, productie, uithalen, bestellen, inventarisatie) uitvoeren, afvinken en afronden, en later terugvinden. Voor de gebruiker een **eigen onderdeel** met eigen tegel; technisch een **soort registratie** binnen de module Registraties (zelfde basis: formulier → versie → onveranderbare registratie, §10.2). Geen apart taakbeheersysteem. Ontwerp: `docs/ontwerp/taken-checklists-voorstel.html` (v2, goedgekeurd 2026-12-09 op hoofdlijnen).
 
-- **Checklist** = titel + afvinkpunten. Punten zijn alleen **vinkjes**; geen waarden per punt. Inhoud en indeling komen uit het Word-document van Os (§13.24) — niet zelf invullen.
-- **Bereik:** algemeen (`vestiging_id = NULL`) of één vestiging. Een manager ziet alleen algemene checklists en die van de eigen vestiging.
-- **Beheren** (beheeromgeving): beheerder alles (algemeen + elke vestiging); **vestigingsmanager alleen checklists van de eigen vestiging**, nooit algemene of andere vestigingen — ook niet via API of SQL. Wijzigen = concept → publiceren = nieuwe versie. Een manager **maakt checklists van de eigen vestiging aan, wijzigt, publiceert en archiveert ze zelf** (besloten 2026-12-07, §13.23).
-- **Uitvoeren:** checklist openen, punten afvinken (terugdraaien kan tot het afronden), voortgang zichtbaar. Er wordt **pas bij afronden opgeslagen**; tussentijds niets. Afronden **mag met open punten**; er is een optioneel kort tekstveld (bijv. reden). Waarschuwen bij weggaan met niet-afgeronde voortgang.
-- **Vastgelegd bij afronden:** checklistversie, vestiging, uitvoerder, tijdstip, afgevinkte punten, optionele tekst. Een beheerder kiest bij het uitvoeren voor welke vestiging.
-- **Een wijziging aan een checklist verandert eerder afgeronde checklists niet**: elke afgeronde checklist wijst naar de versie waarmee hij is uitgevoerd.
-- **Aanpassen achteraf** = correctie zoals bij registraties: nieuwe versie met verplichte reden, wie en wanneer; het origineel blijft zichtbaar (`registraties.corrigeren`: manager eigen vestiging, beheerder).
-- **Terugvinden:** filteren op vestiging, datum/periode en checklist; manager alleen eigen vestiging.
-- **Uitvoerders:** tot besluit M4 managers en beheerders (§13.18).
-- **Bewaren:** voorlopig **onbeperkt**; termijn en opslagplaats nog te besluiten (§13.11).
-- **Niet bouwen:** planning, herinneringen of "te laat"-signalering, toewijzen aan personen, waarden per punt, tussentijds opslaan.
+**Inhoud.** Bron per vestiging: het Word-importdocument van Os (Heiloo: `Os_Steakhouse_Taken_checklists_Heiloo_import_herzien.docx`, formaat OS-WORD-1; Heerhugowaard volgt met dezelfde structuur en eigen inhoud). Inhoud **letterlijk** overnemen, ook vermoedelijke fouten en teksten als "X", "? dozen", "voldoende", "checken"; corrigeren doet de manager of beheerder later in de app. Oude statusmarkeringen van papier ("JA", "nog niet", vooraf ingevulde bestelaantallen) worden **niet** overgenomen. De telefonische aannamelijst valt buiten dit onderdeel.
 
-Datamodel (concept, indicatief): `registratie_formulier` krijgt `soort` (`formulier` | `checklist`) en `vestiging_id` (NULL = algemeen); `registratie_formulier_versie.instellingen` bevat bij een checklist de punten (Zod-schema in code); `registratie.waarden` bevat de afgevinkte punten en de optionele tekst.
+**Lijsttypes** (vast in code; geen vrije formulierbouwer):
+| Type | Per regel vast (alleen in beheer te wijzigen) | Per uitvoering in te vullen |
+|---|---|---|
+| Checklist | taaktekst | vinkje |
+| Hoeveelhedenlijst | product + hoeveelheid/norm (tekst, bijv. "½ doorzichtige bak") | vinkje |
+| Bestellijst | product + "Nodig" (norm, tekst) | "Bestel" (korte tekst; gemengde eenheden, niets berekend) |
+| Inventarisatielijst | product + "Totaal nodig" | Voorraad (getal), Te pompen, Gedaan (vinkje) |
+
+Bij elke lijst: optionele **instructie** (vaste tekst) en onder elke uitvoering een optioneel veld **Toelichting** (lange tekst). Voorwaardelijke taken ("indien nodig") hebben één vinkje, geen status "niet nodig".
+
+**Weeklijst.** Een lijst wordt **één keer per vestiging** beheerd, niet per weekdag: per regel staan de normen per weekdag (ma–zo) en op welke dagen de regel geldt (bijv. "Oven delen (ZA+ZO)" alleen za en zo). Alle verschillen per weekdag uit de bron blijven bewaard. Een lege norm betekent "norm ontbreekt", **nooit** nul en niet automatisch "niets nodig"; de app toont dan bij die regel en op het overzicht een waarschuwing die **alleen managers en beheerders** zien. Lijsten waarin normen ontbreken (bijv. FOH-MEP Heiloo) blijven gewoon zichtbaar en worden niet als volledig gemarkeerd.
+
+**Doeldag.** Een lijst geldt voor **vandaag** (opening, dag-MEP, koude kant, productie, toetjes, taken van vandaag, sluiting, sauzen) of voor **morgen** (keuken-uithalen en bestellen). Bij "morgen" toont de app de normen van de volgende weekdag (zondag → maandag) en vermeldt "voor morgen (dag)". De kolommen in de weeklijst zijn altijd de dag **waarvoor** de norm geldt, zoals op de papieren dagkaart.
+
+**Berekening.** Alleen de sauzen-inventarisatie: Te pompen = max(0, Totaal nodig − Voorraad), in dezelfde eenheid, en alleen als de norm een eenduidig getal met eenheid is ("12 kratten"); anders (bijv. "1 krat ruim vol") vult de gebruiker Te pompen zelf in. In code met tests, zoals de andere rekenmodellen. Bestellijsten rekenen niets uit en versturen niets.
+
+**Navigatie.** Beheerder: eerst vestiging kiezen; manager en medewerker direct naar de eigen vestiging. Het overzicht opent op **vandaag** (andere weekdag te kiezen), met tabbladen **Front of house / Keuken**, en de lijsten in de volgorde van de dienst met per lijst de stand: nog niet gestart, concept of afgerond.
+
+**Uitvoeren.** Elke uitvoering begint **leeg** (alle vinkjes uit, invoervelden leeg); alleen vaste teksten, instructies en normen staan er. Normen zijn tijdens het uitvoeren **niet** te wijzigen. Concept opslaan, afronden (ook met open punten) en corrigeren met reden werken **zoals bij Registraties** (§10.2): één registratie per lijst, vestiging en werkdatum; concept tussentijds opslaan; afgerond = onveranderbaar; correctie = nieuwe versie met verplichte reden. Waarschuwen bij weggaan met niet-opgeslagen wijzigingen.
+
+**Vastgelegd.** Lijstversie (met de normen van die versie), vestiging, werkdatum, uitvoerder, tijdstip, ingevulde waarden en toelichting. Een wijziging aan een lijst verandert eerder ingevulde lijsten niet.
+
+**Beheren** (beheeromgeving, weeklijst-editor): beheerder alle vestigingen (en algemeen); **vestigingsmanager alleen lijsten van de eigen vestiging** — aanmaken, wijzigen, publiceren, archiveren zonder goedkeuring (§13.23) — nooit algemene of andere vestigingen, ook niet via API of SQL. Wijzigen = concept → publiceren = nieuwe versie.
+
+**Uitvoerders.** Managers en beheerders; **medewerkers ook** (besloten 2026-12-09). Medewerkers kunnen pas inloggen na M4 (medewerkeraccounts); welk recht zij krijgen en wat ze terugzien: §13.27. Medewerkers wijzigen nooit lijstdefinities, teksten of normen.
+
+**Printen.** Bij elke lijst een knop **Printen**: een A4-printweergave (browserprint, ook "Opslaan als PDF"; geen extra dependency) in de vorm van de oorspronkelijke papieren lijst — zelfde titel, volgorde, nummering en instructies — met de **actuele** teksten en normen voor de gekozen dag. Keuze **leeg** (om met de hand in te vullen) of **zoals ingevuld** (concept of afgeronde registratie, met uitvoerder en tijdstip). Wat op papier wordt ingevuld komt niet automatisch in de app. Geen exacte nabootsing van de Word-opmaak (kleuren, samengevoegde dagkaarten).
+
+**Word-import (later).** Een herbruikbare import van het formaat OS-WORD-1 wordt later gebouwd. Nu al: elke regel bewaart zijn **bron-ID's** (Lijst-ID per weekdag + Regel-ID, bijv. `HEI-WO-KEU-BEST-NTM/R001`), zodat een herimport dezelfde regels herkent, verschillen eerst toont en niets stil verwijdert. De eerste import van Heiloo gebeurt eenmalig vanuit dit document.
+
+**Terugvinden:** filteren op vestiging, datum/periode en lijst; manager alleen eigen vestiging. **Bewaren:** voorlopig onbeperkt (§13.11).
+
+**Niet bouwen:** planning, herinneringen of "te laat"-signalering, toewijzen aan personen, automatisch bestellen of mailen, berekeningen buiten de sauzen-inventarisatie, de telefonische aannamelijst.
+
+Datamodel (concept, indicatief): `registratie_formulier` krijgt `soort` (`formulier` | `taak`), lijsttype, afdeling, categorie, doeldag en volgorde; `registratie_formulier_versie.definitie` bevat de regels met normen per weekdag, geldige dagen en bron-ID's (Zod-schema in code); `registratie.waarden` bevat per regel de invoer en de toelichting.
 
 ---
 
@@ -828,6 +853,7 @@ Taakgerichte tests met Robert, Klaas en de vestigingsmanagers, op het apparaat w
 24. **Drie Word-documenten** (handboek, taken & checklists, registraties): selectie, indeling en vestigingstoewijzing doet Os. Markering voor de import per document vaststellen bij aanlevering. Het registratiedocument is vermoedelijk invoer voor de formulierdefinities in code, geen gegevensimport — bevestigen.
 25. **Medewerkers in het systeem** (wens eigenaar 2026-12-07, to-do): medewerkers vastleggen zodat ze in formulieren gekozen kunnen worden (bijv. bestuurder bij een auto in het FOH-logboek). Hangt samen met §13.18; nu typt de invuller namen zelf in.
 26. **Kastelling — nog door Os te bevestigen:** (a) tellen cadeau- en winkelbonnen in Heiloo mee in de berekening? Nu alleen ter informatie, zoals op het papieren formulier. (b) In Heiloo is "contant geld" het totaal van de telling, **zonder** de startkas eraf te halen (zoals op papier); in Heerhugowaard gaat het startsaldo er wel af. (c) Bij welk veld hoort de aanwijzing "Invoeren in kassa"? Nu bij het startsaldo. (d) Voertuigen Heerhugowaard: nog onbekend; de manager vult ze zelf aan.
+27. **Medewerkers bij Taken & checklists** (besloten 2026-12-09 dát zij uitvoeren): (a) krijgen zij een apart recht om alleen taken en checklists uit te voeren, of ook `registraties.invoeren` (dan ook FOH-logboek en kastelling)? (b) zien zij alleen de lijsten van vandaag (concept verder invullen, afronden) en niets van eerdere dagen? (c) mogen zij afronden of alleen opslaan als concept? Vereist medewerkeraccounts (M4).
 
 ---
 

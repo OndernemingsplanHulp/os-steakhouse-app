@@ -17,12 +17,12 @@
 **B. Kassatelling (na bevestiging proces)**
 Volgens de antwoorden op de vragenlijst in SPEC §10.2. Berekeningen (bijv. totaal per munt/biljet, verschil) in code met unit-tests; bedragen in centen.
 
-**D. Taken & checklists (SPEC §10.5, eerste soort op de registratiebasis)**
-1. De eigenaar (of de manager voor de eigen vestiging) maakt in de beheeromgeving een checklist met afvinkpunten, algemeen of voor een vestiging, en publiceert.
-2. Een manager opent via de tegel "Taken & checklists" een checklist van zijn bereik, vinkt punten af en rondt af, eventueel met open punten en een korte tekst.
-3. Hij vindt de afgeronde checklist terug op datum, vestiging en checklist, met uitvoerder.
-4. De eigenaar wijzigt de checklist; de eerder afgeronde checklist toont nog de oude punten.
-5. De manager corrigeert een afgeronde checklist met reden; het origineel blijft zichtbaar.
+**D. Taken & checklists (SPEC §10.5, herzien 2026-12-09; ontwerp `docs/ontwerp/taken-checklists-voorstel.html`)**
+1. De lijsten van Heiloo staan in de app (eenmalige import uit het herziene Word-document), als weeklijsten met normen per weekdag.
+2. Een manager opent "Taken & checklists", komt op vandaag van de eigen vestiging, kiest Front of house of Keuken, vult een lijst in, slaat op als concept en rondt later af (ook met open punten, met optionele toelichting).
+3. Uithalen (keuken) en bestellen tonen de normen van morgen; ontbrekende normen geven een waarschuwing voor manager/beheerder.
+4. De manager wijzigt een norm in de weeklijst en publiceert; eerder ingevulde lijsten tonen nog de oude norm.
+5. Hij vindt een afgeronde lijst terug, corrigeert hem met reden (origineel blijft zichtbaar) en print een lijst leeg en zoals ingevuld.
 
 **C. Instellingen door de eigenaar**
 1. De eigenaar past een label en een keuzelijst aan en zet een optioneel veld uit.
@@ -47,7 +47,7 @@ Volgens de antwoorden op de vragenlijst in SPEC §10.2. Berekeningen (bijv. tota
 - [ ] Waardevalidatie: verplichte velden, km eind ≥ km begin, bedragen als gehele centen, onbekende velden geweigerd.
 - [ ] Berekeningen kassatelling (zodra gebouwd): unit-tests met randgevallen (0, grote aantallen, afronding).
 - [ ] Instellingen wijzigen alleen door beheerder; berekeningen en verplichte velden in een berekening zijn niet uit te zetten.
-- [ ] Checklists: manager HHW ziet/beheert geen checklists van HEI en kan algemene checklists niet wijzigen (UI, API, SQL); beheerder wel. Afronden met open punten slaagt; niets opgeslagen vóór afronden.
+- [ ] Checklists: manager HHW ziet/beheert geen checklists van HEI en kan algemene checklists niet wijzigen (UI, API, SQL); beheerder wel. Medewerker kan geen lijstdefinitie of norm wijzigen (UI, API, SQL). Afronden met open punten slaagt; normen tijdens uitvoeren niet te wijzigen; nieuwe uitvoering begint leeg.
 - [ ] E2E (tablet + iPad): stroom A, C en D.
 
 ## Acceptatie
