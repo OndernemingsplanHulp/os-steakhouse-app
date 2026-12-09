@@ -221,8 +221,8 @@ export function LijstInvullen(p: Props) {
   const bestelRegels = isBestel ? p.regels.filter((r) => regels[r.id]?.bestel) : [];
 
   return (
-    <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-4 pb-32 sm:px-8">
-      <div className="sticky top-16 z-10 -mx-4 bg-background/95 px-4 pt-1 pb-3 backdrop-blur sm:-mx-8 sm:px-8">
+    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-5 pb-32 sm:px-10">
+      <div className="sticky top-16 z-10 -mx-5 bg-background/95 px-5 pt-1 pb-3 backdrop-blur sm:-mx-10 sm:px-10">
         <h1 className="text-[22px] leading-tight font-bold">{p.lijst.naam}</h1>
         <div className="flex flex-wrap items-center gap-x-4">
           <p className="flex-1 text-sm text-muted-foreground" aria-live="polite">
@@ -247,6 +247,15 @@ export function LijstInvullen(p: Props) {
           <div className="h-full rounded-full bg-messing transition-[width]" style={{ width: `${p.regels.length ? (klaar / p.regels.length) * 100 : 0}%` }} />
         </div>
       </div>
+
+      {p.modus === "bekijken" && (
+        <p className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-secondary px-4 py-3 text-sm text-muted-foreground" role="status">
+          <span className="font-semibold text-foreground">
+            {p.afgerond ? `Afgerond om ${tijd(p.afgerond.op)} door ${p.afgerond.door}.` : "Alleen te bekijken."}
+          </span>
+          {p.afgerond ? "Afgevinkte regels liggen vast; een manager kan corrigeren." : "Je kunt alleen de lijsten van vandaag invullen."}
+        </p>
+      )}
 
       {p.melding && (
         <p className="mb-3 rounded-xl border border-waarschuwing/40 bg-waarschuwing/10 px-4 py-3 text-sm text-waarschuwing">
@@ -345,7 +354,7 @@ export function LijstInvullen(p: Props) {
 
       {/* Onderbalk */}
       <div className="fixed inset-x-0 bottom-0 z-10 border-t border-border bg-background/95 backdrop-blur">
-        <div className="mx-auto flex max-w-4xl flex-wrap items-center gap-3 px-4 py-3 sm:px-8">
+        <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-3 px-5 py-3 sm:px-10">
           {p.modus === "invullen" && (
             <>
               <p className="flex min-w-0 flex-1 items-center gap-2 text-sm text-muted-foreground" aria-live="polite">
@@ -451,10 +460,22 @@ function Kolommen({ lijst }: { lijst: Lijst }) {
   );
 }
 
-function Vinkje({ aan }: { aan: boolean }) {
+/**
+ * Vakje (WCAG 1.4.11: rand met minstens 3:1 contrast; 32 px, de hele regel is het aanraakvlak).
+ * Bij hover/focus van de regel kleurt de rand goud, zodat zichtbaar is dat je kunt aanvinken.
+ */
+function Vinkje({ aan, bewerk = true }: { aan: boolean; bewerk?: boolean }) {
   return (
-    <span className={cn("grid size-[30px] shrink-0 place-items-center rounded-[9px] border-2 border-muted-foreground/60", aan && "border-messing bg-messing")} aria-hidden>
-      {aan && <Check className="size-[18px] text-background" strokeWidth={3} />}
+    <span
+      className={cn(
+        "grid size-8 shrink-0 place-items-center rounded-lg border-2 transition-colors",
+        aan ? "border-messing bg-messing" : "border-[#8a8a8a] bg-background",
+        bewerk && !aan && "group-hover:border-messing group-focus-visible:border-messing",
+        !bewerk && "opacity-70",
+      )}
+      aria-hidden
+    >
+      {aan && <Check className="size-5 text-background" strokeWidth={3.25} />}
     </span>
   );
 }
@@ -493,13 +514,13 @@ function Rij({
         aria-checked={aan}
         onClick={() => zet(regel.id, { klaar: !aan })}
         className={cn(
-          "flex min-h-15 w-full items-center gap-3.5 rounded-xl px-3.5 py-2 text-left text-base enabled:hover:bg-secondary enabled:active:scale-[.995] disabled:opacity-100",
+          "group flex min-h-15 w-full items-center gap-3.5 rounded-xl px-3.5 py-2 text-left text-base outline-none focus-visible:ring-3 focus-visible:ring-ring/60 enabled:cursor-pointer enabled:hover:bg-secondary enabled:active:scale-[.995] disabled:opacity-100",
           rand,
           !bewerk && "cursor-default",
         )}
       >
         {lijst.type === "checklist" && <span className="w-6 shrink-0 text-right text-sm text-muted-foreground">{nr}</span>}
-        <Vinkje aan={aan} />
+        <Vinkje aan={aan} bewerk={bewerk} />
         <span className={cn("min-w-0 flex-1", aan && "text-muted-foreground")}>{regel.tekst}</span>
         {lijst.type === "hoeveelheden" && (
           <span className={cn("w-36 shrink-0 sm:w-48", aan && "text-muted-foreground")}>
@@ -551,9 +572,9 @@ function Rij({
         aria-checked={aan}
         aria-label={`${regel.tekst} gedaan`}
         onClick={() => zet(regel.id, { klaar: !aan })}
-        className="grid size-12 place-items-center rounded-xl enabled:hover:bg-secondary"
+        className="group grid size-12 place-items-center rounded-xl enabled:hover:bg-secondary"
       >
-        <Vinkje aan={aan} />
+        <Vinkje aan={aan} bewerk={bewerk} />
       </button>
     </div>
   );

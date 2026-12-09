@@ -53,7 +53,7 @@ export default async function TakenOverzicht({ params, searchParams }: Props) {
           )
         }
       />
-      <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-4 pt-1 pb-16 sm:px-8">
+      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-5 pt-1 pb-16 sm:px-10">
         <div className="mb-3 flex items-center gap-2">
           <Link href={url(verschuif(data.datum, -1))} aria-label="Vorige dag" className={cn(buttonVariants({ variant: "outline", size: "icon" }), "shrink-0")}>
             <ChevronLeft aria-hidden className="size-6" />
