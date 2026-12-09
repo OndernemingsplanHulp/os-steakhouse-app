@@ -1,0 +1,668 @@
+"use client";
+/**
+ * Een lijst invullen (ontwerp v3, schermen 3–7). Elke wijziging wordt direct per regel bewaard;
+ * Afronden opent een paneel met de open regels en een optionele toelichting. Dezelfde weergave
+ * dient ook om een andere dag te bekijken en (manager/beheerder) om een afgeronde lijst te corrigeren.
+ */
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
+import { Check } from "lucide-react";
+import { Button, buttonVariants } from "@/kern/ui/button";
+import { useGehydrateerd } from "@/kern/ui/gehydrateerd";
+import { cn } from "@/kern/ui/utils";
+import {
+  getal,
+  numeriekeNorm,
+  regelKlaar,
+  tePompen,
+  type DagRegel,
+  type Lijst,
+  type RegelInvoer,
+  type RegelWaarde,
+  type TaakWaarden,
+} from "@/modules/registraties/taken";
+import { tijd } from "../../../registraties/weergave";
+import { bewaarRegelActie, bewaarToelichtingActie, corrigeerActie, rondAfActie } from "../../acties";
+
+type Props = {
+  modus: "invullen" | "bekijken" | "corrigeren";
+  terug: string;
+  basisUrl: string;
+  vestigingId: string;
+  lijst: Lijst & { id: string; naam: string; versieId: string };
+  datum: string;
+  morgen: string;
+  dagkaart: string;
+  regels: DagRegel[];
+  waarden: TaakWaarden;
+  namen: Record<string, string>;
+  ik: { id: string; naam: string };
+  concept: { door: string; op: Date } | null;
+  afgerond: { id: string; door: string; op: Date; gecorrigeerd: { door: string; op: Date; reden: string } | null } | null;
+  magCorrigeren: boolean;
+  melding: { soort: "leeg" } | { soort: "ontbreekt"; aantal: number } | null;
+};
+
+type Status = { soort: "rust" } | { soort: "bezig" } | { soort: "bewaard"; op: Date } | { soort: "fout"; fout: string };
+
+const zonderWie = ({ klaar, bestel, voorraad, tePompen: p }: RegelWaarde): RegelInvoer => ({ klaar, bestel, voorraad, tePompen: p });
+const voornaam = (n: string | undefined) => (n ?? "").trim().split(/\s+/)[0] ?? "";
+
+/** "1,5" → 1.5; leeg of ongeldig → undefined. */
+function leesGetal(s: string): number | undefined {
+  const t = s.trim().replace(",", ".");
+  if (!t) return undefined;
+  const n = Number(t);
+  return Number.isFinite(n) && n >= 0 ? n : undefined;
+}
+
+/** Instructietekst met aanklikbare e-mailadressen (opent je eigen mailprogramma). */
+function MetLinks({ tekst }: { tekst: string }) {
+  const delen = tekst.split(/([\w.+-]+@[\w-]+\.[\w.-]+)/g);
+  return (
+    <>
+      {delen.map((d, i) =>
+        i % 2 ? (
+          <a key={i} href={`mailto:${d}`} className="text-messing underline underline-offset-2">
+            {d}
+          </a>
+        ) : (
+          <Fragment key={i}>{d}</Fragment>
+        ),
+      )}
+    </>
+  );
+}
+
+export function LijstInvullen(p: Props) {
+  const router = useRouter();
+  const klaarVoorGebruik = useGehydrateerd();
+  const bewerk = p.modus !== "bekijken";
+  const [regels, setRegels] = useState<Record<string, RegelWaarde>>(p.waarden.regels);
+  const [toelichting, setToelichting] = useState(p.waarden.toelichting ?? "");
+  const [toelichtingOpen, setToelichtingOpen] = useState(!!p.waarden.toelichting);
+  const [status, setStatus] = useState<Status>(p.concept ? { soort: "bewaard", op: p.concept.op } : { soort: "rust" });
+  const [alleenOpen, setAlleenOpen] = useState(false);
+  const [afronden, setAfronden] = useState(false);
+  const [reden, setReden] = useState("");
+  const [fout, setFout] = useState<string | null>(null);
+  const [bezig, start] = useTransition();
+
+  // Automatisch bewaren: lopende opslagen, uitgestelde tekstinvoer en mislukte regels.
+  const lopend = useRef(new Set<Promise<unknown>>());
+  const uitgesteld = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+  const mislukt = useRef(new Map<string, RegelInvoer>());
+  const [onrustig, setOnrustig] = useState(false);
+  const werkOnrust = useCallback(
+    () => setOnrustig(lopend.current.size > 0 || uitgesteld.current.size > 0 || mislukt.current.size > 0),
+    [],
+  );
+
+  const doel = useMemo(
+    () => ({ vestigingId: p.vestigingId, lijstId: p.lijst.id, versieId: p.lijst.versieId, datum: p.datum }),
+    [p.vestigingId, p.lijst.id, p.lijst.versieId, p.datum],
+  );
+
+  const bewaar = useCallback(
+    (regelId: string, invoer: RegelInvoer) => {
+      setStatus({ soort: "bezig" });
+      const pr = bewaarRegelActie({ ...doel, regelId, waarde: invoer }).then((r) => {
+        lopend.current.delete(pr);
+        if (r.ok) {
+          mislukt.current.delete(regelId);
+          setStatus({ soort: "bewaard", op: new Date(r.data.op) });
+        } else {
+          mislukt.current.set(regelId, invoer);
+          setStatus({ soort: "fout", fout: r.fout });
+        }
+        werkOnrust();
+      });
+      lopend.current.add(pr);
+      werkOnrust();
+    },
+    [doel, werkOnrust],
+  );
+
+  /** Alles wat nog moet worden bewaard nu versturen en wachten tot het klaar is. */
+  const leegWachtrij = useCallback(async () => {
+    for (const [regelId, t] of uitgesteld.current) {
+      clearTimeout(t);
+      uitgesteld.current.delete(regelId);
+    }
+    await Promise.all([...lopend.current]);
+  }, []);
+
+  const zet = (regelId: string, invoer: RegelInvoer, uitstel = false) => {
+    const nieuw: RegelWaarde = { ...regels[regelId], ...invoer, door: p.ik.id, op: new Date().toISOString() };
+    setRegels((oud) => ({ ...oud, [regelId]: { ...oud[regelId], ...invoer, door: p.ik.id, op: nieuw.op } }));
+    if (p.modus !== "invullen") return;
+    const t = uitgesteld.current.get(regelId);
+    if (t) clearTimeout(t);
+    uitgesteld.current.delete(regelId);
+    if (!uitstel) return bewaar(regelId, zonderWie(nieuw));
+    // Tekst en getallen: even wachten tot je klaar bent met typen.
+    uitgesteld.current.set(
+      regelId,
+      setTimeout(() => {
+        uitgesteld.current.delete(regelId);
+        bewaar(regelId, zonderWie(nieuw));
+      }, 800),
+    );
+    werkOnrust();
+  };
+
+  const opnieuw = () => {
+    for (const [regelId, invoer] of mislukt.current) bewaar(regelId, invoer);
+  };
+
+  const bewaarToelichting = () => {
+    if (p.modus !== "invullen" || toelichting === (p.waarden.toelichting ?? "")) return;
+    setStatus({ soort: "bezig" });
+    const pr = bewaarToelichtingActie({ ...doel, toelichting }).then((r) => {
+      lopend.current.delete(pr);
+      setStatus(r.ok ? { soort: "bewaard", op: new Date(r.data.op) } : { soort: "fout", fout: r.fout });
+      werkOnrust();
+    });
+    lopend.current.add(pr);
+    werkOnrust();
+  };
+
+  // Waarschuwen bij weggaan terwijl er nog iets niet bewaard is (of corrigeren nog bezig is).
+  useEffect(() => {
+    if (!onrustig && p.modus !== "corrigeren") return;
+    const h = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", h);
+    return () => window.removeEventListener("beforeunload", h);
+  }, [onrustig, p.modus]);
+
+  // Wat collega's op een ander apparaat invullen: ophalen als je terugkomt naar dit scherm.
+  useEffect(() => {
+    if (p.modus !== "invullen") return;
+    const h = () => document.visibilityState === "visible" && router.refresh();
+    document.addEventListener("visibilitychange", h);
+    return () => document.removeEventListener("visibilitychange", h);
+  }, [p.modus, router]);
+  const [vorige, setVorige] = useState(p.waarden);
+  if (vorige !== p.waarden) {
+    setVorige(p.waarden);
+    if (!onrustig) setRegels(p.waarden.regels);
+  }
+
+  const klaar = p.regels.filter((r) => regelKlaar(p.lijst.type, regels[r.id])).length;
+  const open = p.regels.filter((r) => !regelKlaar(p.lijst.type, regels[r.id]));
+  const zichtbaar = alleenOpen ? open : p.regels;
+  const isBestel = p.lijst.type === "bestel";
+
+  const rondAf = () =>
+    start(async () => {
+      setFout(null);
+      await leegWachtrij();
+      if (mislukt.current.size) return setFout("Niet alles is bewaard. Controleer je verbinding en probeer opnieuw.");
+      const r = await rondAfActie({ ...doel, toelichting });
+      if (!r.ok) return setFout(r.fout);
+      router.push(p.terug);
+    });
+
+  const corrigeer = () =>
+    start(async () => {
+      setFout(null);
+      const schoon = Object.fromEntries(Object.entries(regels).map(([k, w]) => [k, zonderWie(w)]));
+      const r = await corrigeerActie({ vorigeId: p.afgerond!.id, regels: schoon, toelichting, reden });
+      if (!r.ok) return setFout(r.fout);
+      router.push(`${p.basisUrl}?datum=${p.datum}`);
+      router.refresh();
+    });
+
+  const wie = (w: RegelWaarde | undefined) =>
+    w?.op ? `${voornaam(w.door === p.ik.id ? p.ik.naam : p.namen[w.door ?? ""])} · ${tijd(new Date(w.op))}` : "";
+
+  const kopregel = p.lijst.voorMorgen ? `Voor morgen (${p.morgen}) · dagkaart van ${p.dagkaart}` : `Dagkaart van ${p.dagkaart}`;
+  const bestelRegels = isBestel ? p.regels.filter((r) => regels[r.id]?.bestel) : [];
+
+  return (
+    <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-4 pb-32 sm:px-8">
+      <div className="sticky top-16 z-10 -mx-4 bg-background/95 px-4 pt-1 pb-3 backdrop-blur sm:-mx-8 sm:px-8">
+        <h1 className="text-[22px] leading-tight font-bold">{p.lijst.naam}</h1>
+        <div className="flex flex-wrap items-center gap-x-4">
+          <p className="flex-1 text-sm text-muted-foreground" aria-live="polite">
+            {isBestel ? `${klaar} van ${p.regels.length} ingevuld` : `${klaar} van ${p.regels.length} klaar`} · {kopregel}
+          </p>
+          {bewerk && !isBestel && (
+            <button
+              type="button"
+              role="switch"
+              aria-checked={alleenOpen}
+              onClick={() => setAlleenOpen((x) => !x)}
+              className="flex min-h-12 items-center gap-2.5 text-sm text-muted-foreground"
+            >
+              <span className={cn("relative h-6 w-10 rounded-full border border-border bg-secondary transition-colors", alleenOpen && "border-messing bg-messing")}>
+                <span className={cn("absolute top-0.5 left-0.5 size-[18px] rounded-full bg-muted-foreground transition-transform", alleenOpen && "translate-x-4 bg-background")} />
+              </span>
+              Alleen open tonen
+            </button>
+          )}
+        </div>
+        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-secondary">
+          <div className="h-full rounded-full bg-messing transition-[width]" style={{ width: `${p.regels.length ? (klaar / p.regels.length) * 100 : 0}%` }} />
+        </div>
+      </div>
+
+      {p.melding && (
+        <p className="mb-3 rounded-xl border border-waarschuwing/40 bg-waarschuwing/10 px-4 py-3 text-sm text-waarschuwing">
+          {p.melding.soort === "leeg"
+            ? `Dagkaart leeg: voor ${p.dagkaart} staan bij deze lijst geen normen. Vul ze aan of bevestig in Beheer dat leeg juist is.`
+            : `${p.melding.aantal} ${p.melding.aantal === 1 ? "norm ontbreekt" : "normen ontbreken"} op deze dagkaart. Vul ze aan in Beheer.`}
+        </p>
+      )}
+
+      {p.lijst.instructie && (
+        <p className="mb-3 rounded-xl border-l-3 border-messing bg-card px-4 py-3 whitespace-pre-line text-muted-foreground">
+          <MetLinks tekst={p.lijst.instructie} />
+        </p>
+      )}
+
+      {p.regels.length === 0 ? (
+        <p className="rounded-2xl bg-card px-5 py-6 text-muted-foreground">Op deze dag staan er geen regels op deze lijst.</p>
+      ) : (
+        <fieldset disabled={!klaarVoorGebruik || !bewerk} className="contents">
+          <legend className="sr-only">{p.lijst.naam}</legend>
+          <div className="rounded-2xl bg-card p-1.5">
+            {(isBestel || p.lijst.type === "inventaris") && <Kolommen lijst={p.lijst} />}
+            {zichtbaar.map((r, i) => (
+              <Rij
+                key={r.id}
+                lijst={p.lijst}
+                regel={r}
+                nr={p.regels.indexOf(r) + 1}
+                eerste={i === 0}
+                w={regels[r.id]}
+                wie={wie(regels[r.id])}
+                zet={zet}
+                bewerk={bewerk}
+              />
+            ))}
+            {alleenOpen && zichtbaar.length === 0 && <p className="px-4 py-5 text-muted-foreground">Alles is klaar.</p>}
+          </div>
+        </fieldset>
+      )}
+
+      {isBestel && (
+        <section aria-labelledby="te-bestellen" className="mt-3 rounded-2xl bg-card px-5 py-4">
+          <div className="flex items-center gap-3">
+            <h2 id="te-bestellen" className="flex-1 font-semibold">
+              Te bestellen ({bestelRegels.length})
+            </h2>
+            <KopieerKnop
+              tekst={`${p.lijst.naam} voor ${p.morgen}\n${bestelRegels.map((r) => `- ${r.tekst}: ${regels[r.id]!.bestel}`).join("\n")}`}
+              uit={bestelRegels.length === 0}
+            />
+          </div>
+          <p className="mt-2 text-muted-foreground">
+            {bestelRegels.length ? (
+              bestelRegels.map((r) => (
+                <span key={r.id} className="block">
+                  {r.tekst}: <span className="text-foreground">{regels[r.id]!.bestel}</span>
+                </span>
+              ))
+            ) : (
+              "Vul hierboven bij Bestel in wat je bestelt."
+            )}
+          </p>
+        </section>
+      )}
+
+      {p.modus === "bekijken" ? (
+        toelichting && (
+          <div className="mt-4 rounded-2xl bg-card px-5 py-4">
+            <p className="text-sm text-muted-foreground">Toelichting</p>
+            <p className="whitespace-pre-line">{toelichting}</p>
+          </div>
+        )
+      ) : toelichtingOpen ? (
+        <div className="mt-4">
+          <label htmlFor="toelichting" className="mb-1.5 block text-sm text-muted-foreground">
+            Toelichting (optioneel)
+          </label>
+          <textarea
+            id="toelichting"
+            value={toelichting}
+            maxLength={2000}
+            onChange={(e) => setToelichting(e.target.value)}
+            onBlur={bewaarToelichting}
+            className="min-h-24 w-full rounded-xl border border-input bg-background px-3.5 py-3 text-base"
+          />
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setToelichtingOpen(true)}
+          className="mt-4 min-h-12 self-start rounded-xl border border-dashed border-border px-4 text-muted-foreground hover:bg-card"
+        >
+          + Toelichting toevoegen
+        </button>
+      )}
+
+      {/* Onderbalk */}
+      <div className="fixed inset-x-0 bottom-0 z-10 border-t border-border bg-background/95 backdrop-blur">
+        <div className="mx-auto flex max-w-4xl flex-wrap items-center gap-3 px-4 py-3 sm:px-8">
+          {p.modus === "invullen" && (
+            <>
+              <p className="flex min-w-0 flex-1 items-center gap-2 text-sm text-muted-foreground" aria-live="polite">
+                {status.soort === "fout" ? (
+                  <span role="alert" className="text-destructive">
+                    Niet bewaard: {status.fout}{" "}
+                    <button type="button" onClick={opnieuw} className="underline underline-offset-2">
+                      Opnieuw proberen
+                    </button>
+                  </span>
+                ) : (
+                  <>
+                    <span className={cn("size-2 rounded-full", status.soort === "bezig" || onrustig ? "bg-waarschuwing" : "bg-succes")} aria-hidden />
+                    {status.soort === "bezig" || onrustig
+                      ? "Bezig met bewaren…"
+                      : status.soort === "bewaard"
+                        ? `Automatisch bewaard om ${tijd(status.op)}`
+                        : "Wat je invult, wordt automatisch bewaard"}
+                  </>
+                )}
+              </p>
+              <Button type="button" disabled={!klaarVoorGebruik || bezig} onClick={() => setAfronden(true)}>
+                Afronden…
+              </Button>
+            </>
+          )}
+          {p.modus === "bekijken" && (
+            <>
+              <p className="min-w-0 flex-1 text-sm text-muted-foreground">
+                {p.afgerond
+                  ? `Afgerond om ${tijd(p.afgerond.op)} door ${p.afgerond.door}${p.afgerond.gecorrigeerd ? ` · gecorrigeerd door ${p.afgerond.gecorrigeerd.door} (${p.afgerond.gecorrigeerd.reden})` : ""}`
+                  : p.concept
+                    ? `Niet afgerond · laatst bijgewerkt om ${tijd(p.concept.op)} door ${p.concept.door}`
+                    : "Niet ingevuld op deze dag"}
+              </p>
+              {p.magCorrigeren && (
+                <Link href={`${p.basisUrl}?datum=${p.datum}&corrigeren=1`} className={buttonVariants({ variant: "outline" })}>
+                  Corrigeren
+                </Link>
+              )}
+            </>
+          )}
+          {p.modus === "corrigeren" && (
+            <>
+              <label htmlFor="reden" className="sr-only">
+                Reden van de correctie
+              </label>
+              <input
+                id="reden"
+                value={reden}
+                maxLength={1000}
+                onChange={(e) => setReden(e.target.value)}
+                placeholder="Reden van de correctie (verplicht)"
+                className="h-12 min-w-0 flex-1 rounded-xl border border-input bg-background px-3.5 text-base"
+              />
+              <Link href={`${p.basisUrl}?datum=${p.datum}`} className={buttonVariants({ variant: "ghost" })}>
+                Annuleren
+              </Link>
+              <Button type="button" disabled={bezig || !reden.trim()} onClick={corrigeer}>
+                Correctie opslaan
+              </Button>
+            </>
+          )}
+          {fout && p.modus !== "invullen" && (
+            <p role="alert" className="w-full text-sm text-destructive">
+              {fout}
+            </p>
+          )}
+        </div>
+      </div>
+
+      {afronden && (
+        <AfrondPaneel
+          open={open}
+          isBestel={isBestel}
+          toelichting={toelichting}
+          setToelichting={setToelichting}
+          bezig={bezig}
+          fout={fout}
+          sluit={() => setAfronden(false)}
+          rondAf={rondAf}
+        />
+      )}
+    </main>
+  );
+}
+
+function Kolommen({ lijst }: { lijst: Lijst }) {
+  return (
+    <div className="flex gap-3 px-3.5 pt-2.5 pb-1 text-xs tracking-wider text-muted-foreground uppercase" aria-hidden>
+      <span className="flex-1">Product</span>
+      <span className="w-32 sm:w-44">{lijst.kolom || "Norm"}</span>
+      {lijst.type === "bestel" ? (
+        <span className="w-28 sm:w-32">Bestel</span>
+      ) : (
+        <>
+          <span className="w-24">Voorraad</span>
+          <span className="w-24">Te pompen</span>
+          <span className="w-12 text-center">Gedaan</span>
+        </>
+      )}
+    </div>
+  );
+}
+
+function Vinkje({ aan }: { aan: boolean }) {
+  return (
+    <span className={cn("grid size-[30px] shrink-0 place-items-center rounded-[9px] border-2 border-muted-foreground/60", aan && "border-messing bg-messing")} aria-hidden>
+      {aan && <Check className="size-[18px] text-background" strokeWidth={3} />}
+    </span>
+  );
+}
+
+function Norm({ norm, groot }: { norm: string; groot?: boolean }) {
+  if (!norm) return <span className="text-sm text-waarschuwing">norm ontbreekt</span>;
+  return <span className={cn(groot && "text-[17px] font-semibold")}>{norm}</span>;
+}
+
+function Rij({
+  lijst,
+  regel,
+  nr,
+  eerste,
+  w,
+  wie,
+  zet,
+  bewerk,
+}: {
+  lijst: Lijst;
+  regel: DagRegel;
+  nr: number;
+  eerste: boolean;
+  w: RegelWaarde | undefined;
+  wie: string;
+  zet: (id: string, invoer: RegelInvoer, uitstel?: boolean) => void;
+  bewerk: boolean;
+}) {
+  const rand = cn(!eerste && "border-t border-border");
+  if (lijst.type === "checklist" || lijst.type === "hoeveelheden") {
+    const aan = w?.klaar === true;
+    return (
+      <button
+        type="button"
+        role="checkbox"
+        aria-checked={aan}
+        onClick={() => zet(regel.id, { klaar: !aan })}
+        className={cn(
+          "flex min-h-15 w-full items-center gap-3.5 rounded-xl px-3.5 py-2 text-left text-base enabled:hover:bg-secondary enabled:active:scale-[.995] disabled:opacity-100",
+          rand,
+          !bewerk && "cursor-default",
+        )}
+      >
+        {lijst.type === "checklist" && <span className="w-6 shrink-0 text-right text-sm text-muted-foreground">{nr}</span>}
+        <Vinkje aan={aan} />
+        <span className={cn("min-w-0 flex-1", aan && "text-muted-foreground")}>{regel.tekst}</span>
+        {lijst.type === "hoeveelheden" && (
+          <span className={cn("w-36 shrink-0 sm:w-48", aan && "text-muted-foreground")}>
+            <Norm norm={regel.norm} groot />
+          </span>
+        )}
+        <span className="hidden w-24 shrink-0 text-right text-xs text-muted-foreground sm:block">{aan ? wie : ""}</span>
+      </button>
+    );
+  }
+  if (lijst.type === "bestel") {
+    return (
+      <div className={cn("flex min-h-15 items-center gap-3 px-3.5 py-1.5", rand)}>
+        <span className="min-w-0 flex-1">{regel.tekst}</span>
+        <span className="w-32 sm:w-44">
+          <Norm norm={regel.norm} groot />
+        </span>
+        <input
+          aria-label={`Bestel ${regel.tekst}`}
+          value={w?.bestel ?? ""}
+          maxLength={100}
+          onChange={(e) => zet(regel.id, { bestel: e.target.value }, true)}
+          className={cn("h-12 w-28 rounded-xl border border-input bg-background px-3 text-base sm:w-32", w?.bestel && "border-messing/60")}
+        />
+      </div>
+    );
+  }
+  // Inventaris (sauzen): voorraad invullen, Te pompen rekent de app uit als de norm eenduidig is.
+  const berekend = tePompen(regel.norm, w?.voorraad);
+  const handmatig = numeriekeNorm(regel.norm) === null;
+  const aan = w?.klaar === true;
+  return (
+    <div className={cn("flex min-h-15 items-center gap-3 px-3.5 py-1.5", rand)}>
+      <span className="min-w-0 flex-1">{regel.tekst}</span>
+      <span className="w-32 sm:w-44">
+        <Norm norm={regel.norm} />
+      </span>
+      <GetalVeld label={`Voorraad ${regel.tekst}`} waarde={w?.voorraad} zet={(n) => zet(regel.id, { voorraad: n }, true)} />
+      {handmatig ? (
+        <GetalVeld label={`Te pompen ${regel.tekst}`} waarde={w?.tePompen} zet={(n) => zet(regel.id, { tePompen: n }, true)} />
+      ) : (
+        <span className="flex h-12 w-24 items-center rounded-xl bg-secondary px-3 text-muted-foreground" aria-label={`Te pompen ${regel.tekst}`}>
+          {berekend === null ? "—" : getal(berekend)}
+        </span>
+      )}
+      <button
+        type="button"
+        role="checkbox"
+        aria-checked={aan}
+        aria-label={`${regel.tekst} gedaan`}
+        onClick={() => zet(regel.id, { klaar: !aan })}
+        className="grid size-12 place-items-center rounded-xl enabled:hover:bg-secondary"
+      >
+        <Vinkje aan={aan} />
+      </button>
+    </div>
+  );
+}
+
+function GetalVeld({ label, waarde, zet }: { label: string; waarde: number | undefined; zet: (n: number | undefined) => void }) {
+  const [tekst, setTekst] = useState(waarde === undefined ? "" : getal(waarde));
+  return (
+    <input
+      aria-label={label}
+      inputMode="decimal"
+      value={tekst}
+      onChange={(e) => {
+        setTekst(e.target.value);
+        zet(leesGetal(e.target.value));
+      }}
+      className="h-12 w-24 rounded-xl border border-input bg-background px-3 text-base"
+    />
+  );
+}
+
+function KopieerKnop({ tekst, uit }: { tekst: string; uit: boolean }) {
+  const [gekopieerd, setGekopieerd] = useState(false);
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      disabled={uit}
+      onClick={async () => {
+        await navigator.clipboard.writeText(tekst);
+        setGekopieerd(true);
+        setTimeout(() => setGekopieerd(false), 1500);
+      }}
+    >
+      {gekopieerd ? "Gekopieerd ✓" : "Kopieer lijst"}
+    </Button>
+  );
+}
+
+function AfrondPaneel(p: {
+  open: DagRegel[];
+  isBestel: boolean;
+  toelichting: string;
+  setToelichting: (t: string) => void;
+  bezig: boolean;
+  fout: string | null;
+  sluit: () => void;
+  rondAf: () => void;
+}) {
+  const eerste = useRef<HTMLButtonElement>(null);
+  const { sluit } = p;
+  useEffect(() => eerste.current?.focus(), []);
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && sluit();
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [sluit]);
+  const n = p.open.length;
+  let vraag: ReactNode = "Lijst afronden?";
+  if (n && !p.isBestel) vraag = `Afronden met ${n} open ${n === 1 ? "regel" : "regels"}?`;
+  return (
+    <div className="fixed inset-0 z-30 flex items-end justify-center bg-black/55" onClick={p.sluit}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="afronden-titel"
+        onClick={(e) => e.stopPropagation()}
+        className="max-h-[85dvh] w-full max-w-2xl overflow-auto rounded-t-3xl border border-border bg-card px-6 pt-6 pb-6"
+      >
+        <h2 id="afronden-titel" className="text-xl font-semibold">
+          {vraag}
+        </h2>
+        <p className="mt-1 text-muted-foreground">Daarna kan alleen een manager de lijst nog corrigeren.</p>
+        {n > 0 && !p.isBestel && (
+          <>
+            <p className="mt-3 text-sm text-muted-foreground">Niet afgevinkt:</p>
+            <ul className="mt-1 list-disc pl-5 text-muted-foreground">
+              {p.open.slice(0, 12).map((r) => (
+                <li key={r.id}>{r.tekst}</li>
+              ))}
+              {n > 12 && <li>en nog {n - 12} andere</li>}
+            </ul>
+          </>
+        )}
+        <label htmlFor="af-toelichting" className="mt-4 mb-1.5 block text-sm text-muted-foreground">
+          Toelichting (optioneel)
+        </label>
+        <textarea
+          id="af-toelichting"
+          value={p.toelichting}
+          maxLength={2000}
+          onChange={(e) => p.setToelichting(e.target.value)}
+          placeholder={n && !p.isBestel ? "Bijv. waarom een regel open is gebleven" : undefined}
+          className="min-h-24 w-full rounded-xl border border-input bg-background px-3.5 py-3 text-base"
+        />
+        {p.fout && (
+          <p role="alert" className="mt-2 text-sm text-destructive">
+            {p.fout}
+          </p>
+        )}
+        <div className="mt-4 flex justify-end gap-2.5">
+          <Button ref={eerste} type="button" variant="outline" onClick={p.sluit}>
+            Verder invullen
+          </Button>
+          <Button type="button" disabled={p.bezig} onClick={p.rondAf}>
+            Ja, afronden
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -85,6 +85,13 @@
       "when": 1796643209904,
       "tag": "0011_registraties_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796812754775,
+      "tag": "0012_taken",
+      "breakpoints": true
     }
   ]
 }

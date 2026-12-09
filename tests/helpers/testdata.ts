@@ -34,3 +34,23 @@ export function testGebruiker(sleutel: string): TestGebruiker {
   if (!g) throw new Error(`Onbekende testgebruiker: ${sleutel}`);
   return g;
 }
+
+/** Nep-lijsten voor Taken & checklists (geen echte bedrijfsinhoud), per vestiging. */
+const ALLE_DAGEN = [true, true, true, true, true, true, true];
+const regels = (teksten: string[], norm = "") =>
+  teksten.map((tekst, i) => ({ id: `R00${i + 1}`, tekst, normen: Array(7).fill(norm) as string[], dagen: ALLE_DAGEN, bron: [] }));
+export const testTaken = (vestiging: string) => ({
+  vestiging,
+  lijsten: [
+    {
+      naam: "Test openlijst",
+      volgorde: 10,
+      definitie: { type: "checklist", afdeling: "foh", moment: "opening", voorMorgen: false, instructie: "Test instructie", kolom: "", dagen: ALLE_DAGEN, regels: regels(["Test taak licht", "Test taak muziek", "Test taak kassa"]) },
+    },
+    {
+      naam: "Test bestellijst",
+      volgorde: 60,
+      definitie: { type: "bestel", afdeling: "keuken", moment: "sluiting", voorMorgen: true, instructie: "", kolom: "Nodig", dagen: ALLE_DAGEN, regels: regels(["Test product A", "Test product B"], "4 dozen") },
+    },
+  ],
+});

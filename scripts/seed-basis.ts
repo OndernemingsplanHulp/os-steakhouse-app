@@ -9,7 +9,7 @@
 import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
-import { TEST_GEBRUIKERS, TEST_VESTIGINGEN, TEST_WACHTWOORD, type TestGebruiker } from "../tests/helpers/testdata";
+import { TEST_GEBRUIKERS, TEST_VESTIGINGEN, TEST_WACHTWOORD, testTaken, type TestGebruiker } from "../tests/helpers/testdata";
 
 const LOKAAL = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
 
@@ -51,6 +51,7 @@ export async function zaaiBasis(
   const { gebruikerRol, vestiging } = await import("../src/kern/db/schema");
   const handboek = await import("../src/modules/handboek/service");
   const registraties = await import("../src/modules/registraties/service");
+  const taken = await import("../src/modules/registraties/taken-service");
 
   const beheerPool = new Pool({ connectionString: beheerUrl, max: 1 });
   const beheer = drizzle(beheerPool, { casing: "snake_case" });
@@ -101,6 +102,8 @@ export async function zaaiBasis(
 
     // Registraties: de standaardformulieren (FOH-logboek, kastelling) per vestiging.
     await registraties.installeerStandaardFormulieren(beheerderId);
+    // Taken & checklists: nep-lijsten per vestiging.
+    for (const v of TEST_VESTIGINGEN) await taken.importeerLijsten(beheerderId, testTaken(v.code));
 
     // Handboek: één testhoofdstuk met nep-inhoud (geen echte bedrijfsprocedures).
     const hoofdstuk = await handboek.maakHoofdstuk(beheerderId, {

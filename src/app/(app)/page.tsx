@@ -78,6 +78,7 @@ export default async function Startscherm() {
                   titel="Taken & checklists"
                   uitleg="Openings- en sluitlijsten afvinken"
                   icoon={<ListChecks {...lijn} />}
+                  href="/taken"
                 />
               </li>
               <li className={cn(!beheerder && "col-span-2")}>

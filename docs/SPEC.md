@@ -701,7 +701,7 @@ Technische uitwerking (grafiekbibliotheek, widgetmodel, importwijze) wordt bepaa
 
 ### 10.5 Taken & checklists (besloten 2026-12-07, herzien 2026-12-09)
 
-Doel: terugkerende werkzaamheden (openings- en sluitlijsten, dag-MEP, productie, uithalen, bestellen, inventarisatie) uitvoeren, afvinken en afronden, en later terugvinden. Voor de gebruiker een **eigen onderdeel** met eigen tegel; technisch een **soort registratie** binnen de module Registraties (zelfde basis: formulier → versie → onveranderbare registratie, §10.2). Geen apart taakbeheersysteem. Ontwerp: `docs/ontwerp/taken-checklists-voorstel.html` (v2, goedgekeurd 2026-12-09 op hoofdlijnen).
+Doel: terugkerende werkzaamheden (openings- en sluitlijsten, dag-MEP, productie, uithalen, bestellen, inventarisatie) uitvoeren, afvinken en afronden, en later terugvinden. Voor de gebruiker een **eigen onderdeel** met eigen tegel; technisch een **soort registratie** binnen de module Registraties (zelfde basis: formulier → versie → onveranderbare registratie, §10.2). Geen apart taakbeheersysteem. Ontwerp: `docs/ontwerp/taken-checklists-voorstel.html` (v3 na UX-toets, goedgekeurd 2026-12-09).
 
 **Inhoud.** Bron per vestiging: het Word-importdocument van Os (Heiloo: `Os_Steakhouse_Taken_checklists_Heiloo_import_herzien.docx`, formaat OS-WORD-1; Heerhugowaard volgt met dezelfde structuur en eigen inhoud). Inhoud **letterlijk** overnemen, ook vermoedelijke fouten en teksten als "X", "? dozen", "voldoende", "checken"; corrigeren doet de manager of beheerder later in de app. Oude statusmarkeringen van papier ("JA", "nog niet", vooraf ingevulde bestelaantallen) worden **niet** overgenomen. De telefonische aannamelijst valt buiten dit onderdeel.
 
@@ -721,9 +721,9 @@ Bij elke lijst: optionele **instructie** (vaste tekst) en onder elke uitvoering 
 
 **Berekening.** Alleen de sauzen-inventarisatie: Te pompen = max(0, Totaal nodig − Voorraad), in dezelfde eenheid, en alleen als de norm een eenduidig getal met eenheid is ("12 kratten"); anders (bijv. "1 krat ruim vol") vult de gebruiker Te pompen zelf in. In code met tests, zoals de andere rekenmodellen. Bestellijsten rekenen niets uit en versturen niets.
 
-**Navigatie.** Beheerder: eerst vestiging kiezen; manager en medewerker direct naar de eigen vestiging. Het overzicht opent op **vandaag** (andere weekdag te kiezen), met tabbladen **Front of house / Keuken**, en de lijsten in de volgorde van de dienst met per lijst de stand: nog niet gestart, concept of afgerond.
+**Navigatie.** Beheerder: eerst vestiging kiezen; manager en medewerker direct naar de eigen vestiging. Het overzicht opent op **vandaag** (met ‹ › naar andere dagen; die zijn **alleen te bekijken**), met tabbladen **Front of house / Keuken** (met het aantal open lijsten), en de lijsten in de volgorde van de dienst gegroepeerd per moment (opening, overdag, sluiting). Per lijst één voortgangsindicator (bijv. 4/11) en wie hem het laatst bijwerkte; bestellijsten staan samen in één groep; afgeronde lijsten zakken compact naar onderen.
 
-**Uitvoeren.** Elke uitvoering begint **leeg** (alle vinkjes uit, invoervelden leeg); alleen vaste teksten, instructies en normen staan er. Normen zijn tijdens het uitvoeren **niet** te wijzigen. Concept opslaan, afronden (ook met open punten) en corrigeren met reden werken **zoals bij Registraties** (§10.2): één registratie per lijst, vestiging en werkdatum; concept tussentijds opslaan; afgerond = onveranderbaar; correctie = nieuwe versie met verplichte reden. Waarschuwen bij weggaan met niet-opgeslagen wijzigingen.
+**Uitvoeren.** Elke uitvoering begint **leeg** (alle vinkjes uit, invoervelden leeg); alleen vaste teksten, instructies en normen staan er. Normen zijn tijdens het uitvoeren **niet** te wijzigen. Alleen de lijsten van **vandaag** zijn in te vullen. Elke wijziging (vinkje, invoer) wordt **direct automatisch bewaard** in het concept, per regel, zodat collega's op andere apparaten elkaar niet overschrijven; bij een afgevinkte regel staat wie en hoe laat. Afronden is een bewuste stap: een paneel noemt de open regels en vraagt om een optionele toelichting; afronden met open punten mag. Verder **zoals bij Registraties** (§10.2): één registratie per lijst, vestiging en werkdatum; afgerond = onveranderbaar; correctie (manager/beheerder) = nieuwe versie met verplichte reden. Hulpmiddelen: voortgang bovenaan, "Alleen open tonen", bij bestellijsten een samenvatting "Te bestellen" met kopieerknop; geen "alles afvinken".
 
 **Vastgelegd.** Lijstversie (met de normen van die versie), vestiging, werkdatum, uitvoerder, tijdstip, ingevulde waarden en toelichting. Een wijziging aan een lijst verandert eerder ingevulde lijsten niet.
 
@@ -739,7 +739,7 @@ Bij elke lijst: optionele **instructie** (vaste tekst) en onder elke uitvoering 
 
 **Niet bouwen:** planning, herinneringen of "te laat"-signalering, toewijzen aan personen, automatisch bestellen of mailen, berekeningen buiten de sauzen-inventarisatie, de telefonische aannamelijst.
 
-Datamodel (concept, indicatief): `registratie_formulier` krijgt `soort` (`formulier` | `taak`), lijsttype, afdeling, categorie, doeldag en volgorde; `registratie_formulier_versie.definitie` bevat de regels met normen per weekdag, geldige dagen en bron-ID's (Zod-schema in code); `registratie.waarden` bevat per regel de invoer en de toelichting.
+Datamodel (gebouwd): `registratie_formulier.soort` (`formulier` | `taak`) en `volgorde`; lijsttype, afdeling, moment, "voor morgen", instructie, normkolom, dagen van de lijst, "Leeg is juist" per dag en de regels (normen per dagkaart, dagen per regel, bron-ID's) staan in `registratie_formulier_versie.definitie` (Zod: `src/modules/registraties/taken.ts`); `registratie.waarden` bevat per regel de invoer met wie/wanneer en de toelichting; `registratie.uitkomsten` de voortgang en (sauzen) het berekende Te pompen. Rechten: voorlopig die van Registraties (managers en beheerders).
 
 ---
 

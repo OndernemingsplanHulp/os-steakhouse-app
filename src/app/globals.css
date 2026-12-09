@@ -113,3 +113,9 @@
   height: 0;
   pointer-events: none;
 }
+
+/* Printweergave van Taken & checklists: A4, wit, alleen het blad. */
+@page { size: A4; margin: 14mm 15mm; }
+@media print {
+  html, body { background: #fff !important; color: #000; }
+}

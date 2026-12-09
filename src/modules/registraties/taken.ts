@@ -1,0 +1,179 @@
+/**
+ * Taken & checklists (SPEC §10.5): de definitie van een lijst (weeklijst) en de pure regels
+ * eromheen. Een lijst is een registratieformulier met soort "taak". Per regel staan de normen per
+ * dagkaart (ma–zo) en op welke dagen de regel geldt. Lege norm = "norm ontbreekt", nooit nul.
+ */
+import { z } from "zod";
+
+export const DAGEN = ["ma", "di", "wo", "do", "vr", "za", "zo"] as const;
+export const DAGNAMEN = ["maandag", "dinsdag", "woensdag", "donderdag", "vrijdag", "zaterdag", "zondag"] as const;
+export const LIJSTTYPES = ["checklist", "hoeveelheden", "bestel", "inventaris"] as const;
+export const AFDELINGEN = ["foh", "keuken"] as const;
+export const MOMENTEN = ["opening", "overdag", "sluiting"] as const;
+
+export type Lijsttype = (typeof LIJSTTYPES)[number];
+export type Afdeling = (typeof AFDELINGEN)[number];
+
+export const AFDELING_NAAM: Record<Afdeling, string> = { foh: "Front of house", keuken: "Keuken" };
+export const MOMENT_NAAM: Record<(typeof MOMENTEN)[number], string> = { opening: "Opening", overdag: "Overdag", sluiting: "Sluiting" };
+export const TYPE_NAAM: Record<Lijsttype, string> = {
+  checklist: "Checklist",
+  hoeveelheden: "Hoeveelhedenlijst",
+  bestel: "Bestellijst",
+  inventaris: "Inventarisatielijst",
+};
+
+const week = <T extends z.ZodType>(s: T) => z.array(s).length(7);
+
+export const regelSchema = z.object({
+  /** Vaste sleutel binnen de lijst (bijv. "R001"); waarden en een latere herimport hangen eraan. */
+  id: z.string().regex(/^[A-Za-z0-9_-]{1,40}$/, "Ongeldige regelsleutel."),
+  tekst: z.string().trim().min(1, "Een regel heeft tekst nodig.").max(500),
+  /** Norm per dagkaart ma–zo; "" = norm ontbreekt. Alleen bij lijsten met een normkolom. */
+  normen: week(z.string().trim().max(200)),
+  /** Op welke dagen de regel op de lijst staat. */
+  dagen: week(z.boolean()),
+  /** Bron-ID's uit het Word-document (Lijst-ID/Regel-ID), voor een latere herimport. */
+  bron: z.array(z.string().max(80)).max(14).default([]),
+});
+
+export const lijstSchema = z
+  .object({
+    type: z.enum(LIJSTTYPES),
+    afdeling: z.enum(AFDELINGEN),
+    moment: z.enum(MOMENTEN),
+    /** Uithalen en bestellen: bedoeld voor morgen, maar met de dagkaart van vandaag (geen verschuiving). */
+    voorMorgen: z.boolean().default(false),
+    instructie: z.string().trim().max(4000).default(""),
+    /** Kop van de normkolom, bijv. "Uithalen", "Nodig", "Totaal nodig". */
+    kolom: z.string().trim().max(40).default(""),
+    /** Op welke dagen de lijst zelf op het overzicht staat. */
+    dagen: week(z.boolean()),
+    /** Dagkaart bewust leeg ("Leeg is juist"): dan geen melding meer. */
+    leegJuist: week(z.boolean()).default([false, false, false, false, false, false, false]),
+    regels: z.array(regelSchema).min(1, "Een lijst heeft minstens één regel.").max(200),
+  })
+  .superRefine((l, ctx) => {
+    const ids = new Set<string>();
+    for (const r of l.regels) {
+      if (ids.has(r.id)) ctx.addIssue({ code: "custom", message: `Regelsleutel ${r.id} komt dubbel voor.` });
+      ids.add(r.id);
+    }
+  });
+
+export type Lijst = z.infer<typeof lijstSchema>;
+export type Regel = z.infer<typeof regelSchema>;
+
+export const heeftNormen = (type: Lijsttype) => type !== "checklist";
+
+// ---------------------------------------------------------------- dagen
+
+/** Index 0–6 (ma–zo) van een datum JJJJ-MM-DD. */
+export function dagIndex(datum: string): number {
+  const d = new Date(`${datum}T12:00:00Z`).getUTCDay(); // 0 = zondag
+  return (d + 6) % 7;
+}
+
+export function verschuif(datum: string, dagen: number): string {
+  const d = new Date(`${datum}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + dagen);
+  return d.toISOString().slice(0, 10);
+}
+
+/** De regels die op deze dag op de lijst staan, met de norm van die dagkaart. */
+export function regelsVoorDag(l: Lijst, dag: number) {
+  return l.regels.filter((r) => r.dagen[dag]).map((r) => ({ id: r.id, tekst: r.tekst, norm: heeftNormen(l.type) ? r.normen[dag]! : "" }));
+}
+export type DagRegel = ReturnType<typeof regelsVoorDag>[number];
+
+/** Melding voor managers en beheerders: dagkaart helemaal leeg, of een aantal normen ontbreekt. */
+export function normMelding(l: Lijst, dag: number): { soort: "leeg" } | { soort: "ontbreekt"; aantal: number } | null {
+  if (!heeftNormen(l.type)) return null;
+  const regels = regelsVoorDag(l, dag);
+  const leeg = regels.filter((r) => !r.norm).length;
+  if (leeg === 0 || regels.length === 0) return null;
+  if (leeg === regels.length) return l.leegJuist[dag] ? null : { soort: "leeg" };
+  return { soort: "ontbreekt", aantal: leeg };
+}
+
+// ---------------------------------------------------------------- invoer
+
+/** Wat je per regel invult. `door`/`op` zet de server: wie het laatst iets aan de regel deed. */
+export const regelInvoerSchema = z
+  .object({
+    klaar: z.boolean().optional(),
+    bestel: z.string().trim().max(100).optional(),
+    voorraad: z.number().min(0).max(100000).optional(),
+    tePompen: z.number().min(0).max(100000).optional(),
+  })
+  .strict();
+export type RegelInvoer = z.infer<typeof regelInvoerSchema>;
+export type RegelWaarde = RegelInvoer & { door?: string; op?: string };
+export type TaakWaarden = { regels: Record<string, RegelWaarde>; toelichting?: string };
+
+const VELDEN: Record<Lijsttype, readonly (keyof RegelInvoer)[]> = {
+  checklist: ["klaar"],
+  hoeveelheden: ["klaar"],
+  bestel: ["bestel"],
+  inventaris: ["voorraad", "tePompen", "klaar"],
+};
+
+/** Houdt alleen de velden over die bij dit lijsttype horen; lege tekst = niet ingevuld. */
+export function schoonInvoer(type: Lijsttype, invoer: RegelInvoer): RegelInvoer {
+  const uit: RegelInvoer = {};
+  for (const k of VELDEN[type]) {
+    const v = invoer[k];
+    if (v === undefined || v === "" || v === false) continue;
+    (uit as Record<string, unknown>)[k] = v;
+  }
+  return uit;
+}
+
+const leeg = (w: RegelInvoer | undefined) => !w || Object.keys(w).filter((k) => k !== "door" && k !== "op").length === 0;
+
+/** Ruwe (concept)waarden → alleen geldige invoer voor de regels van deze dag. */
+export function passendeTaakWaarden(l: Lijst, dag: number, ruw: unknown): TaakWaarden {
+  const r = (ruw && typeof ruw === "object" ? ruw : {}) as { regels?: Record<string, unknown>; toelichting?: unknown };
+  const regels: Record<string, RegelWaarde> = {};
+  for (const regel of regelsVoorDag(l, dag)) {
+    const x = r.regels?.[regel.id] as Record<string, unknown> | undefined;
+    if (!x) continue;
+    const p = regelInvoerSchema.safeParse({ klaar: x.klaar, bestel: x.bestel, voorraad: x.voorraad, tePompen: x.tePompen });
+    if (!p.success) continue;
+    const w = schoonInvoer(l.type, p.data);
+    if (leeg(w)) continue;
+    regels[regel.id] = { ...w, ...(typeof x.door === "string" ? { door: x.door } : {}), ...(typeof x.op === "string" ? { op: x.op } : {}) };
+  }
+  const toelichting = typeof r.toelichting === "string" ? r.toelichting.trim().slice(0, 2000) : "";
+  return toelichting ? { regels, toelichting } : { regels };
+}
+
+/** Is de regel "klaar"? Bestellijst: iets ingevuld bij Bestel. */
+export function regelKlaar(type: Lijsttype, w: RegelWaarde | undefined): boolean {
+  if (!w) return false;
+  return type === "bestel" ? !!w.bestel : w.klaar === true;
+}
+
+export function voortgang(l: Lijst, dag: number, w: TaakWaarden) {
+  const regels = regelsVoorDag(l, dag);
+  const klaar = regels.filter((r) => regelKlaar(l.type, w.regels[r.id])).length;
+  return { klaar, totaal: regels.length, open: regels.filter((r) => !regelKlaar(l.type, w.regels[r.id])) };
+}
+
+// ---------------------------------------------------------------- sauzen: te pompen
+
+/** Een eenduidige norm is een getal met eenheid, bijv. "12 kratten" of "1,5 krat". */
+export function numeriekeNorm(norm: string): number | null {
+  const m = /^(\d+(?:[.,]\d+)?)\s*[a-zA-Z]+$/.exec(norm.trim());
+  return m ? Number(m[1]!.replace(",", ".")) : null;
+}
+
+/** Te pompen = max(0, norm − voorraad); `null` als de norm niet eenduidig is of de voorraad leeg. */
+export function tePompen(norm: string, voorraad: number | undefined): number | null {
+  const n = numeriekeNorm(norm);
+  if (n === null || voorraad === undefined) return null;
+  return Math.max(0, Math.round((n - voorraad) * 100) / 100);
+}
+
+/** Getal zoals in Nederland: komma als decimaalteken. */
+export const getal = (n: number) => String(n).replace(".", ",");

@@ -33,6 +33,8 @@ export const registratieFormulier = pgTable(
     // NULL = algemeen (alle vestigingen).
     vestigingId: uuid().references(() => vestiging.id),
     naam: text().notNull(),
+    // "formulier" = registratie (§10.2); "taak" = lijst van Taken & checklists (§10.5).
+    soort: text().notNull().default("formulier"),
     // Vaste rekenwijze in code (bijv. kastelling); alleen via code/installatie te zetten.
     rekenmodel: text(),
     // Eerdere of andere namen waaronder het handboek naar dit formulier verwijst.
@@ -44,7 +46,10 @@ export const registratieFormulier = pgTable(
       .references(() => gebruiker.id),
     aangemaaktOp: tijd().notNull().defaultNow(),
   },
-  (t) => [index("registratie_formulier_vestiging_idx").on(t.vestigingId)],
+  (t) => [
+    index("registratie_formulier_vestiging_idx").on(t.vestigingId),
+    check("registratie_formulier_soort", sql`${t.soort} in ('formulier', 'taak')`),
+  ],
 );
 
 export const registratieFormulierVersie = pgTable(

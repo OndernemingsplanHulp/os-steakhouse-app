@@ -35,3 +35,4 @@ Eén regel per afgeronde taak. Nieuwste onderaan.
 | 2026-12-09 | M3 | Taken & checklists: herzien Heiloo-document gecontroleerd tegen de bronbijlage, ontwerpvoorstel v2 (incl. printen), SPEC §10.5, besluiten en M3-stroom D bijgewerkt |
 | 2026-12-09 | M3 | Taken & checklists: dagkaart = uitvoeringsdag (geen verschuiving), melding "Dagkaart leeg" in ontwerp en SPEC |
 | 2026-12-09 | M3 | Taken & checklists: UX-toets en ontwerpvoorstel v3 (automatisch bewaren, afrondpaneel, compacter overzicht, bestelsamenvatting, beheer-paneel) |
+| 2026-12-09 | M3 | Taken & checklists gebouwd (ontwerp v3): overzicht per dag met FOH/Keuken, invullen met automatisch bewaren per regel, afrondpaneel, correctie, printweergave, weeklijst-editor in beheer, import Heiloo (buiten Git); unit-, integratie- (mag wel/mag niet, RLS) en e2e-tests |

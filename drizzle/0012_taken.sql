@@ -1,0 +1,2 @@
+ALTER TABLE "registratie_formulier" ADD COLUMN "soort" text DEFAULT 'formulier' NOT NULL;--> statement-breakpoint
+ALTER TABLE "registratie_formulier" ADD CONSTRAINT "registratie_formulier_soort" CHECK ("registratie_formulier"."soort" in ('formulier', 'taak'));

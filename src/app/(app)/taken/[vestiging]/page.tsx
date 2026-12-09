@@ -1,0 +1,201 @@
+import Link from "next/link";
+import { Check, ChevronLeft, ChevronRight } from "lucide-react";
+import { vereisGebruiker } from "@/kern/auth/sessie";
+import { buttonVariants } from "@/kern/ui/button";
+import { NietGevonden } from "@/kern/ui/niet-gevonden";
+import { cn } from "@/kern/ui/utils";
+import { AFDELING_NAAM, AFDELINGEN, DAGNAMEN, dagIndex, MOMENT_NAAM, MOMENTEN, verschuif, type Afdeling } from "@/modules/registraties/taken";
+import { takenOverzicht, takenVestigingen, type LijstStand } from "@/modules/registraties/taken-service";
+import { dagNaam, tijd } from "../../registraties/weergave";
+import { Werkbalk } from "../../werkbalk";
+import { Ring } from "../ring";
+
+type Props = { params: Promise<{ vestiging: string }>; searchParams: Promise<{ datum?: string; afd?: string }> };
+
+/**
+ * Overzicht van één vestiging (ontwerp v3, scherm 2): de dag als kop met ‹ ›, tabbladen Front of
+ * house / Keuken, lijsten per moment in de volgorde van de dienst, bestellijsten als één groep en
+ * afgeronde lijsten compact onderaan. Andere dagen zijn alleen te bekijken.
+ */
+export default async function TakenOverzicht({ params, searchParams }: Props) {
+  const { vestiging: code } = await params;
+  const { datum, afd } = await searchParams;
+  const gebruiker = await vereisGebruiker();
+  const data = await takenOverzicht(gebruiker.id, code, datum);
+  if (!data) {
+    return (
+      <>
+        <Werkbalk terug="/taken" titel="Taken & checklists" />
+        <NietGevonden />
+      </>
+    );
+  }
+  const meerVestigingen = (await takenVestigingen(gebruiker.id)).length > 1;
+  const afdeling: Afdeling = afd === "foh" || afd === "keuken" ? afd : "foh";
+  const basis = `/taken/${code.toLowerCase()}`;
+  const url = (d: string, a: Afdeling = afdeling) => `${basis}?${new URLSearchParams({ ...(d !== data.vandaag ? { datum: d } : {}), afd: a })}`;
+  const isVandaag = data.datum === data.vandaag;
+  const lijsten = data.lijsten.filter((l) => l.afdeling === afdeling);
+  const open = lijsten.filter((l) => l.stand !== "afgerond");
+  const morgen = DAGNAMEN[(dagIndex(data.datum) + 1) % 7];
+  const lijstUrl = (l: LijstStand) => `${basis}/${l.id}${isVandaag ? "" : `?datum=${data.datum}`}`;
+
+  return (
+    <>
+      <Werkbalk
+        terug={meerVestigingen ? "/taken" : "/"}
+        titel={`Taken & checklists · ${data.vestiging.naam}`}
+        acties={
+          data.magBeheren && (
+            <Link href={`/taken/beheer?vestiging=${code.toLowerCase()}`} className={buttonVariants({ variant: "tekst" })}>
+              Beheer
+            </Link>
+          )
+        }
+      />
+      <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-4 pt-1 pb-16 sm:px-8">
+        <div className="mb-3 flex items-center gap-2">
+          <Link href={url(verschuif(data.datum, -1))} aria-label="Vorige dag" className={cn(buttonVariants({ variant: "outline", size: "icon" }), "shrink-0")}>
+            <ChevronLeft aria-hidden className="size-6" />
+          </Link>
+          <h1 className="min-w-0 flex-1 px-1 text-[22px] leading-tight font-bold">
+            {isVandaag ? `Vandaag, ${dagNaam(data.datum).toLowerCase()}` : dagNaam(data.datum)}
+            <span className="block text-sm font-normal text-muted-foreground">
+              {isVandaag ? "Je kunt alleen de lijsten van vandaag invullen" : "Alleen te bekijken"}
+            </span>
+          </h1>
+          {!isVandaag && (
+            <Link href={url(data.vandaag)} className={buttonVariants({ variant: "outline" })}>
+              Vandaag
+            </Link>
+          )}
+          <Link href={url(verschuif(data.datum, 1))} aria-label="Volgende dag" className={cn(buttonVariants({ variant: "outline", size: "icon" }), "shrink-0")}>
+            <ChevronRight aria-hidden className="size-6" />
+          </Link>
+        </div>
+
+        <nav aria-label="Afdeling" className="flex gap-1 rounded-2xl bg-card p-1">
+          {AFDELINGEN.map((a) => {
+            const n = data.lijsten.filter((l) => l.afdeling === a && l.stand !== "afgerond").length;
+            return (
+              <Link
+                key={a}
+                href={url(data.datum, a)}
+                aria-current={a === afdeling ? "page" : undefined}
+                className={cn(
+                  "flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl text-base text-muted-foreground",
+                  a === afdeling && "bg-secondary font-semibold text-foreground shadow-[inset_0_-2px_0_var(--messing)]",
+                )}
+              >
+                {AFDELING_NAAM[a]}
+                <span className="text-sm font-normal text-muted-foreground">{n} open</span>
+              </Link>
+            );
+          })}
+        </nav>
+
+        {lijsten.length === 0 && <p className="mt-10 text-center text-muted-foreground">Geen lijsten op deze dag.</p>}
+
+        {MOMENTEN.map((m) => {
+          const hier = open.filter((l) => l.moment === m);
+          if (hier.length === 0) return null;
+          const bestel = hier.filter((l) => l.type === "bestel");
+          const eersteBestel = hier.findIndex((l) => l.type === "bestel");
+          return (
+            <section key={m} aria-labelledby={`moment-${m}`}>
+              <h2 id={`moment-${m}`} className="mt-6 mb-2 ml-1 text-[13px] font-semibold tracking-wider text-muted-foreground uppercase">
+                {MOMENT_NAAM[m]}
+              </h2>
+              <ul className="flex flex-col gap-2">
+                {hier.map((l, i) => {
+                  if (l.type === "bestel" && i !== eersteBestel) return null;
+                  if (l.type === "bestel") {
+                    return (
+                      <li key="bestel">
+                        <p className="mt-1 mb-1.5 ml-1 text-sm text-muted-foreground">
+                          Bestellen <span className="text-messing">voor morgen ({morgen})</span>
+                        </p>
+                        <ul className="overflow-hidden rounded-2xl bg-card" aria-label="Bestellen">
+                          {bestel.map((b) => (
+                            <li key={b.id} className="border-t border-border first:border-t-0">
+                              <LijstRegel l={b} href={lijstUrl(b)} morgen={morgen} groep />
+                            </li>
+                          ))}
+                        </ul>
+                      </li>
+                    );
+                  }
+                  return (
+                    <li key={l.id}>
+                      <LijstRegel l={l} href={lijstUrl(l)} morgen={morgen} />
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          );
+        })}
+
+        {lijsten.some((l) => l.stand === "afgerond") && (
+          <section aria-labelledby="afgerond">
+            <h2 id="afgerond" className="mt-6 mb-2 ml-1 text-[13px] font-semibold tracking-wider text-muted-foreground uppercase">
+              Afgerond
+            </h2>
+            <ul className="flex flex-col gap-2">
+              {lijsten
+                .filter((l) => l.stand === "afgerond")
+                .map((l) => (
+                  <li key={l.id}>
+                    <Link
+                      href={lijstUrl(l)}
+                      className="flex min-h-13 items-center gap-3 rounded-2xl border border-border px-4 py-2 hover:bg-card focus-visible:ring-3 focus-visible:ring-ring/60 focus-visible:outline-none"
+                    >
+                      <Check aria-hidden className="size-5 text-succes" />
+                      <span className="min-w-0 flex-1 truncate text-muted-foreground">{l.naam}</span>
+                      <span className="text-sm text-succes">
+                        {l.klaar}/{l.totaal} · {l.laatst ? `${tijd(l.laatst.op)} · ${l.laatst.naam}` : ""}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+            </ul>
+          </section>
+        )}
+      </main>
+    </>
+  );
+}
+
+function LijstRegel({ l, href, morgen, groep }: { l: LijstStand; href: string; morgen: string | undefined; groep?: boolean }) {
+  const onder =
+    l.stand === "bezig" && l.laatst
+      ? `Bijgewerkt ${tijd(l.laatst.op)} door ${l.laatst.naam}`
+      : l.voorMorgen && !groep
+        ? `Voor morgen (${morgen})`
+        : "Nog niet begonnen";
+  return (
+    <Link
+      href={href}
+      className={cn(
+        "flex min-h-18 items-center gap-3.5 px-4 py-2.5 hover:bg-secondary focus-visible:bg-secondary focus-visible:outline-none",
+        !groep && "rounded-2xl bg-card",
+      )}
+    >
+      <Ring klaar={l.klaar} totaal={l.totaal} />
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="truncate font-semibold">{l.naam}</span>
+        <span className="truncate text-sm text-muted-foreground">{onder}</span>
+      </span>
+      <span className="sr-only">
+        {l.klaar} van {l.totaal} klaar
+      </span>
+      {l.stand === "bezig" && <span className="rounded-full bg-waarschuwing/15 px-2.5 py-1 text-sm text-waarschuwing">Bezig</span>}
+      {l.melding && (
+        <span className="rounded-full border border-waarschuwing/50 px-2.5 py-1 text-sm whitespace-nowrap text-waarschuwing">
+          {l.melding.soort === "leeg" ? "Dagkaart leeg" : `${l.melding.aantal} ${l.melding.aantal === 1 ? "norm ontbreekt" : "normen ontbreken"}`}
+        </span>
+      )}
+      <ChevronRight aria-hidden className="size-5 shrink-0 text-muted-foreground" />
+    </Link>
+  );
+}

@@ -31,6 +31,11 @@ export default async function Beheer() {
         : "Velden, namen en lijsten van de registraties van je vestiging aanpassen",
       href: "/registraties/beheer",
     },
+    {
+      titel: "Taken & checklists",
+      uitleg: beheerder ? "Lijsten, regels en normen per dag aanpassen" : "Lijsten, regels en normen per dag van je vestiging aanpassen",
+      href: "/taken/beheer",
+    },
     ...(beheerder
       ? [
           { titel: "Hoofdstukken", uitleg: "Indeling en volgorde van het handboek", href: "/handboek/hoofdstukken" },

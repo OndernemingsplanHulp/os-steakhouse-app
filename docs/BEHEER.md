@@ -57,6 +57,7 @@ Alleen via omgevingsvariabelen (lokaal: `.env.local`, nooit in Git). Overzicht i
 ## Registraties
 
 - Standaardformulieren (FOH-logboek en kastelling per vestiging) installeren: `pnpm registraties:installeren`. Veilig om opnieuw te draaien; bestaande formulieren blijven ongewijzigd. De seed doet dit lokaal automatisch.
+- Lijsten van Taken & checklists importeren (eenmalig per vestiging): `pnpm taken:importeren bronnen/taken-heiloo.json`. Het bestand bevat echte bedrijfsinhoud en staat **niet in Git** (map `bronnen/`); het is gemaakt uit de bronbijlage van het Word-document met `bronnen/maak_taken_heiloo.py` (python-docx-uitvoer). De app controleert het bestand (Zod). Veilig om opnieuw te draaien: lijsten met dezelfde naam bij die vestiging blijven ongemoeid. Daarna beheren managers en beheerders de lijsten in de app (Beheer → Taken & checklists). De seed zet lokaal nep-lijsten klaar.
 - Formulieren aanpassen: `Registraties → vestiging → Beheer`. Beheerder: alle formulieren; vestigingsmanager: die van de eigen vestiging. Publiceren maakt een nieuwe versie; eerdere registraties blijven ongewijzigd.
 - Velden met een slotje horen bij de berekening van de kastelling en zijn alleen via code aan te passen.
 - Een afgeronde registratie is niet te wijzigen of te verwijderen; alleen corrigeren met reden.

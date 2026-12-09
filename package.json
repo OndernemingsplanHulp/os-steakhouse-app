@@ -16,7 +16,8 @@
     "db:migrate": "tsx scripts/db-migrate.ts",
     "db:migrate:test": "tsx scripts/db-migrate.ts --test",
     "db:seed": "tsx --conditions=react-server scripts/seed.ts",
-    "registraties:installeren": "tsx --conditions=react-server scripts/registraties-installeren.ts"
+    "registraties:installeren": "tsx --conditions=react-server scripts/registraties-installeren.ts",
+    "taken:importeren": "tsx --conditions=react-server scripts/taken-importeren.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

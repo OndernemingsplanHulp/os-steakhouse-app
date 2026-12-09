@@ -21,7 +21,7 @@ test("manager ziet geen Financieel dashboard", async ({ page }) => {
 
 test("onderdelen die nog niet bestaan zijn niet klikbaar en tonen 'Binnenkort'", async ({ page }) => {
   await logIn(page, "beheerder");
-  for (const titel of ["Taken & checklists", "Financieel dashboard"]) {
+  for (const titel of ["Financieel dashboard"]) {
     const k = page.getByTestId("tegel").filter({ has: page.getByRole("heading", { name: titel }) });
     await expect(k).toHaveAttribute("aria-disabled", "true");
     await expect(k).not.toHaveAttribute("href");
@@ -30,6 +30,9 @@ test("onderdelen die nog niet bestaan zijn niet klikbaar en tonen 'Binnenkort'",
   await expect(
     page.getByTestId("tegel").filter({ has: page.getByRole("heading", { name: "Registraties" }) }),
   ).toHaveAttribute("href", "/registraties");
+  await expect(
+    page.getByTestId("tegel").filter({ has: page.getByRole("heading", { name: "Taken & checklists" }) }),
+  ).toHaveAttribute("href", "/taken");
 });
 
 test("logo, persoonlijke begroeting, Inklokken en 'Wat wil je doen?' boven de kaarten", async ({ page }) => {
@@ -54,17 +57,18 @@ test("beheerder: tandwiel rechtsboven opent Beheer met alle onderdelen", async (
   await tandwiel.click();
   await expect(page.getByRole("heading", { name: "Beheer", level: 1 })).toBeVisible();
   const lijst = page.getByRole("list", { name: "Beheeronderdelen" });
-  await expect(lijst.getByRole("link")).toHaveCount(3);
+  await expect(lijst.getByRole("link")).toHaveCount(4);
   await lijst.getByRole("link", { name: /Hoofdstukken/ }).click();
   await expect(page.getByRole("heading", { name: "Hoofdstukken", level: 1 })).toBeVisible();
 });
 
-test("manager: tandwiel opent Beheer met alleen formulieren van de eigen vestiging", async ({ page }) => {
+test("manager: tandwiel opent Beheer met alleen formulieren en lijsten van de eigen vestiging", async ({ page }) => {
   await logIn(page, "managerHhw");
   await page.getByRole("banner").getByRole("link", { name: "Beheer" }).click();
   const lijst = page.getByRole("list", { name: "Beheeronderdelen" });
-  await expect(lijst.getByRole("link")).toHaveCount(1);
+  await expect(lijst.getByRole("link")).toHaveCount(2);
   await expect(lijst.getByRole("link", { name: /Formulieren/ })).toBeVisible();
+  await expect(lijst.getByRole("link", { name: /Taken & checklists/ })).toBeVisible();
   // Mag niet: beheerdersschermen blijven dicht, ook via de URL.
   await page.goto("/handboek/hoofdstukken");
   await expect(page.getByRole("heading", { name: "Hoofdstukken", level: 1 })).toHaveCount(0);
