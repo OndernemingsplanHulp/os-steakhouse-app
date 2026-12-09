@@ -76,7 +76,7 @@ export default async function PrintLijst({ params, searchParams }: Props) {
         <table className="w-full border-collapse">
           <thead>
             <tr className="border-b border-black text-left text-[10px] uppercase">
-              {t === "checklist" && <th className="w-7 p-1">#</th>}
+              <th className="w-7 p-1">#</th>
               <th className="p-1">{t === "checklist" ? "Taak" : "Product"}</th>
               {t !== "checklist" && <th className="p-1">{data.lijst.kolom || "Norm"}</th>}
               {t === "bestel" && <th className="w-28 p-1">Bestel</th>}
@@ -95,7 +95,7 @@ export default async function PrintLijst({ params, searchParams }: Props) {
               const pomp = tePompen(r.norm, x?.voorraad) ?? x?.tePompen;
               return (
                 <tr key={r.id} className="border-b border-neutral-400 align-top">
-                  {t === "checklist" && <td className="p-1">{i + 1}.</td>}
+                  <td className="p-1">{i + 1}.</td>
                   <td className="p-1">{r.tekst}</td>
                   {t !== "checklist" && <td className="p-1">{r.norm}</td>}
                   {t === "bestel" && <td className="p-1">{x?.bestel ?? ""}</td>}

@@ -277,7 +277,7 @@ export function LijstInvullen(p: Props) {
         <fieldset disabled={!klaarVoorGebruik || !bewerk} className="contents">
           <legend className="sr-only">{p.lijst.naam}</legend>
           <div className="rounded-2xl bg-card p-1.5">
-            {(isBestel || p.lijst.type === "inventaris") && <Kolommen lijst={p.lijst} />}
+            {p.lijst.type !== "checklist" && <Kolommen lijst={p.lijst} />}
             {zichtbaar.map((r, i) => (
               <Rij
                 key={r.id}
@@ -442,12 +442,23 @@ export function LijstInvullen(p: Props) {
   );
 }
 
+/** Volgnummer zoals op de papieren lijst. */
+function Nr({ nr }: { nr: number }) {
+  return <span className="w-6 shrink-0 text-right text-sm text-muted-foreground tabular-nums">{nr}</span>;
+}
+
 function Kolommen({ lijst }: { lijst: Lijst }) {
   return (
     <div className="flex gap-3 px-3.5 pt-2.5 pb-1 text-xs tracking-wider text-muted-foreground uppercase" aria-hidden>
+      <span className="w-6 shrink-0 text-right">#</span>
       <span className="flex-1">Product</span>
       <span className="w-32 sm:w-44">{lijst.kolom || "Norm"}</span>
-      {lijst.type === "bestel" ? (
+      {lijst.type === "hoeveelheden" ? (
+        <>
+          <span className="hidden w-24 sm:block" />
+          <span className="w-8 text-center">Klaar</span>
+        </>
+      ) : lijst.type === "bestel" ? (
         <span className="w-28 sm:w-32">Bestel</span>
       ) : (
         <>
@@ -519,21 +530,22 @@ function Rij({
           !bewerk && "cursor-default",
         )}
       >
-        {lijst.type === "checklist" && <span className="w-6 shrink-0 text-right text-sm text-muted-foreground">{nr}</span>}
-        <Vinkje aan={aan} bewerk={bewerk} />
+        <Nr nr={nr} />
         <span className={cn("min-w-0 flex-1", aan && "text-muted-foreground")}>{regel.tekst}</span>
         {lijst.type === "hoeveelheden" && (
-          <span className={cn("w-36 shrink-0 sm:w-48", aan && "text-muted-foreground")}>
+          <span className={cn("w-32 shrink-0 sm:w-44", aan && "text-muted-foreground")}>
             <Norm norm={regel.norm} groot />
           </span>
         )}
         <span className="hidden w-24 shrink-0 text-right text-xs text-muted-foreground sm:block">{aan ? wie : ""}</span>
+        <Vinkje aan={aan} bewerk={bewerk} />
       </button>
     );
   }
   if (lijst.type === "bestel") {
     return (
       <div className={cn("flex min-h-15 items-center gap-3 px-3.5 py-1.5", rand)}>
+        <Nr nr={nr} />
         <span className="min-w-0 flex-1">{regel.tekst}</span>
         <span className="w-32 sm:w-44">
           <Norm norm={regel.norm} groot />
@@ -554,6 +566,7 @@ function Rij({
   const aan = w?.klaar === true;
   return (
     <div className={cn("flex min-h-15 items-center gap-3 px-3.5 py-1.5", rand)}>
+      <Nr nr={nr} />
       <span className="min-w-0 flex-1">{regel.tekst}</span>
       <span className="w-32 sm:w-44">
         <Norm norm={regel.norm} />

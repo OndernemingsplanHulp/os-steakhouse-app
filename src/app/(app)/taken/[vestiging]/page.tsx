@@ -4,10 +4,11 @@ import { vereisGebruiker } from "@/kern/auth/sessie";
 import { buttonVariants } from "@/kern/ui/button";
 import { NietGevonden } from "@/kern/ui/niet-gevonden";
 import { cn } from "@/kern/ui/utils";
-import { AFDELING_NAAM, AFDELINGEN, DAGNAMEN, dagIndex, MOMENT_NAAM, MOMENTEN, verschuif, type Afdeling } from "@/modules/registraties/taken";
+import { AFDELING_NAAM, AFDELINGEN, DAGEN, DAGNAMEN, dagIndex, MOMENT_NAAM, MOMENTEN, verschuif, type Afdeling } from "@/modules/registraties/taken";
 import { takenOverzicht, takenVestigingen, type LijstStand } from "@/modules/registraties/taken-service";
 import { dagNaam, tijd } from "../../registraties/weergave";
 import { Werkbalk } from "../../werkbalk";
+import { DatumKiezer } from "../datum-kiezer";
 import { Ring } from "../ring";
 
 type Props = { params: Promise<{ vestiging: string }>; searchParams: Promise<{ datum?: string; afd?: string }> };
@@ -35,6 +36,7 @@ export default async function TakenOverzicht({ params, searchParams }: Props) {
   const basis = `/taken/${code.toLowerCase()}`;
   const url = (d: string, a: Afdeling = afdeling) => `${basis}?${new URLSearchParams({ ...(d !== data.vandaag ? { datum: d } : {}), afd: a })}`;
   const isVandaag = data.datum === data.vandaag;
+  const maandag = verschuif(data.datum, -dagIndex(data.datum));
   const lijsten = data.lijsten.filter((l) => l.afdeling === afdeling);
   const open = lijsten.filter((l) => l.stand !== "afgerond");
   const morgen = DAGNAMEN[(dagIndex(data.datum) + 1) % 7];
@@ -54,25 +56,51 @@ export default async function TakenOverzicht({ params, searchParams }: Props) {
         }
       />
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-5 pt-1 pb-16 sm:px-10">
-        <div className="mb-3 flex items-center gap-2">
-          <Link href={url(verschuif(data.datum, -1))} aria-label="Vorige dag" className={cn(buttonVariants({ variant: "outline", size: "icon" }), "shrink-0")}>
-            <ChevronLeft aria-hidden className="size-6" />
-          </Link>
-          <h1 className="min-w-0 flex-1 px-1 text-[22px] leading-tight font-bold">
-            {isVandaag ? `Vandaag, ${dagNaam(data.datum).toLowerCase()}` : dagNaam(data.datum)}
-            <span className="block text-sm font-normal text-muted-foreground">
-              {isVandaag ? "Je kunt alleen de lijsten van vandaag invullen" : "Alleen te bekijken"}
-            </span>
-          </h1>
+        {/* Datum: tik voor de kalender; de weekbalk voor de dagen eromheen (‹ › per week). */}
+        <h1 className="sr-only">{`${data.vestiging.naam} · ${isVandaag ? "Vandaag, " : ""}${dagNaam(data.datum)}`}</h1>
+        <div className="mb-2 flex items-center gap-2">
+          <DatumKiezer
+            datum={data.datum}
+            label={isVandaag ? `Vandaag, ${dagNaam(data.datum).toLowerCase()}` : dagNaam(data.datum)}
+            onder={isVandaag ? "Je kunt alleen de lijsten van vandaag invullen" : "Alleen te bekijken"}
+            url={`${basis}?datum=__DATUM__&afd=${afdeling}`}
+          />
           {!isVandaag && (
             <Link href={url(data.vandaag)} className={buttonVariants({ variant: "outline" })}>
               Vandaag
             </Link>
           )}
-          <Link href={url(verschuif(data.datum, 1))} aria-label="Volgende dag" className={cn(buttonVariants({ variant: "outline", size: "icon" }), "shrink-0")}>
+        </div>
+        <nav aria-label="Week" className="mb-3 flex items-center gap-1">
+          <Link href={url(verschuif(data.datum, -7))} aria-label="Vorige week" className={cn(buttonVariants({ variant: "ghost", size: "icon" }), "shrink-0")}>
+            <ChevronLeft aria-hidden className="size-6" />
+          </Link>
+          <ol className="grid flex-1 grid-cols-7 gap-1">
+            {DAGEN.map((d, i) => {
+              const dag = verschuif(maandag, i);
+              const gekozen = dag === data.datum;
+              return (
+                <li key={d}>
+                  <Link
+                    href={url(dag)}
+                    aria-current={gekozen ? "date" : undefined}
+                    aria-label={`${dagNaam(dag)}${dag === data.vandaag ? " (vandaag)" : ""}`}
+                    className={cn(
+                      "flex min-h-14 flex-col items-center justify-center rounded-xl text-sm text-muted-foreground hover:bg-card",
+                      gekozen && "bg-secondary font-semibold text-foreground shadow-[inset_0_-2px_0_var(--messing)] hover:bg-secondary",
+                    )}
+                  >
+                    <span>{d}</span>
+                    <span className={cn("text-base tabular-nums", dag === data.vandaag && "text-messing")}>{Number(dag.slice(8))}</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ol>
+          <Link href={url(verschuif(data.datum, 7))} aria-label="Volgende week" className={cn(buttonVariants({ variant: "ghost", size: "icon" }), "shrink-0")}>
             <ChevronRight aria-hidden className="size-6" />
           </Link>
-        </div>
+        </nav>
 
         <nav aria-label="Afdeling" className="flex gap-1 rounded-2xl bg-card p-1">
           {AFDELINGEN.map((a) => {

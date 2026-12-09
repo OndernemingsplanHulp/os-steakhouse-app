@@ -36,3 +36,4 @@ Eén regel per afgeronde taak. Nieuwste onderaan.
 | 2026-12-09 | M3 | Taken & checklists: dagkaart = uitvoeringsdag (geen verschuiving), melding "Dagkaart leeg" in ontwerp en SPEC |
 | 2026-12-09 | M3 | Taken & checklists: UX-toets en ontwerpvoorstel v3 (automatisch bewaren, afrondpaneel, compacter overzicht, bestelsamenvatting, beheer-paneel) |
 | 2026-12-09 | M3 | Taken & checklists gebouwd (ontwerp v3): overzicht per dag met FOH/Keuken, invullen met automatisch bewaren per regel, afrondpaneel, correctie, printweergave, weeklijst-editor in beheer, import Heiloo (buiten Git); unit-, integratie- (mag wel/mag niet, RLS) en e2e-tests |
+| 2026-12-09 | M3 | Taken: nummering op elke lijst, vakjes rechts, weekbalk + kalender voor datumkeuze |
