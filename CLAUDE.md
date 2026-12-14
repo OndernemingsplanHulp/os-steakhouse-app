@@ -83,7 +83,7 @@ docs/             SPEC, BESLUITEN, mijlpalen, LOGBOEK, BEHEER
 - **Elke databasequery** op gebruikersdata loopt via de wrapper die per transactie `set_config('app.gebruiker_id', …, true)` zet. Uitzonderingen alleen: migraties, seeds en de auth-laag.
 - De app-databaserol heeft **geen** `SUPERUSER` en **geen** `BYPASSRLS`. Vestigingstabellen: `ENABLE` + `FORCE ROW LEVEL SECURITY`.
 - Gebruikers zien **nooit** gegevens of bestanden van een vestiging waarvoor ze niet bevoegd zijn. Bestanden alleen downloaden na rechtencontrole.
-- **Handboekinhoud wijzigen:** een beheerder alles (algemeen + elke vestiging); een vestigingsmanager **alleen vestigingspagina's van de eigen vestiging** (aanmaken, wijzigen, publiceren, archiveren, terugzetten; hoofdstukken alleen beheerder — SPEC §13.22). Algemene pagina's en andere vestigingen nooit — ook niet via directe API-aanroepen of SQL (test dit).
+- **Handboekinhoud wijzigen:** een beheerder alles (algemeen + elke vestiging); een vestigingsmanager **alleen vestigingspagina's van de eigen vestiging** (aanmaken, wijzigen, publiceren, versies terugzetten; verwijderen/terugzetten van pagina's en hoofdstukken alleen beheerder — SPEC §13.22). Algemene pagina's en andere vestigingen nooit — ook niet via directe API-aanroepen of SQL (test dit).
 - Registraties en versies zijn onveranderbaar; correctie = nieuwe versie met reden.
 - **Nooit** wachtwoorden, pincodes, tokens, TOTP-secrets of -codes loggen, tonen of in foutmeldingen zetten. Generieke inlogfoutmeldingen.
 - Wachtwoorden/pincodes alleen via Better Auth; eigen tokens alleen als hash in de database. Geen eigen cryptografie.

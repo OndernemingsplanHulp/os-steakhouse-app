@@ -131,7 +131,7 @@ Regels:
 | `algemeen.bekijken` | ✅ | ✅ | ✅ *(welke onderdelen: open)* |
 | `algemeen.bewerken` | ✅ | ❌ | ❌ |
 | `vestiging.bekijken` | ✅ alle vestigingen | ✅ eigen vestiging | ✅ eigen vestiging *(welke onderdelen: open)* |
-| `vestiging.bewerken` | ✅ alle vestigingen | ✅ **alleen eigen vestiging** (handboek: vestigingspagina's aanmaken, wijzigen, publiceren, archiveren en terugzetten; besloten 2026-12-07/14, §13.22) | ❌ |
+| `vestiging.bewerken` | ✅ alle vestigingen | ✅ **alleen eigen vestiging** (handboek: vestigingspagina's aanmaken, wijzigen, publiceren en versies terugzetten; verwijderen en terugzetten alleen beheerder; besloten 2026-12-07/14, §13.22) | ❌ |
 | `medewerkers.beheren` | ✅ alle vestigingen | ✅ alleen eigen vestiging | ❌ |
 | `managers.beheren` | ✅ | ❌ | ❌ |
 | `beheerders.beheren` | ✅ | ❌ | ❌ |
@@ -552,7 +552,7 @@ Doel: algemene en vestigingsspecifieke informatie (werkinstructies, huisregels, 
 - **Pagina's** met `vestiging_id` (NULL = algemeen), ingedeeld in **hoofdstukken**.
 - **Navigatie met tegels:** de handboek-startpagina toont de hoofdstukken als grote tegels; binnen een hoofdstuk een lijst pagina's; op elke pagina een kruimelpad en vorige/volgende-navigatie.
 - **Vaste hoofdstukindeling:** de door Os vastgestelde hoofdstukstructuur is leidend. Beheerders leggen die eenmalig vast (volgorde, namen, optioneel icoon per tegel); de structuur wordt later aangeleverd (§13.13).
-- **Rechten (gewijzigd 2026-12-07):** **beheerders** wijzigen alle handboekinhoud: algemeen en elke vestiging. Een **vestigingsmanager** wijzigt alleen de **vestigingspagina's van de eigen vestiging**; algemene pagina's en andere vestigingen blijven alleen-lezen, ook via API niet te omzeilen. Medewerkers lezen alleen. Uitwerking (besloten 2026-12-14, §13.22): de manager maakt eigen vestigingspagina's aan, wijzigt, publiceert, archiveert en zet versies terug zonder goedkeuring van een beheerder; hoofdstukken (aanmaken, hernoemen, volgorde, icoon, archiveren), de volgorde van pagina's en de import blijven alleen voor beheerders. Bekijken volgens §4.
+- **Rechten (gewijzigd 2026-12-07):** **beheerders** wijzigen alle handboekinhoud: algemeen en elke vestiging. Een **vestigingsmanager** wijzigt alleen de **vestigingspagina's van de eigen vestiging**; algemene pagina's en andere vestigingen blijven alleen-lezen, ook via API niet te omzeilen. Medewerkers lezen alleen. Uitwerking (besloten 2026-12-14, §13.22): de manager maakt eigen vestigingspagina's aan, wijzigt, publiceert en zet versies terug zonder goedkeuring van een beheerder; pagina's verwijderen en terugzetten doet alleen de beheerder (besloten 2026-12-14); hoofdstukken (aanmaken, hernoemen, volgorde, icoon, archiveren), de volgorde van pagina's en de import blijven alleen voor beheerders. Bekijken volgens §4.
 - **Alleen door Os goedgekeurde instructies worden gepubliceerd**; onbevestigde teksten blijven concept.
 - **Rich-text-editor** met koppen, lijsten, afbeeldingen, links, tabellen.
 - **Bijlagen** (pdf, afbeeldingen) in EU-opslag.

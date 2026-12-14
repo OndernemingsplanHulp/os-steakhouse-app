@@ -494,11 +494,14 @@ describe("manager wijzigt vestigingspagina's van de eigen vestiging (mag wel)", 
 
     await trekIn(m, eigen);
     expect((await paginaWeergave(m, eigen))!.pagina.gepubliceerdeVersieId).toBeNull();
-    await zetPaginaGearchiveerd(m, eigen, true);
-    expect(
-      (await hoofdstukMetPaginas(m, hoofdstuk))!.paginas.find((p) => p.id === eigen)!.gearchiveerd,
-    ).toBe(true);
-    await zetPaginaGearchiveerd(m, eigen, false);
+    // Verwijderen en terugzetten is alleen aan de beheerder (BESLUITEN 2026-12-14).
+    await expect(zetPaginaGearchiveerd(m, eigen, true)).rejects.toThrow(GeenToegangFout);
+    await zetPaginaGearchiveerd(b.beheerder, eigen, true);
+    expect(await paginaWeergave(m, eigen)).toBeNull();
+    expect((await hoofdstukMetPaginas(m, hoofdstuk))?.paginas.some((p) => p.id === eigen) ?? false).toBe(false);
+    await expect(zetPaginaGearchiveerd(m, eigen, false)).rejects.toThrow(GeenToegangFout);
+    await zetPaginaGearchiveerd(b.beheerder, eigen, false);
+    expect(await paginaWeergave(m, eigen)).not.toBeNull();
   });
 
   it("uploadt een afbeelding bij de eigen pagina; HEI kan hem niet ophalen", async () => {
@@ -607,6 +610,16 @@ describe("beheeroverzicht: status van pagina's", () => {
 });
 
 describe("verwijderen (alleen beheerder)", () => {
+  it("RLS-vangnet: manager kan gearchiveerd ook in SQL niet wijzigen, ook niet bij een eigen pagina", async () => {
+    const eigen = (await handboekBeheer(b.managerHhw))!.hoofdstukken.flatMap((h) => h.paginas)[0]!;
+    await expect(
+      withGebruiker(b.managerHhw, (tx) => tx.execute(sql`update handboek_pagina set gearchiveerd = true where id = ${eigen.id}`)),
+    ).rejects.toMatchObject({ cause: { code: "42501" } });
+    // Andere velden van een eigen pagina mag de manager wel wijzigen (SPEC §13.22).
+    const n = await withGebruiker(b.managerHhw, (tx) => tx.execute(sql`update handboek_pagina set volgorde = volgorde where id = ${eigen.id}`));
+    expect(n.rowCount).toBe(1);
+  });
+
   it("mag niet: manager, ook niet voor een pagina van de eigen vestiging", async () => {
     const eigen = (await handboekBeheer(b.managerHhw))!.hoofdstukken.flatMap((h) => h.paginas)[0]!;
     await expect(verwijder(b.managerHhw, { paginas: [eigen.id] })).rejects.toThrow(GeenToegangFout);

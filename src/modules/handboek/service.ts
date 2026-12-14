@@ -58,7 +58,7 @@ function magWijzigen(t: readonly RolToewijzing[], vestigingId: string | null) {
 
 /**
  * Welke pagina's mag deze gebruiker zien? (laag 1; RLS dwingt hetzelfde af) Lezers: gepubliceerd
- * en niet gearchiveerd binnen bereik. Pagina's die je mag wijzigen zie je ook als concept of archief.
+ * en niet gearchiveerd binnen bereik. Pagina's die je mag wijzigen zie je ook als concept.
  */
 function zichtbaar(t: readonly RolToewijzing[]): SQL | undefined {
   if (isBeheerder(t)) return undefined;
@@ -79,10 +79,14 @@ function zichtbaar(t: readonly RolToewijzing[]): SQL | undefined {
   );
 }
 
-/** Verborgen (SPEC §13.28): de pagina zelf of haar hoofdstuk. Alleen de beheerder ziet die. */
+/**
+ * Verborgen (SPEC §13.28) of verwijderd: de pagina zelf of haar hoofdstuk. Alleen de beheerder ziet
+ * die; verwijderen en terugzetten is aan de beheerder.
+ */
 const nietVerborgen = and(
   eq(handboekPagina.verborgen, false),
-  sql`${handboekPagina.hoofdstukId} not in (select id from handboek_hoofdstuk where verborgen)`,
+  eq(handboekPagina.gearchiveerd, false),
+  sql`${handboekPagina.hoofdstukId} not in (select id from handboek_hoofdstuk where verborgen or gearchiveerd)`,
 );
 
 async function context(tx: Tx, gebruikerId: string) {
@@ -775,17 +779,17 @@ export async function verplaatsPagina(gebruikerId: string, paginaId: string, ric
 /** Archiveren i.p.v. verwijderen (SPEC §10.1): verdwijnt voor lezers, geschiedenis blijft. */
 export async function zetPaginaGearchiveerd(gebruikerId: string, paginaId: string, gearchiveerd: boolean) {
   return withGebruiker(gebruikerId, async (tx) => {
+    // Verwijderen en terugzetten: alleen de beheerder (BESLUITEN 2026-12-14; RLS-trigger als vangnet).
+    vereisRecht(await rolToewijzingen(tx, gebruikerId), "algemeen.bewerken", null);
     const p = await paginaOfFout(tx, paginaId);
-    vereisRecht(await rolToewijzingen(tx, gebruikerId), bewerkRecht(p.vestigingId), p.vestigingId);
     await tx.update(handboekPagina).set({ gearchiveerd }).where(eq(handboekPagina.id, p.id));
   });
 }
 
 /**
- * Verwijderen via de knop in Beheer (beheerder): pagina's en hoofdstukken verdwijnen uit het
- * handboek. Een hoofdstuk neemt zijn pagina's mee. Technisch gearchiveerd: versies blijven bewaard
- * (onveranderbaar) en het is terug te zetten. Een manager mag dit volgens SPEC §13.22 met pagina's
- * van de eigen vestiging (`zetPaginaGearchiveerd`), niet via deze bulkfunctie.
+ * Verwijderen (alleen beheerder): pagina's en hoofdstukken verdwijnen uit het handboek. Een
+ * hoofdstuk neemt zijn pagina's mee. Technisch gearchiveerd: versies blijven bewaard
+ * (onveranderbaar) en de beheerder kan het terugzetten.
  */
 export async function verwijder(gebruikerId: string, invoer: { paginas?: string[]; hoofdstukken?: string[] }) {
   const i = z
