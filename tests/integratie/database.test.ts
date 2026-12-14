@@ -2,7 +2,7 @@
  * Autorisatie op databaseniveau: app-rol zonder bypass, RLS dwingt vestigingsafscherming
  * en "schrijven alleen beheerder" af, ook als de code zou falen (hier met handboekpagina's).
  */
-import { sql } from "drizzle-orm";
+import { eq, isNull, or, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { db, pool } from "@/kern/db/client";
 import { gebruikerRol, handboekPagina, vestiging } from "@/kern/db/schema";
@@ -92,23 +92,28 @@ describe("RLS met gebruikerscontext (via withGebruiker)", () => {
     expect(await withGebruiker(b.zonderRol, (tx) => tx.select().from(handboekPagina))).toHaveLength(0);
   });
 
-  it("manager kan niet schrijven, ook niet op de eigen vestiging", async () => {
-    await expect(
+  it("manager kan geen algemene of andere-vestigingspagina invoegen (eigen vestiging wel)", async () => {
+    const nieuw = (vestigingId: string | null) =>
       withGebruiker(b.managerHhw, (tx) =>
         tx.insert(handboekPagina).values({
           hoofdstukId,
-          vestigingId: b.hhw,
+          vestigingId,
           titel: "Mag niet",
           volgorde: 99,
           aangemaaktDoor: b.managerHhw,
         }),
-      ),
-    ).rejects.toThrow();
+      );
+    await expect(nieuw(null)).rejects.toThrow();
+    await expect(nieuw(b.hei)).rejects.toThrow();
   });
 
-  it("manager kan niet wijzigen of verwijderen (0 rijen geraakt)", async () => {
+  it("manager wijzigt geen algemene of HEI-pagina's en verwijdert niets (0 rijen geraakt)", async () => {
     const gewijzigd = await withGebruiker(b.managerHhw, (tx) =>
-      tx.update(handboekPagina).set({ titel: "Gekaapt" }).returning(),
+      tx
+        .update(handboekPagina)
+        .set({ titel: "Gekaapt" })
+        .where(or(isNull(handboekPagina.vestigingId), eq(handboekPagina.vestigingId, b.hei)))
+        .returning(),
     );
     expect(gewijzigd).toHaveLength(0);
     const verwijderd = await withGebruiker(b.managerHhw, (tx) => tx.delete(handboekPagina).returning());

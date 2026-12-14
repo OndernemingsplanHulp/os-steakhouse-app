@@ -2,7 +2,7 @@
  * Autorisatie via de echte app (handboek): UI-, API- en bestandsniveau.
  * Databaseniveau: tests/integratie/database.test.ts en handboek.test.ts.
  */
-import { expect, logIn, tegel, test, zijbalk } from "./fixtures";
+import { expect, logIn, logUit, tegel, test, zijbalk } from "./fixtures";
 import { leesGegevens } from "./gegevens";
 
 const ONBEKEND_ID = "00000000-0000-4000-8000-000000000000";
@@ -18,22 +18,20 @@ const upload = (paginaId: string) => `/api/handboek/paginas/${paginaId}/afbeeldi
 const bestand = (id: string) => `/api/handboek/bestanden/${id}`;
 
 test.describe("UI", () => {
-  test("manager HHW ziet algemeen + HHW, geen HEI, geen concepten en geen beheer", async ({
+  test("manager HHW ziet algemeen + HHW (ook het eigen concept), geen HEI en geen hoofdstukbeheer", async ({
     page,
   }) => {
     await logIn(page, "managerHhw");
     await page.goto("/handboek");
     await expect(page.getByRole("link", { name: "Hoofdstukken beheren" })).toHaveCount(0);
     await tegel(page, /Testhoofdstuk/).click();
-    // Lezer gaat direct naar de eerste pagina; de zijbalk toont alleen wat mag.
-    await expect(page).toHaveURL(/\/handboek\/pagina\//);
-    const nav = zijbalk(page);
-    await expect(nav.getByRole("link", { name: /Testpagina algemeen/ })).toBeVisible();
-    await expect(nav.getByRole("link", { name: /Testpagina HHW/ })).toBeVisible();
+    // De manager mag eigen vestigingspagina's maken en komt dus op het sectieoverzicht.
+    const lijst = page.getByRole("list", { name: "Pagina's" });
+    await expect(lijst.getByText("Testpagina algemeen")).toBeVisible();
+    await expect(lijst.getByText("Testpagina HHW")).toBeVisible();
+    await expect(lijst.getByText("Testconcept HHW")).toBeVisible();
     await expect(page.getByText("Testpagina HEI")).toHaveCount(0);
-    await expect(page.getByText("Testconcept HHW")).toHaveCount(0);
-    await expect(page.getByRole("heading", { name: "Nieuwe pagina" })).toHaveCount(0);
-    await expect(page.getByRole("link", { name: "Wijzig" })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Nieuwe pagina" })).toBeVisible();
   });
 
   test("manager HEI ziet algemeen + HEI, niet HHW", async ({ page }) => {
@@ -49,13 +47,14 @@ test.describe("UI", () => {
   test("manager: directe URL naar andermans pagina, concept of beheer → niet gevonden", async ({
     page,
   }) => {
-    await logIn(page, "managerHhw");
+    await logIn(page, "managerHei");
     const { paginas } = leesGegevens();
     for (const url of [
-      `/handboek/pagina/${paginas.HEI}`,
+      `/handboek/pagina/${paginas.HHW}`,
       `/handboek/pagina/${paginas.conceptHHW}`,
+      `/handboek/pagina/${paginas.algemeen}/bewerken`,
+      `/handboek/pagina/${paginas.algemeen}/versies`,
       `/handboek/pagina/${paginas.HHW}/bewerken`,
-      `/handboek/pagina/${paginas.HHW}/versies`,
       "/handboek/hoofdstukken",
     ]) {
       await page.goto(url);
@@ -79,13 +78,17 @@ test.describe("UI", () => {
 });
 
 test.describe("zoeken", () => {
-  test("manager HHW vindt alleen algemeen + HHW, geen HEI en geen concept", async ({ page }) => {
+  test("manager HHW vindt alleen algemeen + HHW, geen HEI; HEI vindt het HHW-concept niet", async ({
+    page,
+  }) => {
     await logIn(page, "managerHhw");
     await page.goto("/handboek/zoeken?q=Testpagina");
     const lijst = page.getByRole("list", { name: "Zoekresultaten" });
     await expect(lijst.getByRole("link", { name: /Testpagina HHW/ })).toBeVisible();
     await expect(lijst.getByRole("link", { name: /Testpagina algemeen/ })).toBeVisible();
     await expect(lijst.getByText("Testpagina HEI")).toHaveCount(0);
+    await logUit(page);
+    await logIn(page, "managerHei");
     await page.goto("/handboek/zoeken?q=Testconcept");
     await expect(page.getByText(/Niets gevonden/)).toBeVisible();
   });
@@ -111,14 +114,24 @@ test.describe("API (directe aanroepen)", () => {
     expect(res.status()).toBe(401);
   });
 
-  test("manager: afbeelding uploaden → 403, ook op de eigen vestiging", async ({ page }) => {
+  test("manager: afbeelding uploaden op algemene of andere vestigingspagina → 403", async ({
+    page,
+  }) => {
     await logIn(page, "managerHhw");
     const { paginas } = leesGegevens();
-    for (const id of [paginas.HHW!, paginas.algemeen!, paginas.HEI!]) {
+    for (const id of [paginas.algemeen!, paginas.HEI!]) {
       expect((await page.request.post(upload(id), { multipart: { bestand: png } })).status()).toBe(
         403,
       );
     }
+  });
+
+  test("manager HHW: afbeelding uploaden op de eigen vestigingspagina → 201", async ({ page }) => {
+    await logIn(page, "managerHhw");
+    const res = await page.request.post(upload(leesGegevens().paginas.HHW!), {
+      multipart: { bestand: png },
+    });
+    expect(res.status()).toBe(201);
   });
 
   test("beheerder: afbeelding uploaden → 201", async ({ page }) => {

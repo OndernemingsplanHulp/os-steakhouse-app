@@ -1,7 +1,8 @@
 /**
  * M1-gebruikersstroom handboek (desktop, tablet 1024×768 en iPad/WebKit):
- * beheerder maakt en publiceert een pagina; managers zien alleen gepubliceerde inhoud
- * van hun eigen vestiging; beheerder zet een oude versie terug.
+ * beheerder maakt en publiceert een pagina; managers zien alleen inhoud van hun eigen vestiging;
+ * beheerder zet een oude versie terug. Manager wijzigt en publiceert een pagina van de eigen
+ * vestiging, maar niets algemeens (SPEC §13.22).
  */
 import type { Page } from "@playwright/test";
 import { expect, logIn, logUit, tegel, test } from "./fixtures";
@@ -51,16 +52,11 @@ test("beheerder maakt, publiceert en herstelt; managers zien alleen wat mag", as
   await expect(page.getByText("Lezers zien nog de gepubliceerde versie")).toBeVisible();
   await logUit(page);
 
-  // Manager HHW: ziet de gepubliceerde tekst, niet het concept, en geen beheerknoppen.
+  // Manager HHW: mag de HHW-pagina zelf wijzigen en ziet dus ook het concept.
   await logIn(page, "managerHhw");
   await page.goto(paginaUrl);
-  await expect(page.getByRole("heading", { name: titel })).toBeVisible();
-  await expect(page.getByText("Eerste versie van de testtekst.")).toBeVisible();
-  await expect(page.getByText("Concepttekst")).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Wijzig" })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Versies" })).toHaveCount(0);
-  await page.goto(`${paginaUrl}/bewerken`);
-  await expect(page.getByRole("heading", { name: "Pagina niet gevonden" })).toBeVisible();
+  await expect(page.getByText("Concepttekst die nog niet gepubliceerd is.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Wijzig" })).toBeVisible();
   await logUit(page);
 
   // Manager HEI: de HHW-pagina is voor deze manager onzichtbaar.
@@ -78,4 +74,49 @@ test("beheerder maakt, publiceert en herstelt; managers zien alleen wat mag", as
   await expect(page.getByText(/Je ziet versie 4 \(concept\)/)).toBeVisible();
   await expect(page.getByText("Eerste versie van de testtekst.")).toBeVisible();
   await geenHorizontaalScrollen(page);
+});
+
+test("manager maakt en publiceert een pagina voor de eigen vestiging, niet algemeen", async ({
+  page,
+}, info) => {
+  const titel = `E2E manager ${info.project.name}`;
+  await logIn(page, "managerHhw");
+  await page.getByRole("link", { name: /Handboek/ }).click();
+  await tegel(page, /Testhoofdstuk/).click();
+
+  // Alleen de eigen vestiging is te kiezen; geen import, geen volgorde wijzigen.
+  const bereik = page.getByLabel("Geldt voor");
+  await expect(bereik.getByRole("option")).toHaveText(["Alleen Heerhugowaard"]);
+  await expect(page.getByRole("link", { name: "Handboek importeren uit Word" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: / omhoog$/ })).toHaveCount(0);
+
+  await page.getByLabel("Titel").fill(titel);
+  await page.getByRole("button", { name: "Aanmaken en bewerken" }).click();
+  const inhoud = page.getByRole("textbox", { name: "Inhoud van de pagina" });
+  await inhoud.click();
+  await page.keyboard.type("Tekst van de manager.");
+  await page.getByRole("button", { name: "Opslaan als concept" }).click();
+  await page.getByRole("button", { name: "Publiceren", exact: true }).click();
+  await page.getByLabel(/deze tekst is goedgekeurd/).check();
+  await page.getByRole("button", { name: /publiceren$/ }).click();
+  await expect(page.getByText(/Versie 2 is gepubliceerd/)).toBeVisible();
+  const paginaUrl = page.url();
+
+  // Algemene pagina: alleen lezen, Wijzig ontbreekt en het bewerkscherm bestaat niet.
+  await page.goto("/handboek");
+  await tegel(page, /Testhoofdstuk/).click();
+  await page
+    .getByRole("list", { name: "Pagina's" })
+    .getByRole("link", { name: /Testpagina algemeen/ })
+    .click();
+  await expect(page.getByRole("heading", { name: "Testpagina algemeen" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Wijzig" })).toHaveCount(0);
+  await page.goto(`${page.url()}/bewerken`);
+  await expect(page.getByRole("heading", { name: "Pagina niet gevonden" })).toBeVisible();
+  await logUit(page);
+
+  // Manager HEI ziet de nieuwe HHW-pagina niet.
+  await logIn(page, "managerHei");
+  await page.goto(paginaUrl);
+  await expect(page.getByRole("heading", { name: "Pagina niet gevonden" })).toBeVisible();
 });

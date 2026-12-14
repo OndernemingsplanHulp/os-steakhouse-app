@@ -39,3 +39,4 @@ Eén regel per afgeronde taak. Nieuwste onderaan.
 | 2026-12-09 | M3 | Taken: nummering op elke lijst, vakjes rechts, weekbalk + kalender voor datumkeuze |
 | 2026-12-09 | M3 | Taken-overzicht: groep "Voor morgen" (uithalen, bestellen) vóór Sluiting; sluitlijsten onderaan |
 | 2026-12-09 | M3 | Taken: Heerhugowaard omgezet uit de bronbijlage (10 lijsten, 0 verschillen met bron en importdeel), lokaal geïmporteerd; klusjeslijst (periodiek) nog niet |
+| 2026-12-14 | M1 | Handboek: vestigingsmanager maakt, wijzigt, publiceert, archiveert en herstelt pagina's van de eigen vestiging (rechten, service, RLS-migratie 0013, schermen); hoofdstukken, paginavolgorde en import alleen beheerder; tests mag wel/mag niet (code, RLS, API, e2e alle apparaten) |

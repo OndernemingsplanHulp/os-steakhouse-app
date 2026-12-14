@@ -274,7 +274,10 @@ describe("eerste import", () => {
             .where(eq(handboekHoofdstuk.naam, "Testhoofdstuk keuken"))
         )[0]!,
     );
-    expect(await hoofdstukMetPaginas(b.managerHhw, keuken.id)).toBeNull();
+    // Vóór publicatie: alleen concepten van de eigen vestiging (die mag de manager wijzigen),
+    // geen algemene of HEI-pagina's.
+    const voor = await hoofdstukMetPaginas(b.managerHhw, keuken.id);
+    expect(voor!.paginas.every((p) => p.vestigingId === b.hhw && !p.gepubliceerd)).toBe(true);
 
     expect((await importOverzicht(b.beheerder)).klaarOmTePubliceren).toBe(8); // lege pagina niet
     await expect(publiceerImport(b.beheerder, false)).rejects.toThrow(GebruikersFout);
@@ -431,9 +434,10 @@ describe("herimport", () => {
     expect(
       JSON.stringify((await paginaWeergave(b.managerHhw, bakken.id))!.versie.inhoud),
     ).toContain("vier minuten");
-    expect(JSON.stringify((await paginaWeergave(b.managerHhw, sluiten))!.versie.inhoud)).toContain(
-      "testvestiging Heerhugowaard",
-    );
+    // De manager HHW mag "sluiten" wijzigen en ziet dus de laatste versie: nog een concept.
+    const s2 = (await paginaWeergave(b.managerHhw, sluiten))!;
+    expect(s2.isConcept).toBe(true);
+    expect(JSON.stringify(s2.versie.inhoud)).toContain("Aangepast in de app.");
   });
 
   it("een volgende herimport herkent de hernoemde en verplaatste pagina's direct", async () => {

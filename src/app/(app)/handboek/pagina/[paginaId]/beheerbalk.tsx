@@ -24,11 +24,12 @@ type Props = {
   hoofdstukId: string;
   vestigingId: string | null;
   hoofdstukken: { id: string; naam: string }[];
-  vestigingen: { id: string; naam: string }[];
+  /** Te kiezen bereik: algemeen alleen voor de beheerder; vestigingen waarvoor je mag wijzigen. */
+  bereik: { algemeen: boolean; vestigingen: { id: string; naam: string }[] };
 };
 
 /**
- * Beheerbalk boven een handboekpagina (alleen beheerders; acties worden server-side opnieuw gecontroleerd).
+ * Beheerbalk boven een handboekpagina (wie de pagina mag wijzigen; acties worden server-side opnieuw gecontroleerd).
  * Wijzig en Versies staan in de werkbalk; hier status, publiceren en de minder gebruikte acties.
  */
 export function Beheerbalk(p: Props) {
@@ -166,8 +167,8 @@ export function Beheerbalk(p: Props) {
               defaultValue={p.vestigingId ?? "algemeen"}
               className="h-12 rounded-lg border border-input bg-input/30 px-3 text-base"
             >
-              <option value="algemeen">Algemeen (alle vestigingen)</option>
-              {p.vestigingen.map((v) => (
+              {p.bereik.algemeen && <option value="algemeen">Algemeen (alle vestigingen)</option>}
+              {p.bereik.vestigingen.map((v) => (
                 <option key={v.id} value={v.id}>
                   Alleen {v.naam}
                 </option>

@@ -12,16 +12,16 @@ import { HandboekWerkbalk } from "../../handboek-werkbalk";
 import { Inhoud } from "../../inhoud";
 import { Beheerbalk } from "./beheerbalk";
 
-/** Eén handboekpagina (Kop 2). Lezers: alleen tekst. Beheerder: Versies en Wijzig in de werkbalk. */
+/** Eén handboekpagina (Kop 2). Lezers: alleen tekst. Wie mag wijzigen: Versies en Wijzig in de werkbalk. */
 export default async function Pagina({ params }: PageProps<"/handboek/pagina/[paginaId]">) {
   const gebruiker = await vereisGebruiker();
   const { paginaId } = await params;
   const data = await paginaWeergave(gebruiker.id, paginaId);
   if (!data) notFound();
-  const { beheerder, pagina, versie, isConcept, vorige, volgende } = data;
-  const [lijst, vestigingen, verwijzingen] = await Promise.all([
-    beheerder ? hoofdstukken(gebruiker.id) : null,
-    beheerder ? vestigingenVoorBereik(gebruiker.id) : [],
+  const { magWijzigen, pagina, versie, isConcept, vorige, volgende } = data;
+  const [lijst, bereik, verwijzingen] = await Promise.all([
+    magWijzigen ? hoofdstukken(gebruiker.id) : null,
+    magWijzigen ? vestigingenVoorBereik(gebruiker.id) : null,
     registratieVerwijzingen(gebruiker.id),
   ]);
 
@@ -31,7 +31,7 @@ export default async function Pagina({ params }: PageProps<"/handboek/pagina/[pa
         terug="/handboek"
         titel={pagina.hoofdstukNaam}
         acties={
-          beheerder && (
+          magWijzigen && (
             <>
               <Link
                 href={`/handboek/pagina/${pagina.id}/versies`}
@@ -52,7 +52,7 @@ export default async function Pagina({ params }: PageProps<"/handboek/pagina/[pa
         }
       />
       <Inhoudsvlak smal>
-        {beheerder && (
+        {magWijzigen && bereik && (
           <Beheerbalk
             paginaId={pagina.id}
             versieId={versie.id}
@@ -65,7 +65,7 @@ export default async function Pagina({ params }: PageProps<"/handboek/pagina/[pa
             hoofdstukken={(lijst?.hoofdstukken ?? [])
               .filter((h) => !h.gearchiveerd)
               .map(({ id, naam }) => ({ id, naam }))}
-            vestigingen={vestigingen}
+            bereik={bereik}
           />
         )}
 
@@ -77,7 +77,7 @@ export default async function Pagina({ params }: PageProps<"/handboek/pagina/[pa
             </h1>
             <p className="text-sm text-muted-foreground">
               Bijgewerkt op {datumTijd(versie.gewijzigdOp)}
-              {beheerder && ` door ${versie.gewijzigdDoor}`}
+              {magWijzigen && ` door ${versie.gewijzigdDoor}`}
             </p>
           </header>
           <Inhoud inhoud={versie.inhoud} verwijzingen={verwijzingen} />

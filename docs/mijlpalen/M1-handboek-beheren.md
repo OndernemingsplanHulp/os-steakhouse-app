@@ -23,7 +23,7 @@
 - Editor met koppen, lijsten, vet/cursief, links, tabellen, afbeeldingen. Donkere, goed leesbare weergave op iPad.
 - Concept/gepubliceerd, versiegeschiedenis, herstellen, archiveren (niet verwijderen).
 - Hoofdstukken beheren (aanmaken, hernoemen, volgorde, icoon, archiveren als leeg).
-- **To-do (besloten 2026-12-07):** vestigingsmanager mag vestigingspagina's van de **eigen** vestiging bewerken; nooit algemene pagina's of andere vestigingen. Aanpassen in rechten (`src/kern/rechten`), handboekservice, RLS-policy en tests (mag wel: eigen vestiging; mag niet: algemeen, andere vestiging, hoofdstukken — UI, API en SQL). Eerst SPEC §13.22 (publiceren, aanmaken, terugzetten) laten beantwoorden.
+- **Gebouwd 2026-12-14 (besloten 2026-12-07/14, SPEC §13.22):** vestigingsmanager maakt, wijzigt, publiceert, archiveert en herstelt vestigingspagina's van de eigen vestiging; hoofdstukken, paginavolgorde en import alleen beheerder. Oorspronkelijke to-do: vestigingsmanager mag vestigingspagina's van de **eigen** vestiging bewerken; nooit algemene pagina's of andere vestigingen. Aanpassen in rechten (`src/kern/rechten`), handboekservice, RLS-policy en tests (mag wel: eigen vestiging; mag niet: algemeen, andere vestiging, hoofdstukken — UI, API en SQL). Eerst SPEC §13.22 (publiceren, aanmaken, terugzetten) laten beantwoorden.
 - **Alleen beheerders schrijven** — in code én RLS (SPEC §9.8). Versies append-only.
 
 **Kern die deze stroom nodig heeft**

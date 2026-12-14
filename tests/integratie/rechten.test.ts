@@ -35,10 +35,12 @@ describe("rechtenlaag (code)", () => {
     expect(kan(medewerkerHei, "formulieren.beheren", HEI)).toBe(false);
   });
 
-  it("manager en medewerker mogen niet bewerken, ook niet op eigen vestiging", () => {
-    expect(kan(managerHhw, "vestiging.bewerken", HHW)).toBe(false);
+  it("manager bewerkt alleen de eigen vestiging, nooit algemeen; medewerker niets", () => {
+    expect(kan(managerHhw, "vestiging.bewerken", HHW)).toBe(true);
+    expect(kan(managerHhw, "vestiging.bewerken", HEI)).toBe(false);
+    expect(kan(managerHhw, "algemeen.bewerken", null)).toBe(false);
+    expect(toegestaneVestigingen(managerHhw, "vestiging.bewerken")).toEqual([HHW]);
     expect(kan(medewerkerHei, "vestiging.bewerken", HEI)).toBe(false);
-    expect(toegestaneVestigingen(managerHhw, "vestiging.bewerken")).toEqual([]);
   });
 
   it("zonder rollen mag niets (deny by default)", () => {

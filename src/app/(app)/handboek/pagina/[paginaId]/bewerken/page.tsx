@@ -12,8 +12,8 @@ export default async function Bewerken({
   const gebruiker = await vereisGebruiker();
   const { paginaId } = await params;
   const data = await paginaWeergave(gebruiker.id, paginaId);
-  // Alleen beheerders bewerken; voor anderen bestaat deze pagina niet.
-  if (!data || !data.beheerder) notFound();
+  // Alleen wie de pagina mag wijzigen; voor anderen bestaat dit scherm niet.
+  if (!data || !data.magWijzigen) notFound();
   const { pagina, versie } = data;
 
   return (

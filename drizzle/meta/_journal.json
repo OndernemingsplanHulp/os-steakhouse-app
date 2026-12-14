@@ -92,6 +92,13 @@
       "when": 1796812754775,
       "tag": "0012_taken",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797236239111,
+      "tag": "0013_handboek_manager_rls",
+      "breakpoints": true
     }
   ]
 }

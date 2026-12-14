@@ -26,6 +26,8 @@ const ROL_RECHTEN: Record<Rol, readonly Recht[]> = {
   vestigingsmanager: [
     "algemeen.bekijken",
     "vestiging.bekijken",
+    // Handboek: vestigingspagina's van de eigen vestiging (besluit eigenaar 2026-12-07/14, SPEC §13.22).
+    "vestiging.bewerken",
     "registraties.invoeren",
     "registraties.bekijken",
     "registraties.corrigeren",

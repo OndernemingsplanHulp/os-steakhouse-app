@@ -9,10 +9,11 @@ import { maakPaginaActie } from "../acties";
 
 export function NieuwePagina({
   hoofdstukId,
-  vestigingen,
+  bereik,
 }: {
   hoofdstukId: string;
-  vestigingen: { id: string; naam: string }[];
+  /** Algemeen alleen voor de beheerder; vestigingen waarvoor je pagina's mag maken. */
+  bereik: { algemeen: boolean; vestigingen: { id: string; naam: string }[] };
 }) {
   const router = useRouter();
   const [fout, setFout] = useState<string | null>(null);
@@ -46,11 +47,11 @@ export function NieuwePagina({
           <select
             id="bereik"
             name="bereik"
-            defaultValue="algemeen"
+            defaultValue={bereik.algemeen ? "algemeen" : bereik.vestigingen[0]?.id}
             className="h-12 rounded-lg border border-input bg-input/30 px-3 text-base"
           >
-            <option value="algemeen">Algemeen (alle vestigingen)</option>
-            {vestigingen.map((v) => (
+            {bereik.algemeen && <option value="algemeen">Algemeen (alle vestigingen)</option>}
+            {bereik.vestigingen.map((v) => (
               <option key={v.id} value={v.id}>
                 Alleen {v.naam}
               </option>

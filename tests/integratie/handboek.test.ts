@@ -1,12 +1,18 @@
 /**
- * Handboek (M1): alleen beheerders schrijven (code én RLS), lezers zien alleen gepubliceerde
- * pagina's binnen bereik, versies zijn append-only, herstellen maakt een nieuwe versie.
+ * Handboek (M1): beheerders schrijven alles; een vestigingsmanager alleen de vestigingspagina's
+ * van de eigen vestiging, nooit algemeen, andere vestigingen of hoofdstukken (code én RLS, SPEC
+ * §13.22). Lezers zien alleen gepubliceerde pagina's binnen bereik, versies zijn append-only.
  */
-import { sql } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ZodError } from "zod";
 import { pool } from "@/kern/db/client";
-import { handboekHoofdstuk, handboekPagina, handboekVersie } from "@/kern/db/schema";
+import {
+  handboekHoofdstuk,
+  handboekPagina,
+  handboekPublicatie,
+  handboekVersie,
+} from "@/kern/db/schema";
 import { withGebruiker } from "@/kern/db/withGebruiker";
 import { GebruikersFout } from "@/kern/fouten";
 import type { Opslag } from "@/kern/opslag";
@@ -24,15 +30,23 @@ import {
   slaPaginaOp,
   trekIn,
   uploadAfbeelding,
+  verplaatsHoofdstuk,
+  verplaatsPagina,
+  versieBekijken,
   versies,
+  vestigingenVoorBereik,
   wijzigHoofdstuk,
+  wijzigPaginaInstellingen,
   zetHoofdstukGearchiveerd,
   zetPaginaGearchiveerd,
   zoek,
 } from "@/modules/handboek/service";
 import { maakBasis, type Basis } from "../helpers/database";
 
-const tekst = (t: string) => ({ type: "doc" as const, content: [{ type: "paragraph" as const, content: [{ type: "text" as const, text: t }] }] });
+const tekst = (t: string) => ({
+  type: "doc" as const,
+  content: [{ type: "paragraph" as const, content: [{ type: "text" as const, text: t }] }],
+});
 
 const opslag: Opslag & { bestanden: Map<string, Uint8Array> } = {
   bestanden: new Map(),
@@ -53,7 +67,11 @@ let concept: string;
 
 async function nieuwePagina(vestigingId: string | null, titel: string, publiceren = true) {
   const { id } = await maakPagina(b.beheerder, { hoofdstukId: hoofdstuk, vestigingId, titel });
-  const v = await slaPaginaOp(b.beheerder, id, { titel, inhoud: tekst(`Inhoud ${titel}`), basisVersie: 1 });
+  const v = await slaPaginaOp(b.beheerder, id, {
+    titel,
+    inhoud: tekst(`Inhoud ${titel}`),
+    basisVersie: 1,
+  });
   if (publiceren) await publiceer(b.beheerder, id, v.id, true);
   return id;
 }
@@ -92,7 +110,9 @@ describe("lezen per bereik", () => {
   });
 
   it("label: vestigingsnaam of algemeen", async () => {
-    expect((await paginaWeergave(b.managerHhw, paginaHhw))!.pagina.vestigingNaam).toBe("Heerhugowaard");
+    expect((await paginaWeergave(b.managerHhw, paginaHhw))!.pagina.vestigingNaam).toBe(
+      "Heerhugowaard",
+    );
     expect((await paginaWeergave(b.managerHhw, algemeen))!.pagina.vestigingId).toBeNull();
   });
 
@@ -159,54 +179,125 @@ describe("zoeken per bereik", () => {
   });
 });
 
-describe("alleen beheerder schrijft (code)", () => {
-  it("manager kan geen enkele handboekactie uitvoeren", async () => {
+describe("manager: algemeen, andere vestiging en hoofdstukken mag niet (code)", () => {
+  it("geen enkele actie op hoofdstukken, algemene pagina's of HEI-pagina's", async () => {
     const m = b.managerHhw;
+    const png = { naam: "a.png", type: "image/png", data: new Uint8Array(3) };
     const acties: (() => Promise<unknown>)[] = [
       () => maakHoofdstuk(m, { naam: "X", icoon: "boek" }),
       () => wijzigHoofdstuk(m, hoofdstuk, { naam: "X", icoon: "boek" }),
+      () => verplaatsHoofdstuk(m, hoofdstuk, "omlaag"),
       () => zetHoofdstukGearchiveerd(m, hoofdstuk, true),
-      () => maakPagina(m, { hoofdstukId: hoofdstuk, vestigingId: b.hhw, titel: "X" }),
-      () => slaPaginaOp(m, paginaHhw, { titel: "X", inhoud: tekst("x"), basisVersie: 2 }),
-      () => publiceer(m, paginaHhw, paginaHhw, true),
-      () => trekIn(m, paginaHhw),
-      () => herstel(m, paginaHhw, paginaHhw),
-      () => zetPaginaGearchiveerd(m, paginaHhw, true),
-      () => versies(m, paginaHhw),
-      () => uploadAfbeelding(m, paginaHhw, { naam: "a.png", type: "image/png", data: new Uint8Array(3) }, opslag),
+      () => maakPagina(m, { hoofdstukId: hoofdstuk, vestigingId: null, titel: "X" }),
+      () => maakPagina(m, { hoofdstukId: hoofdstuk, vestigingId: b.hei, titel: "X" }),
+      // Volgorde van pagina's is gedeeld: alleen beheerder, ook voor de eigen vestiging.
+      () => verplaatsPagina(m, paginaHhw, "omhoog"),
+      // Eigen pagina naar algemeen of een andere vestiging verplaatsen.
+      () => wijzigPaginaInstellingen(m, paginaHhw, { hoofdstukId: hoofdstuk, vestigingId: null }),
+      () => wijzigPaginaInstellingen(m, paginaHhw, { hoofdstukId: hoofdstuk, vestigingId: b.hei }),
     ];
+    for (const pagina of [algemeen, paginaHei]) {
+      acties.push(
+        () => slaPaginaOp(m, pagina, { titel: "X", inhoud: tekst("x"), basisVersie: 2 }),
+        () => publiceer(m, pagina, pagina, true),
+        () => trekIn(m, pagina),
+        () => herstel(m, pagina, pagina),
+        () => zetPaginaGearchiveerd(m, pagina, true),
+        () => versies(m, pagina),
+        () => uploadAfbeelding(m, pagina, png, opslag),
+        () => wijzigPaginaInstellingen(m, pagina, { hoofdstukId: hoofdstuk, vestigingId: b.hhw }),
+      );
+    }
     for (const actie of acties) await expect(actie()).rejects.toThrow(GeenToegangFout);
+  });
+
+  it("manager ziet geen Wijzig bij algemene en HEI-pagina's; bereik zonder algemeen", async () => {
+    expect((await paginaWeergave(b.managerHhw, algemeen))!.magWijzigen).toBe(false);
+    expect((await paginaWeergave(b.managerHhw, paginaHhw))!.magWijzigen).toBe(true);
+    expect(await vestigingenVoorBereik(b.managerHhw)).toMatchObject({
+      algemeen: false,
+      vestigingen: [{ id: b.hhw }],
+    });
+    expect((await vestigingenVoorBereik(b.beheerder)).algemeen).toBe(true);
   });
 });
 
-describe("alleen beheerder schrijft (RLS, ook als de code zou falen)", () => {
-  it("manager kan via de wrapper niets invoegen, wijzigen of verwijderen", async () => {
+describe("manager: mag niet op databaseniveau (RLS, ook als de code zou falen)", () => {
+  it("manager HHW kan geen hoofdstuk, algemene of HEI-pagina, versie of publicatie toevoegen of wijzigen", async () => {
+    const m = b.managerHhw;
     await expect(
-      withGebruiker(b.managerHhw, (tx) => tx.insert(handboekHoofdstuk).values({ naam: "X" })),
+      withGebruiker(m, (tx) => tx.insert(handboekHoofdstuk).values({ naam: "X" })),
     ).rejects.toThrow();
-    await expect(
-      withGebruiker(b.managerHhw, (tx) =>
-        tx.insert(handboekVersie).values({
-          paginaId: paginaHhw,
-          versienummer: 99,
-          titel: "X",
-          inhoud: tekst("x"),
-          gewijzigdDoor: b.managerHhw,
-        }),
-      ),
-    ).rejects.toThrow();
-    const gewijzigd = await withGebruiker(b.managerHhw, (tx) =>
-      tx.update(handboekPagina).set({ titel: "Gekaapt" }).returning(),
+    for (const vestigingId of [null, b.hei]) {
+      await expect(
+        withGebruiker(m, (tx) =>
+          tx
+            .insert(handboekPagina)
+            .values({ hoofdstukId: hoofdstuk, vestigingId, titel: "X", aangemaaktDoor: m }),
+        ),
+      ).rejects.toThrow();
+    }
+    for (const paginaId of [algemeen, paginaHei]) {
+      await expect(
+        withGebruiker(m, (tx) =>
+          tx
+            .insert(handboekVersie)
+            .values({
+              paginaId,
+              versienummer: 99,
+              titel: "X",
+              inhoud: tekst("x"),
+              gewijzigdDoor: m,
+            }),
+        ),
+      ).rejects.toThrow();
+      await expect(
+        withGebruiker(m, (tx) =>
+          tx.insert(handboekPublicatie).values({ paginaId, actie: "ingetrokken", door: m }),
+        ),
+      ).rejects.toThrow();
+    }
+    const gewijzigd = await withGebruiker(m, (tx) =>
+      tx
+        .update(handboekPagina)
+        .set({ titel: "Gekaapt" })
+        .where(inArray(handboekPagina.id, [algemeen, paginaHei, concept]))
+        .returning(),
     );
     expect(gewijzigd).toHaveLength(0);
+    const hoofdstukGewijzigd = await withGebruiker(m, (tx) =>
+      tx.update(handboekHoofdstuk).set({ naam: "Gekaapt" }).returning(),
+    );
+    expect(hoofdstukGewijzigd).toHaveLength(0);
   });
 
-  it("manager HHW leest via de wrapper geen HEI-pagina's, concepten of conceptversies", async () => {
+  it("eigen pagina naar algemeen of HEI zetten en verwijderen wordt geweigerd", async () => {
+    const m = b.managerHhw;
+    for (const vestigingId of [null, b.hei]) {
+      await expect(
+        withGebruiker(m, (tx) =>
+          tx.update(handboekPagina).set({ vestigingId }).where(eq(handboekPagina.id, paginaHhw)),
+        ),
+      ).rejects.toThrow();
+    }
+    const weg = await withGebruiker(m, (tx) =>
+      tx.delete(handboekPagina).where(eq(handboekPagina.id, paginaHhw)).returning(),
+    );
+    expect(weg).toHaveLength(0);
+  });
+
+  it("manager HHW leest via de wrapper geen HEI-pagina's, algemene concepten of hun versies", async () => {
     const paginas = await withGebruiker(b.managerHhw, (tx) => tx.select().from(handboekPagina));
     expect(paginas.map((p) => p.titel).sort()).toEqual(["Huisregels", "Sluitlijst HHW"]);
     const alleVersies = await withGebruiker(b.managerHhw, (tx) => tx.select().from(handboekVersie));
-    // Alleen de gepubliceerde versie van de twee zichtbare pagina's.
-    expect(alleVersies).toHaveLength(2);
+    // Gepubliceerde versie van de algemene pagina + alle versies (1 en 2) van de eigen HHW-pagina.
+    expect(alleVersies.map((v) => [v.paginaId, v.versienummer]).sort()).toEqual(
+      [
+        [algemeen, 2],
+        [paginaHhw, 1],
+        [paginaHhw, 2],
+      ].sort(),
+    );
   });
 
   it("zonder gebruikerscontext 0 rijen", async () => {
@@ -228,7 +319,11 @@ describe("alleen beheerder schrijft (RLS, ook als de code zou falen)", () => {
 
 describe("versies, publiceren en herstellen", () => {
   it("bewerken maakt een nieuwe versie; lezer ziet pas na publiceren de nieuwe tekst", async () => {
-    const v3 = await slaPaginaOp(b.beheerder, algemeen, { titel: "Huisregels", inhoud: tekst("Nieuwe regels"), basisVersie: 2 });
+    const v3 = await slaPaginaOp(b.beheerder, algemeen, {
+      titel: "Huisregels",
+      inhoud: tekst("Nieuwe regels"),
+      basisVersie: 2,
+    });
     expect(v3.versienummer).toBe(3);
     const lezer = await paginaWeergave(b.managerHhw, algemeen);
     expect(JSON.stringify(lezer!.versie.inhoud)).toContain("Inhoud Huisregels");
@@ -236,12 +331,16 @@ describe("versies, publiceren en herstellen", () => {
     expect(beheer!.isConcept).toBe(true);
 
     await publiceer(b.beheerder, algemeen, v3.id, true);
-    expect(JSON.stringify((await paginaWeergave(b.managerHhw, algemeen))!.versie.inhoud)).toContain("Nieuwe regels");
+    expect(JSON.stringify((await paginaWeergave(b.managerHhw, algemeen))!.versie.inhoud)).toContain(
+      "Nieuwe regels",
+    );
   });
 
   it("publiceren zonder bevestiging 'goedgekeurd door Os' wordt geweigerd", async () => {
     const v = await versies(b.beheerder, algemeen);
-    await expect(publiceer(b.beheerder, algemeen, v.versies[0]!.id, false)).rejects.toThrow(GebruikersFout);
+    await expect(publiceer(b.beheerder, algemeen, v.versies[0]!.id, false)).rejects.toThrow(
+      GebruikersFout,
+    );
   });
 
   it("opslaan op een verouderde versie wordt geweigerd (niemand overschrijft elkaar)", async () => {
@@ -256,18 +355,21 @@ describe("versies, publiceren en herstellen", () => {
     const nieuw = await herstel(b.beheerder, algemeen, v2.id);
     expect(nieuw.versienummer).toBe(voor.versies.length + 1);
     await publiceer(b.beheerder, algemeen, nieuw.id, true);
-    expect(JSON.stringify((await paginaWeergave(b.managerHhw, algemeen))!.versie.inhoud)).toContain("Inhoud Huisregels");
+    expect(JSON.stringify((await paginaWeergave(b.managerHhw, algemeen))!.versie.inhoud)).toContain(
+      "Inhoud Huisregels",
+    );
     const na = await versies(b.beheerder, algemeen);
     expect(na.versies).toHaveLength(voor.versies.length + 1);
     expect(na.versies[0]!.bron).toBe("herstel");
   });
 
+  // Lezers van een algemene pagina: beide managers (zij mogen hem niet wijzigen).
   it("intrekken verbergt de pagina voor lezers", async () => {
-    await trekIn(b.beheerder, paginaHhw);
-    expect(await paginaWeergave(b.managerHhw, paginaHhw)).toBeNull();
-    const v = await versies(b.beheerder, paginaHhw);
-    await publiceer(b.beheerder, paginaHhw, v.versies[0]!.id, true);
-    expect(await paginaWeergave(b.managerHhw, paginaHhw)).not.toBeNull();
+    await trekIn(b.beheerder, algemeen);
+    expect(await paginaWeergave(b.managerHhw, algemeen)).toBeNull();
+    const v = await versies(b.beheerder, algemeen);
+    await publiceer(b.beheerder, algemeen, v.versies[0]!.id, true);
+    expect(await paginaWeergave(b.managerHhw, algemeen)).not.toBeNull();
   });
 
   it("een versie van een andere pagina publiceren wordt geweigerd", async () => {
@@ -276,10 +378,12 @@ describe("versies, publiceren en herstellen", () => {
   });
 
   it("archiveren verbergt voor lezers; hoofdstuk met pagina's kan niet gearchiveerd worden", async () => {
-    await expect(zetHoofdstukGearchiveerd(b.beheerder, hoofdstuk, true)).rejects.toThrow(GebruikersFout);
-    await zetPaginaGearchiveerd(b.beheerder, paginaHei, true);
-    expect(await paginaWeergave(b.managerHei, paginaHei)).toBeNull();
-    await zetPaginaGearchiveerd(b.beheerder, paginaHei, false);
+    await expect(zetHoofdstukGearchiveerd(b.beheerder, hoofdstuk, true)).rejects.toThrow(
+      GebruikersFout,
+    );
+    await zetPaginaGearchiveerd(b.beheerder, algemeen, true);
+    expect(await paginaWeergave(b.managerHei, algemeen)).toBeNull();
+    await zetPaginaGearchiveerd(b.beheerder, algemeen, false);
   });
 });
 
@@ -290,12 +394,20 @@ describe("inhoud wordt gevalideerd", () => {
   it("weigert javascript:-links, vreemde afbeeldingen en onbekende blokken", async () => {
     const link = (href: string) => ({
       type: "doc",
-      content: [{ type: "paragraph", content: [{ type: "text", text: "x", marks: [{ type: "link", attrs: { href } }] }] }],
+      content: [
+        {
+          type: "paragraph",
+          content: [{ type: "text", text: "x", marks: [{ type: "link", attrs: { href } }] }],
+        },
+      ],
     });
     await expect(opslaan(link("javascript:alert(1)"))).rejects.toThrow(ZodError);
     await expect(opslaan(link("//kwaadaardig.example"))).rejects.toThrow(ZodError);
     await expect(
-      opslaan({ type: "doc", content: [{ type: "image", attrs: { src: "https://elders.example/x.png" } }] }),
+      opslaan({
+        type: "doc",
+        content: [{ type: "image", attrs: { src: "https://elders.example/x.png" } }],
+      }),
     ).rejects.toThrow(ZodError);
     await expect(opslaan({ type: "doc", content: [{ type: "script" }] })).rejects.toThrow(ZodError);
   });
@@ -307,16 +419,107 @@ describe("afbeeldingen (bestandsniveau)", () => {
     const hhw = await uploadAfbeelding(b.beheerder, paginaHhw, png, opslag);
     const hei = await uploadAfbeelding(b.beheerder, paginaHei, png, opslag);
     const idVan = (u: string) => u.split("/").pop()!;
-    await expect(haalBestand(b.managerHhw, idVan(hhw.url), opslag)).resolves.toMatchObject({ mimeType: "image/png" });
-    await expect(haalBestand(b.managerHhw, idVan(hei.url), opslag)).rejects.toThrow(GeenToegangFout);
-    await expect(haalBestand(b.managerHhw, "00000000-0000-4000-8000-000000000000", opslag)).rejects.toThrow(
+    await expect(haalBestand(b.managerHhw, idVan(hhw.url), opslag)).resolves.toMatchObject({
+      mimeType: "image/png",
+    });
+    await expect(haalBestand(b.managerHhw, idVan(hei.url), opslag)).rejects.toThrow(
       GeenToegangFout,
     );
+    await expect(
+      haalBestand(b.managerHhw, "00000000-0000-4000-8000-000000000000", opslag),
+    ).rejects.toThrow(GeenToegangFout);
   });
 
   it("weigert andere bestandstypes", async () => {
     await expect(
-      uploadAfbeelding(b.beheerder, paginaHhw, { naam: "x.svg", type: "image/svg+xml", data: new Uint8Array(1) }, opslag),
+      uploadAfbeelding(
+        b.beheerder,
+        paginaHhw,
+        { naam: "x.svg", type: "image/svg+xml", data: new Uint8Array(1) },
+        opslag,
+      ),
     ).rejects.toThrow(ZodError);
+  });
+});
+
+describe("manager wijzigt vestigingspagina's van de eigen vestiging (mag wel)", () => {
+  let eigen: string;
+
+  it("maakt een HHW-pagina, slaat op en publiceert zelf; HEI ziet hem nooit", async () => {
+    const m = b.managerHhw;
+    ({ id: eigen } = await maakPagina(m, {
+      hoofdstukId: hoofdstuk,
+      vestigingId: b.hhw,
+      titel: "Kassa HHW",
+    }));
+    const v2 = await slaPaginaOp(m, eigen, {
+      titel: "Kassa HHW",
+      inhoud: tekst("Kassa tellen"),
+      basisVersie: 1,
+    });
+
+    // Concept: zichtbaar en vindbaar voor de manager zelf, niet voor HEI.
+    const h = await hoofdstukMetPaginas(m, hoofdstuk);
+    expect(h!.paginas.find((p) => p.id === eigen)).toMatchObject({
+      heeftConcept: true,
+      magWijzigen: true,
+    });
+    expect(h!.paginas.find((p) => p.id === algemeen)!.magWijzigen).toBe(false);
+    expect((await zoek(m, "kassa tellen"))!.map((r) => r.paginaId)).toEqual([eigen]);
+    expect(await paginaWeergave(b.managerHei, eigen)).toBeNull();
+    expect(await zoek(b.managerHei, "kassa tellen")).toEqual([]);
+
+    await expect(publiceer(m, eigen, v2.id, false)).rejects.toThrow(GebruikersFout);
+    await publiceer(m, eigen, v2.id, true);
+    const w = await paginaWeergave(m, eigen);
+    expect(w).toMatchObject({ magWijzigen: true, isConcept: false });
+    expect(await paginaWeergave(b.managerHei, eigen)).toBeNull();
+    expect((await paginaWeergave(b.beheerder, eigen))!.versie.versienummer).toBe(2);
+  });
+
+  it("bekijkt versies, zet een oude versie terug, trekt in en archiveert", async () => {
+    const m = b.managerHhw;
+    const { versies: lijst, publicaties } = await versies(m, eigen);
+    expect(lijst.map((v) => v.versienummer)).toEqual([2, 1]);
+    expect(publicaties).toHaveLength(1);
+    expect((await versieBekijken(m, eigen, lijst[1]!.id)).versie.versienummer).toBe(1);
+
+    const v3 = await herstel(m, eigen, lijst[1]!.id);
+    expect(v3.versienummer).toBe(3);
+    await publiceer(m, eigen, v3.id, true);
+
+    await trekIn(m, eigen);
+    expect((await paginaWeergave(m, eigen))!.pagina.gepubliceerdeVersieId).toBeNull();
+    await zetPaginaGearchiveerd(m, eigen, true);
+    expect(
+      (await hoofdstukMetPaginas(m, hoofdstuk))!.paginas.find((p) => p.id === eigen)!.gearchiveerd,
+    ).toBe(true);
+    await zetPaginaGearchiveerd(m, eigen, false);
+  });
+
+  it("uploadt een afbeelding bij de eigen pagina; HEI kan hem niet ophalen", async () => {
+    const png = { naam: "kassa.png", type: "image/png", data: new Uint8Array([137, 80, 78, 71]) };
+    const { url } = await uploadAfbeelding(b.managerHhw, eigen, png, opslag);
+    const bestand = url.split("/").pop()!;
+    await expect(haalBestand(b.managerHhw, bestand, opslag)).resolves.toMatchObject({
+      mimeType: "image/png",
+    });
+    await expect(haalBestand(b.managerHei, bestand, opslag)).rejects.toThrow(GeenToegangFout);
+  });
+
+  it("de pagina van een andere manager-vestiging blijft dicht voor HHW", async () => {
+    const { id: hei } = await maakPagina(b.managerHei, {
+      hoofdstukId: hoofdstuk,
+      vestigingId: b.hei,
+      titel: "Kassa HEI",
+    });
+    expect(await paginaWeergave(b.managerHhw, hei)).toBeNull();
+    await expect(
+      slaPaginaOp(b.managerHhw, hei, { titel: "X", inhoud: tekst("x"), basisVersie: 1 }),
+    ).rejects.toThrow(GeenToegangFout);
+    const rijen = await withGebruiker(b.managerHhw, (tx) =>
+      tx.select().from(handboekPagina).where(eq(handboekPagina.id, hei)),
+    );
+    expect(rijen).toHaveLength(0);
   });
 });

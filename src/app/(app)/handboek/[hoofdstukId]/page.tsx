@@ -18,16 +18,16 @@ export default async function Hoofdstuk({ params }: PageProps<"/handboek/[hoofds
   const { hoofdstukId } = await params;
   const data = await hoofdstukMetPaginas(gebruiker.id, hoofdstukId);
   if (!data) notFound();
-  const { beheerder, hoofdstuk, paginas } = data;
+  const { beheerder, magMaken, hoofdstuk, paginas } = data;
   // Lezers gaan direct naar de eerste pagina van de sectie; de zijbalk toont de rest.
-  if (!beheerder) redirect(`/handboek/pagina/${paginas[0]!.id}`);
-  const vestigingen = beheerder ? await vestigingenVoorBereik(gebruiker.id) : [];
+  if (!magMaken) redirect(`/handboek/pagina/${paginas[0]!.id}`);
+  const bereik = await vestigingenVoorBereik(gebruiker.id);
   const actief = paginas.filter((p) => !p.gearchiveerd);
   const archief = paginas.filter((p) => p.gearchiveerd);
 
   return (
     <>
-      <HandboekWerkbalk terug="/handboek" titel="Sectie beheren" acties={<ImportKnop />} />
+      <HandboekWerkbalk terug="/handboek" titel="Sectie beheren" acties={beheerder && <ImportKnop />} />
       <Inhoudsvlak>
         <Paginakop
           titel={hoofdstuk.naam}
@@ -55,7 +55,7 @@ export default async function Hoofdstuk({ params }: PageProps<"/handboek/[hoofds
                     <span className="font-medium">{p.titel}</span>
                     <span className="flex flex-wrap gap-2">
                       <BereikLabel vestigingNaam={p.vestigingNaam} />
-                      {beheerder && p.heeftConcept && <StatusLabel status="concept" />}
+                      {p.heeftConcept && <StatusLabel status="concept" />}
                     </span>
                   </span>
                   <ChevronRight aria-hidden className="size-5 shrink-0 text-muted-foreground" />
@@ -88,9 +88,9 @@ export default async function Hoofdstuk({ params }: PageProps<"/handboek/[hoofds
           </ul>
         )}
 
-        {beheerder && <NieuwePagina hoofdstukId={hoofdstuk.id} vestigingen={vestigingen} />}
+        <NieuwePagina hoofdstukId={hoofdstuk.id} bereik={bereik} />
 
-        {beheerder && archief.length > 0 && (
+        {archief.length > 0 && (
           <section className="flex flex-col gap-2">
             <h2 className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
               <Archive aria-hidden className="size-4" /> Archief

@@ -131,7 +131,7 @@ Regels:
 | `algemeen.bekijken` | ✅ | ✅ | ✅ *(welke onderdelen: open)* |
 | `algemeen.bewerken` | ✅ | ❌ | ❌ |
 | `vestiging.bekijken` | ✅ alle vestigingen | ✅ eigen vestiging | ✅ eigen vestiging *(welke onderdelen: open)* |
-| `vestiging.bewerken` | ✅ alle vestigingen | ✅ **alleen eigen vestiging** (handboek: vestigingspagina's; besloten 2026-12-07, nog te bouwen — details §13.22) | ❌ |
+| `vestiging.bewerken` | ✅ alle vestigingen | ✅ **alleen eigen vestiging** (handboek: vestigingspagina's aanmaken, wijzigen, publiceren, archiveren en terugzetten; besloten 2026-12-07/14, §13.22) | ❌ |
 | `medewerkers.beheren` | ✅ alle vestigingen | ✅ alleen eigen vestiging | ❌ |
 | `managers.beheren` | ✅ | ❌ | ❌ |
 | `beheerders.beheren` | ✅ | ❌ | ❌ |
@@ -552,7 +552,7 @@ Doel: algemene en vestigingsspecifieke informatie (werkinstructies, huisregels, 
 - **Pagina's** met `vestiging_id` (NULL = algemeen), ingedeeld in **hoofdstukken**.
 - **Navigatie met tegels:** de handboek-startpagina toont de hoofdstukken als grote tegels; binnen een hoofdstuk een lijst pagina's; op elke pagina een kruimelpad en vorige/volgende-navigatie.
 - **Vaste hoofdstukindeling:** de door Os vastgestelde hoofdstukstructuur is leidend. Beheerders leggen die eenmalig vast (volgorde, namen, optioneel icoon per tegel); de structuur wordt later aangeleverd (§13.13).
-- **Rechten (gewijzigd 2026-12-07):** **beheerders** wijzigen alle handboekinhoud: algemeen en elke vestiging. Een **vestigingsmanager** wijzigt alleen de **vestigingspagina's van de eigen vestiging**; algemene pagina's en andere vestigingen blijven alleen-lezen, ook via API niet te omzeilen. Medewerkers lezen alleen. Uitwerking (publiceren, aanmaken, hoofdstukken) nog open: §13.22. Bekijken volgens §4.
+- **Rechten (gewijzigd 2026-12-07):** **beheerders** wijzigen alle handboekinhoud: algemeen en elke vestiging. Een **vestigingsmanager** wijzigt alleen de **vestigingspagina's van de eigen vestiging**; algemene pagina's en andere vestigingen blijven alleen-lezen, ook via API niet te omzeilen. Medewerkers lezen alleen. Uitwerking (besloten 2026-12-14, §13.22): de manager maakt eigen vestigingspagina's aan, wijzigt, publiceert, archiveert en zet versies terug zonder goedkeuring van een beheerder; hoofdstukken (aanmaken, hernoemen, volgorde, icoon, archiveren), de volgorde van pagina's en de import blijven alleen voor beheerders. Bekijken volgens §4.
 - **Alleen door Os goedgekeurde instructies worden gepubliceerd**; onbevestigde teksten blijven concept.
 - **Rich-text-editor** met koppen, lijsten, afbeeldingen, links, tabellen.
 - **Bijlagen** (pdf, afbeeldingen) in EU-opslag.
@@ -848,7 +848,7 @@ Taakgerichte tests met Robert, Klaas en de vestigingsmanagers, op het apparaat w
 19. **Mag de app-pincode gelijk zijn aan de Nostradamus-inklokcode?** Na de risicoafweging in §6.1.1.
 20. *(Besloten 2026-12-07: afvinkbare lijsten worden checklists in het onderdeel Taken & checklists, §10.5.)*
 21. **Aanlevering bronnen:** het bestaande handboek (Word/Excel) voor de importproef en het prototype van Vince voor de kassatelling.
-22. **Handboek bewerken door vestigingsmanager** (besloten 2026-12-07: wel eigen vestigingspagina's, geen algemene). Nog te beslissen: (a) mag de manager zelf publiceren, of maakt hij een concept dat een beheerder goedkeurt? (b) mag hij nieuwe vestigingspagina's aanmaken en archiveren, of alleen bestaande wijzigen? (c) hoofdstukken blijven alleen voor beheerders — klopt dat? (d) mag hij versies van eigen vestigingspagina's terugzetten?
+22. *(Besloten 2026-12-14: de vestigingsmanager maakt vestigingspagina's van de eigen vestiging aan, wijzigt, publiceert, archiveert en zet versies terug, zonder goedkeuring door een beheerder. Hoofdstukken blijven alleen voor beheerders.)*
 23. *(Besloten 2026-12-07: de vestigingsmanager maakt checklists van de eigen vestiging aan, wijzigt, publiceert en archiveert ze zelf, zonder goedkeuring door een beheerder; algemene checklists en andere vestigingen nooit.)*
 24. **Drie Word-documenten** (handboek, taken & checklists, registraties): selectie, indeling en vestigingstoewijzing doet Os. Markering voor de import per document vaststellen bij aanlevering. Het registratiedocument is vermoedelijk invoer voor de formulierdefinities in code, geen gegevensimport — bevestigen.
 25. **Medewerkers in het systeem** (wens eigenaar 2026-12-07, to-do): medewerkers vastleggen zodat ze in formulieren gekozen kunnen worden (bijv. bestuurder bij een auto in het FOH-logboek). Hangt samen met §13.18; nu typt de invuller namen zelf in.
