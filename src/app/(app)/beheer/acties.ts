@@ -8,7 +8,8 @@ import { z } from "zod";
 import { actieGebruiker } from "@/kern/auth/sessie";
 import { foutMelding } from "@/kern/fouten";
 import { vereisOnderdeel } from "@/kern/tegels";
-import { zetHoofdstukVerborgen, zetPaginaVerborgen } from "@/modules/handboek/service";
+import { GeenToegangFout } from "@/kern/rechten";
+import { verwijder, zetHoofdstukVerborgen, zetPaginaVerborgen } from "@/modules/handboek/service";
 import { zetFormulierVerborgen } from "@/modules/registraties/service";
 import { zetLijstInstelling, zetLijstVolgorde } from "@/modules/registraties/taken-service";
 
@@ -45,6 +46,17 @@ export async function zetVerborgenActie(invoer: { soort: BeheerSoort; id: string
       const ids = lijst.filter((x) => x.soort === s).map((x) => x.id);
       if (ids.length) await zet[s](g, { ids, verborgen: v });
     }
+  });
+}
+
+/** Handboek: pagina's en hoofdstukken verwijderen (de service controleert: alleen beheerder). */
+export async function verwijderHandboekActie(invoer: { soort: BeheerSoort; id: string }[]) {
+  return voerUit(async (g) => {
+    await vereisOnderdeel(g, "handboek");
+    const lijst = items.parse(invoer);
+    const van = (s: BeheerSoort) => lijst.filter((x) => x.soort === s).map((x) => x.id);
+    if (lijst.some((x) => x.soort !== "pagina" && x.soort !== "hoofdstuk")) throw new GeenToegangFout();
+    await verwijder(g, { paginas: van("pagina"), hoofdstukken: van("hoofdstuk") });
   });
 }
 

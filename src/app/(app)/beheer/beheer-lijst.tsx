@@ -9,11 +9,12 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, Check, ChevronRight, Eye, EyeOff, Search } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, ChevronRight, Eye, EyeOff, Search, Trash2 } from "lucide-react";
+import { BevestigKnop } from "@/kern/ui/bevestig-knop";
 import { Button } from "@/kern/ui/button";
 import { Input } from "@/kern/ui/input";
 import { cn } from "@/kern/ui/utils";
-import { zetAfvinkenActie, zetLijstVolgordeActie, zetVerborgenActie, type BeheerSoort } from "./acties";
+import { verwijderHandboekActie, zetAfvinkenActie, zetLijstVolgordeActie, zetVerborgenActie, type BeheerSoort } from "./acties";
 
 export type BeheerRij = {
   id: string;
@@ -47,6 +48,7 @@ export function BeheerLijst({
   leeg = "Er is nog niets om te beheren.",
   zoeken = false,
   volgorde = false,
+  verwijderen = false,
 }: {
   groepen: BeheerGroep[];
   leeg?: string;
@@ -54,6 +56,8 @@ export function BeheerLijst({
   zoeken?: boolean;
   /** Werklijsten per groep op volgorde kunnen zetten. */
   volgorde?: boolean;
+  /** Handboek (beheerder): geselecteerde pagina's en hoofdstukken verwijderen. */
+  verwijderen?: boolean;
 }) {
   const router = useRouter();
   const [stand, setStand] = useState<Record<string, { verborgen?: boolean; afvinken?: boolean }>>({});
@@ -375,6 +379,24 @@ export function BeheerLijst({
               <Eye aria-hidden className="size-5" />
               Zichtbaar maken
             </Button>
+            {verwijderen && (
+              <BevestigKnop
+                disabled={!selectie.length}
+                vraag={`${selectie.length} ${selectie.length === 1 ? "onderdeel" : "onderdelen"} verwijderen? Een hoofdstuk neemt zijn pagina's mee. Het verdwijnt voor iedereen.`}
+                bevestigLabel="Ja, verwijderen"
+                onBevestig={async () => {
+                  const u = await verwijderHandboekActie(selectie.map((r) => ({ soort: r.soort, id: r.id })));
+                  toon({ tekst: u.ok ? `${selectie.length} verwijderd.` : u.fout });
+                  if (u.ok) {
+                    setGekozen(new Set());
+                    router.refresh();
+                  }
+                }}
+              >
+                <Trash2 aria-hidden className="size-5" />
+                Verwijderen
+              </BevestigKnop>
+            )}
             {alleRijen.some((r) => r.afvinken !== undefined) && (
               <>
                 <Button type="button" variant="outline" disabled={!lijstSelectie.length} onClick={() => naSelectie(zetAfvinken(lijstSelectie, true))}>

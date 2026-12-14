@@ -40,6 +40,7 @@ import {
   wijzigPaginaInstellingen,
   zetHoofdstukGearchiveerd,
   zetHoofdstukVerborgen,
+  verwijder,
   zetPaginaGearchiveerd,
   zetPaginaVerborgen,
   zoek,
@@ -602,5 +603,29 @@ describe("beheeroverzicht: status van pagina's", () => {
     const statussen = new Set(data.hoofdstukken.flatMap((h) => h.paginas.map((p) => p.status)));
     for (const s of statussen) expect(["concept", "wijzigingen", "gepubliceerd"]).toContain(s);
     expect(statussen.has("gepubliceerd")).toBe(true);
+  });
+});
+
+describe("verwijderen (alleen beheerder)", () => {
+  it("mag niet: manager, ook niet voor een pagina van de eigen vestiging", async () => {
+    const eigen = (await handboekBeheer(b.managerHhw))!.hoofdstukken.flatMap((h) => h.paginas)[0]!;
+    await expect(verwijder(b.managerHhw, { paginas: [eigen.id] })).rejects.toThrow(GeenToegangFout);
+    await expect(verwijder(b.zonderRol, { paginas: [eigen.id] })).rejects.toThrow(GeenToegangFout);
+    expect((await handboekBeheer(b.managerHhw))!.hoofdstukken.flatMap((h) => h.paginas).map((p) => p.id)).toContain(eigen.id);
+  });
+
+  it("beheerder verwijdert een hoofdstuk met zijn pagina's; lezers zien ze niet meer", async () => {
+    const data = (await handboekBeheer(b.beheerder))!;
+    const h = data.hoofdstukken.find((x) => x.paginas.length > 0)!;
+    await verwijder(b.beheerder, { hoofdstukken: [h.id] });
+    try {
+      const na = (await handboekBeheer(b.beheerder))!;
+      expect(na.hoofdstukken.map((x) => x.id)).not.toContain(h.id);
+      // Algemene pagina's: een lezer (manager van een andere vestiging) ziet ze niet meer.
+      for (const p of h.paginas.filter((x) => x.vestigingNaam === null)) expect(await paginaWeergave(b.managerHei, p.id)).toBeNull();
+    } finally {
+      await zetHoofdstukGearchiveerd(b.beheerder, h.id, false);
+      for (const p of h.paginas) await zetPaginaGearchiveerd(b.beheerder, p.id, false);
+    }
   });
 });

@@ -781,6 +781,28 @@ export async function zetPaginaGearchiveerd(gebruikerId: string, paginaId: strin
   });
 }
 
+/**
+ * Verwijderen via de knop in Beheer (beheerder): pagina's en hoofdstukken verdwijnen uit het
+ * handboek. Een hoofdstuk neemt zijn pagina's mee. Technisch gearchiveerd: versies blijven bewaard
+ * (onveranderbaar) en het is terug te zetten. Een manager mag dit volgens SPEC §13.22 met pagina's
+ * van de eigen vestiging (`zetPaginaGearchiveerd`), niet via deze bulkfunctie.
+ */
+export async function verwijder(gebruikerId: string, invoer: { paginas?: string[]; hoofdstukken?: string[] }) {
+  const i = z
+    .object({ paginas: z.array(id).max(500).default([]), hoofdstukken: z.array(id).max(100).default([]) })
+    .refine((x) => x.paginas.length + x.hoofdstukken.length > 0)
+    .parse(invoer);
+  return withGebruiker(gebruikerId, async (tx) => {
+    vereisRecht(await rolToewijzingen(tx, gebruikerId), "algemeen.bewerken", null);
+    if (i.paginas.length) await tx.update(handboekPagina).set({ gearchiveerd: true }).where(inArray(handboekPagina.id, i.paginas));
+    if (i.hoofdstukken.length) {
+      await tx.update(handboekPagina).set({ gearchiveerd: true }).where(inArray(handboekPagina.hoofdstukId, i.hoofdstukken));
+      await tx.update(handboekHoofdstuk).set({ gearchiveerd: true }).where(inArray(handboekHoofdstuk.id, i.hoofdstukken));
+    }
+    return null;
+  });
+}
+
 // ---------------------------------------------------------------- zichtbaarheid (SPEC §13.28)
 
 const verbergSchema = z.object({ ids: z.array(id).min(1).max(500), verborgen: z.boolean() });

@@ -94,7 +94,7 @@ export default async function Hoofdstuk({ params }: PageProps<"/handboek/[hoofds
         {archief.length > 0 && (
           <section className="flex flex-col gap-2">
             <h2 className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
-              <Archive aria-hidden className="size-4" /> Archief
+              <Archive aria-hidden className="size-4" /> Verwijderd
             </h2>
             <ul className="flex flex-col gap-2">
               {archief.map((p) => (

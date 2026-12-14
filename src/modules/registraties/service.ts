@@ -709,11 +709,13 @@ export async function zetFormulierGearchiveerd(gebruikerId: string, formulierId:
 
 // ---------------------------------------------------------------- verwijzingen vanuit het handboek
 
-export type RegistratieVerwijzing = { namen: string[]; vestigingNamen: string[]; url: string };
+/** `namen` leeg = het takenoverzicht van die vestiging (als geen lijst precies zo heet). */
+export type RegistratieVerwijzing = { onderdeel: "registraties" | "taken"; namen: string[]; vestigingNamen: string[]; url: string };
 
 /**
- * Alle registraties die de gebruiker kan openen, met hun (oude) namen en vestiging, zodat een
- * handboekregel "Verwijzing: Registraties → Naam (Vestiging)" een link kan worden.
+ * Alle registraties en werklijsten die de gebruiker kan openen, met hun (oude) namen en vestiging,
+ * zodat een handboekregel "Verwijzing: Registraties → Naam (Vestiging)" of "Verwijzing: Taken &
+ * checklists → Naam (Vestiging)" een link kan worden.
  */
 export async function registratieVerwijzingen(gebruikerId: string): Promise<RegistratieVerwijzing[]> {
   return withGebruiker(gebruikerId, async (tx) => {
@@ -728,7 +730,6 @@ export async function registratieVerwijzingen(gebruikerId: string): Promise<Regi
       .where(
         and(
           eq(registratieFormulier.gearchiveerd, false),
-          eq(registratieFormulier.soort, "formulier"),
           beheerder ? undefined : eq(registratieFormulier.verborgen, false),
         ),
       );
@@ -740,9 +741,15 @@ export async function registratieVerwijzingen(gebruikerId: string): Promise<Regi
       const namen = [...new Set([f.naam, ...f.aliassen, ...versieNamen.filter((n) => n.f === f.id).map((n) => n.naam)])];
       for (const v of vestigingen) {
         if (f.vestigingId !== null && f.vestigingId !== v.id) continue;
-        uit.push({ namen, vestigingNamen: [v.naam, v.code], url: `/registraties/${v.code.toLowerCase()}/${f.id}` });
+        const code = v.code.toLowerCase();
+        uit.push(
+          f.soort === "taak"
+            ? { onderdeel: "taken", namen, vestigingNamen: [v.naam, v.code], url: `/taken/${code}/${f.id}` }
+            : { onderdeel: "registraties", namen, vestigingNamen: [v.naam, v.code], url: `/registraties/${code}/${f.id}` },
+        );
       }
     }
+    for (const v of vestigingen) uit.push({ onderdeel: "taken", namen: [], vestigingNamen: [v.naam, v.code], url: `/taken/${v.code.toLowerCase()}` });
     return uit;
   });
 }

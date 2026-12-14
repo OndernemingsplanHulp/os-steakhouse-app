@@ -115,3 +115,34 @@ describe("gelijkenis", () => {
     expect(gelijkenis("", "iets")).toBe(0);
   });
 });
+
+describe("vervangen algemene pagina's (opgesplitst per vestiging)", () => {
+  const word = [
+    nieuw("p1", "Testbrandveiligheid – Heiloo", { vestigingId: "hei", hoofdstuk: "Ander hoofdstuk" }),
+    nieuw("p2", "Testbrandveiligheid – Heerhugowaard", { vestigingId: "hhw", hoofdstuk: "Ander hoofdstuk" }),
+  ];
+  const leeg = { importTekst: "", importVingerafdruk: "leeg", importSleutel: "oud" };
+
+  it("stelt voor een lege, nooit gewijzigde algemene pagina weg te halen", () => {
+    const { verdwenen } = maakPlan(word, [bestaand("a", "Testbrandveiligheid", leeg)], {}, ["hei", "hhw"]);
+    expect(verdwenen[0]).toMatchObject({ id: "a", weghalen: true });
+    expect(verdwenen[0]!.vervangenDoor).toHaveLength(2);
+  });
+
+  it("niet bij tekst of een wijziging in de app; wel als je het zelf aanvinkt", () => {
+    const metTekst = maakPlan(word, [bestaand("a", "Testbrandveiligheid", { importSleutel: "oud" })], {}, ["hei", "hhw"]);
+    expect(metTekst.verdwenen[0]).toMatchObject({ weghalen: false });
+    expect(metTekst.verdwenen[0]!.vervangenDoor).toHaveLength(2);
+    const gewijzigd = maakPlan(word, [bestaand("a", "Testbrandveiligheid", { ...leeg, laatsteIsImport: false })], {}, ["hei", "hhw"]);
+    expect(gewijzigd.verdwenen[0]).toMatchObject({ weghalen: false });
+    const zelf = maakPlan(word, [bestaand("a", "Testbrandveiligheid", { importSleutel: "oud" })], { opruimen: { a: "weghalen" } }, ["hei", "hhw"]);
+    expect(zelf.verdwenen[0]).toMatchObject({ weghalen: true });
+    const laten = maakPlan(word, [bestaand("a", "Testbrandveiligheid", leeg)], { opruimen: { a: "laten" } }, ["hei", "hhw"]);
+    expect(laten.verdwenen[0]).toMatchObject({ weghalen: false });
+  });
+
+  it("niet vervangen als een vestiging geen eigen pagina heeft", () => {
+    const { verdwenen } = maakPlan([word[0]!], [bestaand("a", "Testbrandveiligheid", leeg)], { opruimen: { a: "weghalen" } }, ["hei", "hhw"]);
+    expect(verdwenen[0]).toMatchObject({ vervangenDoor: [], weghalen: false });
+  });
+});

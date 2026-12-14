@@ -1,7 +1,8 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { EyeOff, Send, Settings2 } from "lucide-react";
+import { EyeOff, Send, Settings2, Trash2 } from "lucide-react";
+import { verwijderHandboekActie } from "@/app/(app)/beheer/acties";
 import { BevestigKnop } from "@/kern/ui/bevestig-knop";
 import { Button } from "@/kern/ui/button";
 import { Label } from "@/kern/ui/label";
@@ -85,6 +86,22 @@ export function Beheerbalk(p: Props) {
             onBevestig={() => voer(() => trekInActie(p.paginaId))}
           >
             <EyeOff aria-hidden /> Intrekken
+          </BevestigKnop>
+        )}
+        {p.bereik.algemeen && !p.gearchiveerd && (
+          <BevestigKnop
+            variant="ghost"
+            disabled={bezig}
+            vraag="Pagina verwijderen? Hij verdwijnt voor iedereen; de versies blijven bewaard."
+            bevestigLabel="Ja, verwijderen"
+            onBevestig={() =>
+              voer(
+                () => verwijderHandboekActie([{ soort: "pagina", id: p.paginaId }]),
+                () => router.push("/beheer/handboek"),
+              )
+            }
+          >
+            <Trash2 aria-hidden /> Verwijderen
           </BevestigKnop>
         )}
       </div>

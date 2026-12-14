@@ -9,8 +9,9 @@ type Keuzes = {
   bereik: Record<string, string>;
   koppelen: Record<string, string>;
   conflicten: Record<string, "overslaan" | "bijwerken">;
+  opruimen: Record<string, "weghalen" | "laten">;
 };
-const GEEN_KEUZES: Keuzes = { bereik: {}, koppelen: {}, conflicten: {} };
+const GEEN_KEUZES: Keuzes = { bereik: {}, koppelen: {}, conflicten: {}, opruimen: {} };
 
 const SOORT: Record<VoorbeeldRegel["soort"], { tekst: string; stijl: string }> = {
   nieuw: { tekst: "Nieuw", stijl: "border-succes/70 text-succes" },
@@ -146,7 +147,8 @@ export function ImportScherm() {
           <p className="font-semibold">Import klaar.</p>
           <p className="text-muted-foreground">
             {resultaat.aangemaakt} nieuwe pagina&apos;s, {resultaat.bijgewerkt} bijgewerkt,{" "}
-            {resultaat.ongewijzigd} ongewijzigd, {resultaat.overgeslagen} overgeslagen. Alles staat
+            {resultaat.ongewijzigd} ongewijzigd, {resultaat.overgeslagen} overgeslagen
+            {resultaat.opgeruimd > 0 && `, ${resultaat.opgeruimd} vervangen algemene pagina's weggehaald`}. Alles staat
             als concept in het handboek.
           </p>
         </div>
@@ -242,14 +244,29 @@ export function ImportScherm() {
                 Niet meer in het Word-document ({voorbeeld.verdwenen.length})
               </summary>
               <p className="text-muted-foreground">
-                Deze pagina&apos;s blijven in het handboek staan. Verberg ze zelf in Beheer als ze weg
-                mogen.
+                Deze pagina&apos;s blijven in het handboek staan, behalve algemene pagina&apos;s die je
+                hieronder aanvinkt omdat ze in Word per vestiging zijn opgesplitst. Lege pagina&apos;s die
+                nooit in de app zijn gewijzigd staan al aangevinkt.
               </p>
               <ul className="mt-2 flex flex-col gap-1">
                 {voorbeeld.verdwenen.map((v) => (
                   <li key={v.id} className="flex flex-wrap items-center gap-2">
                     {v.titel} <span className="text-sm text-muted-foreground">({v.hoofdstuk})</span>
                     <BereikLabel vestigingNaam={v.vestigingNaam} />
+                    {v.vervangenDoor.length > 0 && (
+                      <label className="flex min-h-12 w-full items-center gap-3 pl-4 text-sm">
+                        <input
+                          type="checkbox"
+                          className="size-5 accent-messing"
+                          checked={v.weghalen}
+                          disabled={bezig !== null}
+                          onChange={(e) => kies("opruimen", v.id, e.target.checked ? "weghalen" : "laten")}
+                        />
+                        <span>
+                          Weghalen: vervangen door {v.vervangenDoor.join(" en ")}
+                        </span>
+                      </label>
+                    )}
                   </li>
                 ))}
               </ul>

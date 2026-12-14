@@ -85,6 +85,11 @@ export async function wijzigPaginaInstellingenActie(
 export async function verplaatsPaginaActie(id: string, richting: Richting) {
   return voerUit((g) => handboek.verplaatsPagina(g, id, richting).then(() => null));
 }
+/** Verwijderen (alleen beheerder; een hoofdstuk neemt zijn pagina's mee). */
+export async function verwijderHoofdstukActie(id: string) {
+  return voerUit((g) => handboek.verwijder(g, { hoofdstukken: [id] }));
+}
+
 export async function terugUitArchiefPaginaActie(id: string) {
   return voerUit((g) => handboek.zetPaginaGearchiveerd(g, id, false).then(() => null));
 }

@@ -6,7 +6,7 @@
  */
 import "server-only";
 import { createHash, randomUUID } from "node:crypto";
-import { asc, desc, eq, isNotNull, sql } from "drizzle-orm";
+import { asc, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { z, ZodError } from "zod";
 import {
   handboekBijlage,
@@ -65,8 +65,9 @@ export const keuzesSchema = z
       .default({}),
     koppelen: z.record(ref, z.union([z.literal("nieuw"), z.uuid()])).default({}),
     conflicten: z.record(ref, z.enum(["overslaan", "bijwerken"])).default({}),
+    opruimen: z.record(z.uuid(), z.enum(["weghalen", "laten"])).default({}),
   })
-  .default({ bereik: {}, koppelen: {}, conflicten: {} });
+  .default({ bereik: {}, koppelen: {}, conflicten: {}, opruimen: {} });
 export type ImportKeuzes = z.input<typeof keuzesSchema>;
 
 // ---------------------------------------------------------------- voorbeeld (voor het scherm)
@@ -246,7 +247,7 @@ async function bereken(
     });
   }
 
-  const plan = maakPlan(nieuw, bestaand, keuzes);
+  const plan = maakPlan(nieuw, bestaand, keuzes, vestigingen.map((v) => v.id));
   blokkades.push(...plan.blokkades);
   const perRef = new Map(plan.regels.map((r) => [r.ref, r]));
 
@@ -353,6 +354,8 @@ export type ImportResultaat = {
   ongewijzigd: number;
   overgeslagen: number;
   nieuweHoofdstukken: number;
+  /** Algemene pagina's weggehaald omdat ze per vestiging zijn opgesplitst. */
+  opgeruimd: number;
 };
 
 /** Zet afbeeldingen van een pagina in de opslag en vervangt de tijdelijke verwijzingen door echte. */
@@ -484,6 +487,7 @@ export async function bevestigImport(
       ongewijzigd: plan.filter((r) => r.actie === "niets" || r.actie === "alleen-plaats").length,
       overgeslagen: plan.filter((r) => r.actie === "overslaan").length,
       nieuweHoofdstukken,
+      opgeruimd: voorbeeld.verdwenen.filter((v) => v.weghalen).length,
     };
     const [imp] = await tx
       .insert(handboekImport)
@@ -593,6 +597,9 @@ export async function bevestigImport(
       await tx.update(handboekPagina).set(plaats).where(eq(handboekPagina.id, paginaId));
     }
 
+    // Algemene pagina's die in Word per vestiging zijn opgesplitst: weghalen (gearchiveerd, terug te zetten).
+    const weg = voorbeeld.verdwenen.filter((v) => v.weghalen).map((v) => v.id);
+    if (weg.length) await tx.update(handboekPagina).set({ gearchiveerd: true }).where(inArray(handboekPagina.id, weg));
     await houdLossePaginasOpHunPlek(tx, oud, inWord);
     return { importId, ...telling };
   });

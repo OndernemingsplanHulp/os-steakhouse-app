@@ -8,6 +8,8 @@ import { Inhoudsvlak } from "@/kern/ui/kop";
 import { BereikLabel, StatusLabel } from "@/kern/ui/labels";
 import { hoofdstukken, paginaWeergave, vestigingenVoorBereik } from "@/modules/handboek/service";
 import { registratieVerwijzingen } from "@/modules/registraties/service";
+import { withGebruiker } from "@/kern/db/withGebruiker";
+import { zichtbareTegels } from "@/kern/tegels";
 import { HandboekWerkbalk } from "../../handboek-werkbalk";
 import { Inhoud } from "../../inhoud";
 import { Beheerbalk } from "./beheerbalk";
@@ -19,11 +21,14 @@ export default async function Pagina({ params }: PageProps<"/handboek/pagina/[pa
   const data = await paginaWeergave(gebruiker.id, paginaId);
   if (!data) notFound();
   const { magWijzigen, pagina, versie, isConcept, vorige, volgende } = data;
-  const [lijst, bereik, verwijzingen] = await Promise.all([
+  const [lijst, bereik, alleVerwijzingen, tegels] = await Promise.all([
     magWijzigen ? hoofdstukken(gebruiker.id) : null,
     magWijzigen ? vestigingenVoorBereik(gebruiker.id) : null,
     registratieVerwijzingen(gebruiker.id),
+    withGebruiker(gebruiker.id, (tx) => zichtbareTegels(tx, gebruiker.id)),
   ]);
+  // Een voor deze rol verborgen onderdeel wordt geen link (SPEC §13.29).
+  const verwijzingen = alleVerwijzingen.filter((v) => tegels.has(v.onderdeel));
 
   return (
     <>

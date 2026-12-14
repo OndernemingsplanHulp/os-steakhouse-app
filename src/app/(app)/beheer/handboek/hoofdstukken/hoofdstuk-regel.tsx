@@ -1,11 +1,11 @@
 "use client";
 import { useState } from "react";
-import { ChevronDown, ChevronUp, Pencil } from "lucide-react";
+import { ChevronDown, ChevronUp, Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/kern/ui/button";
 import { StatusLabel } from "@/kern/ui/labels";
 import type { HoofdstukIcoon as IcoonNaam } from "@/modules/handboek/iconen";
 import { ActieKnop } from "@/app/(app)/handboek/actie-knop";
-import { terugUitArchiefHoofdstukActie, verplaatsHoofdstukActie } from "@/app/(app)/handboek/acties";
+import { terugUitArchiefHoofdstukActie, verplaatsHoofdstukActie, verwijderHoofdstukActie } from "@/app/(app)/handboek/acties";
 import { HoofdstukIcoon } from "@/app/(app)/handboek/icoon";
 import { HoofdstukFormulier } from "./hoofdstuk-formulier";
 
@@ -67,10 +67,18 @@ export function HoofdstukRegel({
           <Button variant="ghost" onClick={() => setBewerken(!bewerken)} aria-expanded={bewerken}>
             <Pencil aria-hidden /> Wijzigen
           </Button>
-          {/* Archiveren bestaat niet meer (verbergen in Beheer); oude archiefstukken kun je terugzetten. */}
-          {h.gearchiveerd && (
+                    {h.gearchiveerd ? (
             <ActieKnop actie={terugUitArchiefHoofdstukActie.bind(null, h.id)} variant="ghost">
               Terugzetten
+            </ActieKnop>
+          ) : (
+            <ActieKnop
+              actie={verwijderHoofdstukActie.bind(null, h.id)}
+              variant="ghost"
+              bevestigVraag={`Hoofdstuk "${h.naam}" verwijderen${h.aantalPaginas ? `, met ${h.aantalPaginas === 1 ? "1 pagina" : `${h.aantalPaginas} pagina's`}` : ""}? Het verdwijnt voor iedereen.`}
+              bevestigLabel="Ja, verwijderen"
+            >
+              <Trash2 aria-hidden /> Verwijderen
             </ActieKnop>
           )}
         </div>

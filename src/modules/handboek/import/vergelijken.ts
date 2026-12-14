@@ -42,6 +42,8 @@ export type Keuzes = {
   koppelen?: Record<string, string>;
   /** Conflict (pagina in de app gewijzigd): overslaan (standaard) of toch bijwerken. */
   conflicten?: Record<string, "overslaan" | "bijwerken">;
+  /** Vervangen algemene pagina (paginaId): weghalen of laten staan; zonder keuze geldt het voorstel. */
+  opruimen?: Record<string, "weghalen" | "laten">;
 };
 
 export type PlanRegel = {
@@ -67,6 +69,10 @@ export type Verdwenen = {
   titel: string;
   hoofdstuk: string;
   vestigingId: string | null;
+  /** Algemene pagina die in Word is opgesplitst per vestiging: titels van de vestigingspagina's. */
+  vervangenDoor: string[];
+  /** Wordt bij importeren weggehaald (voorstel: alleen als de pagina leeg is en nooit in de app gewijzigd). */
+  weghalen: boolean;
 };
 
 export function importSleutel(
@@ -101,6 +107,8 @@ export function maakPlan(
   nieuw: readonly NieuwePagina[],
   bestaand: readonly BestaandePagina[],
   keuzes: Keuzes = {},
+  /** Actieve vestigingen: een algemene pagina is "vervangen" als élke vestiging een eigen versie heeft. */
+  vestigingIds: readonly string[] = [],
 ): { regels: PlanRegel[]; verdwenen: Verdwenen[]; blokkades: string[] } {
   const vrij = new Map(bestaand.map((b) => [b.id, b]));
   const perSleutel = new Map(bestaand.map((b) => [b.importSleutel, b]));
@@ -229,12 +237,22 @@ export function maakPlan(
   const inTwijfel = new Set([...twijfel.values()].flat().map((b) => b.id));
   const verdwenen = [...vrij.values()]
     .filter((b) => !b.gearchiveerd && !inTwijfel.has(b.id))
-    .map((b) => ({
-      id: b.id,
-      titel: b.titel,
-      hoofdstuk: b.hoofdstukNaam,
-      vestigingId: b.vestigingId,
-    }));
+    .map((b) => {
+      const varianten = b.vestigingId
+        ? []
+        : nieuw.filter((n) => n.vestigingId && normaliseer(n.titel).startsWith(`${normaliseer(b.titel)} - `));
+      const vervangen = vestigingIds.length > 0 && vestigingIds.every((v) => varianten.some((n) => n.vestigingId === v));
+      const voorstel = b.laatsteIsImport && b.importTekst.trim() === "";
+      const keuze = keuzes.opruimen?.[b.id];
+      return {
+        id: b.id,
+        titel: b.titel,
+        hoofdstuk: b.hoofdstukNaam,
+        vestigingId: b.vestigingId,
+        vervangenDoor: vervangen ? varianten.map((n) => n.titel) : [],
+        weghalen: vervangen && (keuze ? keuze === "weghalen" : voorstel),
+      };
+    });
 
   if (twijfel.size > 0) blokkades.push("Maak eerst een keuze bij de pagina's met twijfel.");
   return { regels, verdwenen, blokkades };

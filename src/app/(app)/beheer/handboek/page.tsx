@@ -79,7 +79,7 @@ export default async function HandboekBeheer() {
             </p>
           }
         />
-        <BeheerLijst groepen={groepen} zoeken leeg="Er zijn nog geen pagina's om te beheren." />
+        <BeheerLijst groepen={groepen} zoeken verwijderen={data.beheerder} leeg="Er zijn nog geen pagina's om te beheren." />
       </Inhoudsvlak>
     </>
   );
