@@ -25,7 +25,7 @@ import {
   type Lijst,
   type Regel,
 } from "@/modules/registraties/taken";
-import { archiveerLijstActie, publiceerLijstActie } from "../../acties";
+import { terugUitArchiefLijstActie, publiceerLijstActie } from "@/app/(app)/taken/acties";
 
 type Props = { lijstId: string; naam: string; gearchiveerd: boolean; versienummer: number; definitie: Lijst };
 
@@ -316,21 +316,23 @@ export function WeeklijstEditor(p: Props) {
         <p className="min-w-0 flex-1 text-sm text-muted-foreground" aria-live="polite">
           {fout ? <span role="alert" className="text-destructive">{fout}</span> : melding ?? (gewijzigd ? "Niet gepubliceerde wijzigingen" : "Geen wijzigingen")}
         </p>
-        <BevestigKnop
-          vraag={p.gearchiveerd ? "Lijst terugzetten?" : "Lijst archiveren? Hij verdwijnt van het overzicht; ingevulde lijsten blijven bewaard."}
-          bevestigLabel={p.gearchiveerd ? "Ja, terugzetten" : "Ja, archiveren"}
-          variant="ghost"
-          disabled={bezig}
-          onBevestig={() =>
-            start(async () => {
-              const r = await archiveerLijstActie(p.lijstId, !p.gearchiveerd);
-              if (!r.ok) return setFout(r.fout);
-              router.refresh();
-            })
-          }
-        >
-          {p.gearchiveerd ? "Terugzetten" : "Archiveren"}
-        </BevestigKnop>
+        {p.gearchiveerd && (
+          <BevestigKnop
+            vraag="Lijst terugzetten?"
+            bevestigLabel="Ja, terugzetten"
+            variant="ghost"
+            disabled={bezig}
+            onBevestig={() =>
+              start(async () => {
+                const r = await terugUitArchiefLijstActie(p.lijstId);
+                if (!r.ok) return setFout(r.fout);
+                router.refresh();
+              })
+            }
+          >
+            Terugzetten
+          </BevestigKnop>
+        )}
         <Button type="button" disabled={!klaar || bezig || !gewijzigd} onClick={publiceer}>
           Publiceren
         </Button>

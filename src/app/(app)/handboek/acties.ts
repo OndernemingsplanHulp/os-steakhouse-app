@@ -36,8 +36,9 @@ export async function wijzigHoofdstukActie(id: string, invoer: handboek.Hoofdstu
 export async function verplaatsHoofdstukActie(id: string, richting: Richting) {
   return voerUit((g) => handboek.verplaatsHoofdstuk(g, id, richting).then(() => null));
 }
-export async function archiveerHoofdstukActie(id: string, gearchiveerd: boolean) {
-  return voerUit((g) => handboek.zetHoofdstukGearchiveerd(g, id, gearchiveerd).then(() => null));
+/** Archiveren bestaat niet meer (verbergen, BESLUITEN 2026-12-14); oude archiefstukken terugzetten kan nog. */
+export async function terugUitArchiefHoofdstukActie(id: string) {
+  return voerUit((g) => handboek.zetHoofdstukGearchiveerd(g, id, false).then(() => null));
 }
 
 export async function maakPaginaActie(invoer: {
@@ -84,8 +85,8 @@ export async function wijzigPaginaInstellingenActie(
 export async function verplaatsPaginaActie(id: string, richting: Richting) {
   return voerUit((g) => handboek.verplaatsPagina(g, id, richting).then(() => null));
 }
-export async function archiveerPaginaActie(id: string, gearchiveerd: boolean) {
-  return voerUit((g) => handboek.zetPaginaGearchiveerd(g, id, gearchiveerd).then(() => null));
+export async function terugUitArchiefPaginaActie(id: string) {
+  return voerUit((g) => handboek.zetPaginaGearchiveerd(g, id, false).then(() => null));
 }
 export async function publiceerImportActie(goedgekeurd: boolean) {
   return voerUit((g) => publiceerImport(g, goedgekeurd));

@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { Button } from "@/kern/ui/button";
 import { useGehydrateerd } from "@/kern/ui/gehydrateerd";
 import { Input } from "@/kern/ui/input";
-import { maakFormulierActie } from "../acties";
+import { maakFormulierActie } from "@/app/(app)/registraties/acties";
 
 /** Nieuw registratieformulier (zonder berekening) aanmaken en meteen openen om in te richten. */
 export function NieuwFormulier({ bereiken }: { bereiken: { id: string | null; naam: string }[] }) {
@@ -23,7 +23,7 @@ export function NieuwFormulier({ bereiken }: { bereiken: { id: string | null; na
           setFout(null);
           const r = await maakFormulierActie({ naam, vestigingId: bereik === "" ? null : bereik });
           if (!r.ok) return setFout(r.fout);
-          router.push(`/registraties/beheer/${r.data.id}`);
+          router.push(`/beheer/registraties/${r.data.id}`);
         });
       }}
     >

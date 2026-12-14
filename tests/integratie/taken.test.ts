@@ -26,6 +26,7 @@ import {
   takenOverzicht,
   takenVestigingen,
   zetLijstInstelling,
+  zetLijstVolgorde,
 } from "@/modules/registraties/taken-service";
 import { maakBasis, type Basis } from "../helpers/database";
 
@@ -337,5 +338,33 @@ describe("verbergen van lijsten (SPEC §13.28)", () => {
       await zetLijstInstelling(b.managerHhw, { ids: [lijst], verborgen: false });
     }
     expect(await takenLijst(b.managerHhw, "HHW", lijst)).not.toBeNull();
+  });
+});
+
+describe("volgorde en afvinken in bulk (Beheer)", () => {
+  it("manager zet lijsten van de eigen vestiging op volgorde; het overzicht volgt", async () => {
+    const [a, c] = [id["HHW Test sluitlijst"]!, id["HHW Test sauzen"]!];
+    await zetLijstVolgorde(b.managerHhw, [a, c]);
+    const volg = (await takenOverzicht(b.managerHhw, "HHW"))!.lijsten.map((l) => l.id);
+    expect(volg.indexOf(a)).toBeLessThan(volg.indexOf(c));
+    await zetLijstVolgorde(b.managerHhw, [c, a]);
+    const terug = (await takenOverzicht(b.managerHhw, "HHW"))!.lijsten.map((l) => l.id);
+    expect(terug.indexOf(c)).toBeLessThan(terug.indexOf(a));
+  });
+
+  it("mag niet: andere vestiging, gemengde vestigingen of zonder rol", async () => {
+    await expect(zetLijstVolgorde(b.managerHhw, [id["HEI Test sluitlijst"]!])).rejects.toThrow(GeenToegangFout);
+    await expect(zetLijstVolgorde(b.beheerder, [id["HHW Test sauzen"]!, id["HEI Test sauzen"]!])).rejects.toThrow(GeenToegangFout);
+    await expect(zetLijstVolgorde(b.zonderRol, [id["HHW Test sauzen"]!])).rejects.toThrow(GeenToegangFout);
+  });
+
+  it("afvinken voor meerdere lijsten tegelijk; manager niet voor een andere vestiging", async () => {
+    const ids = [id["HHW Test sauzen"]!, id["HHW Test bestellijst"]!];
+    await zetLijstInstelling(b.managerHhw, { ids, afvinken: false });
+    const regels = (await beheerbareLijsten(b.managerHhw)).regels.filter((r) => ids.includes(r.id));
+    expect(regels.map((r) => r.afvinken)).toEqual([false, false]);
+    await zetLijstInstelling(b.managerHhw, { ids, afvinken: true });
+    await expect(zetLijstInstelling(b.managerHhw, { ids: [ids[0]!, id["HEI Test sauzen"]!], afvinken: false })).rejects.toThrow(GeenToegangFout);
+    expect((await beheerbareLijsten(b.beheerder)).regels.find((r) => r.id === id["HEI Test sauzen"])?.afvinken).toBe(true);
   });
 });

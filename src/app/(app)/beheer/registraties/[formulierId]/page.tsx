@@ -8,7 +8,7 @@ import { Werkbalk } from "../../../werkbalk";
 import { FormulierEditor } from "./formulier-editor";
 
 /** Eén registratieformulier aanpassen en publiceren. */
-export default async function FormulierBeheren({ params }: PageProps<"/registraties/beheer/[formulierId]">) {
+export default async function FormulierBeheren({ params }: PageProps<"/beheer/registraties/[formulierId]">) {
   const gebruiker = await vereisGebruiker();
   const { formulierId } = await params;
   const data = await formulierVoorBeheer(gebruiker.id, formulierId);
@@ -17,7 +17,7 @@ export default async function FormulierBeheren({ params }: PageProps<"/registrat
 
   return (
     <>
-      <Werkbalk terug="/registraties/beheer" titel={`Beheer · ${f.naam}`} />
+      <Werkbalk terug="/beheer/registraties" titel={`Beheer · ${f.naam}`} />
       <Inhoudsvlak>
         <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
           <Paginakop

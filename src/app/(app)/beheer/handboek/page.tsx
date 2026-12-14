@@ -3,7 +3,6 @@ import { vereisGebruiker } from "@/kern/auth/sessie";
 import { buttonVariants } from "@/kern/ui/button";
 import { Inhoudsvlak, Paginakop } from "@/kern/ui/kop";
 import { NietGevonden } from "@/kern/ui/niet-gevonden";
-import { magOnderdeel } from "@/kern/tegels";
 import { handboekBeheer } from "@/modules/handboek/service";
 import { Werkbalk } from "../../werkbalk";
 import { BeheerLijst, type BeheerGroep } from "../beheer-lijst";
@@ -14,7 +13,7 @@ import { BeheerLijst, type BeheerGroep } from "../beheer-lijst";
  */
 export default async function HandboekBeheer() {
   const gebruiker = await vereisGebruiker();
-  const data = (await magOnderdeel(gebruiker.id, "handboek")) ? await handboekBeheer(gebruiker.id) : null;
+  const data = await handboekBeheer(gebruiker.id);
   if (!data) {
     return (
       <>
@@ -28,6 +27,7 @@ export default async function HandboekBeheer() {
     soort: "pagina" as const,
     naam: p.titel,
     label: p.vestigingNaam ?? "Algemeen",
+    concept: p.status === "concept" ? "Concept" : p.status === "wijzigingen" ? "Wijzigingen niet gepubliceerd" : undefined,
     verborgen: p.verborgen,
     magVerbergen: true,
     // Een verborgen pagina is voor de manager ook zelf niet te openen (eerst zichtbaar maken).
@@ -58,10 +58,10 @@ export default async function HandboekBeheer() {
         acties={
           data.beheerder && (
             <>
-              <Link href="/handboek/hoofdstukken" className={buttonVariants({ variant: "tekst" })}>
+              <Link href="/beheer/handboek/hoofdstukken" className={buttonVariants({ variant: "tekst" })}>
                 Hoofdstukken
               </Link>
-              <Link href="/handboek/importeren" className={buttonVariants({ variant: "tekst" })}>
+              <Link href="/beheer/handboek/importeren" className={buttonVariants({ variant: "tekst" })}>
                 Importeren
               </Link>
             </>
@@ -79,7 +79,7 @@ export default async function HandboekBeheer() {
             </p>
           }
         />
-        <BeheerLijst groepen={groepen} leeg="Er zijn nog geen pagina's om te beheren." />
+        <BeheerLijst groepen={groepen} zoeken leeg="Er zijn nog geen pagina's om te beheren." />
       </Inhoudsvlak>
     </>
   );

@@ -3,23 +3,27 @@
  * Beheeroverzicht (ontwerp docs/ontwerp/beheer-voorstel.html): per rij een oogje mét tekst
  * (Zichtbaar/Verborgen), bij werklijsten de schakelaar Afvinken, en een pijl om te bewerken.
  * Wijzigingen gelden meteen, met "Ongedaan maken" in plaats van een bevestigingsvraag.
- * Met Selecteren verberg of toon je meerdere tegelijk. De server controleert de rechten.
+ * Met Selecteren wijzig je meerdere tegelijk; met Volgorde zet je werklijsten op volgorde.
+ * De server controleert de rechten.
  */
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Check, ChevronRight, Eye, EyeOff } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, ChevronRight, Eye, EyeOff, Search } from "lucide-react";
 import { Button } from "@/kern/ui/button";
+import { Input } from "@/kern/ui/input";
 import { cn } from "@/kern/ui/utils";
-import { zetAfvinkenActie, zetVerborgenActie, type BeheerSoort } from "./acties";
+import { zetAfvinkenActie, zetLijstVolgordeActie, zetVerborgenActie, type BeheerSoort } from "./acties";
 
 export type BeheerRij = {
   id: string;
   soort: BeheerSoort;
   naam: string;
   sub?: string;
-  /** Label zoals "Algemeen", vestigingsnaam of "Gearchiveerd". */
+  /** Label zoals "Algemeen" of de vestigingsnaam. */
   label?: string;
+  /** Handboekpagina nog niet (helemaal) gepubliceerd, bijv. "Concept". */
+  concept?: string;
   waarschuwing?: string;
   href?: string;
   verborgen: boolean;
@@ -31,16 +35,32 @@ export type BeheerRij = {
 };
 export type BeheerGroep = { titel?: string; rijen: BeheerRij[] };
 
-type Filter = "alle" | "zichtbaar" | "verborgen";
+type Filter = "alle" | "zichtbaar" | "verborgen" | "concept";
 type Melding = { tekst: string; terug?: () => Promise<unknown> };
+type Wijziging = { r: BeheerRij; was: boolean };
 
 const sleutel = (r: Pick<BeheerRij, "soort" | "id">) => `${r.soort}:${r.id}`;
+const FILTER_NAAM: Record<Filter, string> = { alle: "Alle", zichtbaar: "Zichtbaar", verborgen: "Verborgen", concept: "Concepten" };
 
-export function BeheerLijst({ groepen, leeg = "Er is nog niets om te beheren." }: { groepen: BeheerGroep[]; leeg?: string }) {
+export function BeheerLijst({
+  groepen,
+  leeg = "Er is nog niets om te beheren.",
+  zoeken = false,
+  volgorde = false,
+}: {
+  groepen: BeheerGroep[];
+  leeg?: string;
+  /** Zoekveld tonen (lange lijsten). */
+  zoeken?: boolean;
+  /** Werklijsten per groep op volgorde kunnen zetten. */
+  volgorde?: boolean;
+}) {
   const router = useRouter();
   const [stand, setStand] = useState<Record<string, { verborgen?: boolean; afvinken?: boolean }>>({});
+  const [orde, setOrde] = useState<Record<number, string[]>>({});
   const [filter, setFilter] = useState<Filter>("alle");
-  const [selecteren, setSelecteren] = useState(false);
+  const [zoek, setZoek] = useState("");
+  const [modus, setModus] = useState<"gewoon" | "selecteren" | "volgorde">("gewoon");
   const [gekozen, setGekozen] = useState<Set<string>>(new Set());
   const [open, setOpen] = useState<Set<string>>(new Set());
   const [melding, setMelding] = useState<Melding | null>(null);
@@ -51,12 +71,19 @@ export function BeheerLijst({ groepen, leeg = "Er is nog niets om te beheren." }
   if (vorige !== groepen) {
     setVorige(groepen);
     setStand({});
+    setOrde({});
   }
 
   const verborgen = (r: BeheerRij) => stand[sleutel(r)]?.verborgen ?? r.verborgen;
   const afvinken = (r: BeheerRij) => stand[sleutel(r)]?.afvinken ?? r.afvinken;
   const alleRijen = groepen.flatMap((g) => g.rijen.flatMap((r) => [r, ...(r.kinderen ?? [])]));
-  const telling = (f: Filter) => alleRijen.filter((r) => past(f, verborgen(r))).length;
+  const term = zoek.trim().toLowerCase();
+  const past = (f: Filter, r: BeheerRij) =>
+    (f === "alle" || (f === "concept" ? !!r.concept : (f === "verborgen") === verborgen(r))) && (!term || r.naam.toLowerCase().includes(term));
+  const filters: Filter[] = alleRijen.some((r) => r.concept) ? ["alle", "zichtbaar", "verborgen", "concept"] : ["alle", "zichtbaar", "verborgen"];
+  const metKinderen = alleRijen.filter((r) => r.kinderen?.length);
+  const allesOpen = metKinderen.length > 0 && metKinderen.every((r) => open.has(sleutel(r)));
+  const selecteren = modus === "selecteren";
 
   function toon(m: Melding) {
     clearTimeout(timer.current);
@@ -65,42 +92,62 @@ export function BeheerLijst({ groepen, leeg = "Er is nog niets om te beheren." }
   }
   useEffect(() => () => clearTimeout(timer.current), []);
 
-  async function verberg(rijen: BeheerRij[], aan: boolean, terugzetten = true) {
-    const voor = rijen.map((r) => ({ r, was: verborgen(r) }));
-    setStand((s) => ({ ...s, ...Object.fromEntries(rijen.map((r) => [sleutel(r), { ...s[sleutel(r)], verborgen: aan }])) }));
-    const u = await zetVerborgenActie(rijen.map((r) => ({ soort: r.soort, id: r.id })), aan);
+  /** Optimistisch wijzigen; bij een fout terugdraaien. Geeft terug of het lukte. */
+  async function wijzig(veld: "verborgen" | "afvinken", rijen: BeheerRij[], aan: boolean) {
+    const voor: Wijziging[] = rijen.map((r) => ({ r, was: !!(veld === "verborgen" ? verborgen(r) : afvinken(r)) }));
+    const zet = (waarde?: boolean) =>
+      setStand((s) => ({ ...s, ...Object.fromEntries(voor.map(({ r, was }) => [sleutel(r), { ...s[sleutel(r)], [veld]: waarde ?? was }])) }));
+    zet(aan);
+    const u =
+      veld === "verborgen"
+        ? await zetVerborgenActie(rijen.map((r) => ({ soort: r.soort, id: r.id })), aan)
+        : await zetAfvinkenActie(rijen.map((r) => r.id), aan);
     if (!u.ok) {
-      setStand((s) => ({ ...s, ...Object.fromEntries(voor.map(({ r, was }) => [sleutel(r), { ...s[sleutel(r)], verborgen: was }])) }));
-      return toon({ tekst: u.fout });
+      zet();
+      toon({ tekst: u.fout });
+      return null;
     }
     router.refresh();
-    if (!terugzetten) return;
-    const wat = rijen.length === 1 ? `"${rijen[0]!.naam}"` : `${rijen.length} onderdelen`;
+    return voor;
+  }
+
+  /** Ongedaan maken: elke rij terug naar zijn oude stand. */
+  const terugNaar = (veld: "verborgen" | "afvinken", voor: Wijziging[]) => async () => {
+    for (const was of [true, false]) {
+      const groep = voor.filter((x) => x.was === was).map((x) => x.r);
+      if (groep.length) await wijzig(veld, groep, was);
+    }
+  };
+
+  async function verberg(rijen: BeheerRij[], aan: boolean) {
+    const voor = await wijzig("verborgen", rijen, aan);
+    if (!voor) return;
+    const wat = rijen.length === 1 ? `"${rijen[0]!.naam}" is` : `${rijen.length} onderdelen zijn`;
+    toon({ tekst: aan ? `${wat} verborgen voor managers.` : `${wat} weer zichtbaar.`, terug: terugNaar("verborgen", voor) });
+  }
+
+  async function zetAfvinken(rijen: BeheerRij[], aan: boolean) {
+    const voor = await wijzig("afvinken", rijen, aan);
+    if (!voor) return;
+    const wat = rijen.length === 1 ? `"${rijen[0]!.naam}"` : `${rijen.length} lijsten`;
     toon({
-      tekst: aan ? `${wat} ${rijen.length === 1 ? "is" : "zijn"} verborgen voor managers.` : `${wat} ${rijen.length === 1 ? "is" : "zijn"} weer zichtbaar.`,
-      terug: async () => {
-        for (const was of [true, false]) {
-          const groep = voor.filter((x) => x.was === was).map((x) => x.r);
-          if (groep.length) await verberg(groep, was, false);
-        }
-      },
+      tekst: aan ? `Afvinken staat aan voor ${wat}.` : `Afvinken staat uit voor ${wat}. Ingevulde lijsten blijven bewaard.`,
+      terug: terugNaar("afvinken", voor),
     });
   }
 
-  async function zetAfvinken(r: BeheerRij, aan: boolean, terugzetten = true) {
-    setStand((s) => ({ ...s, [sleutel(r)]: { ...s[sleutel(r)], afvinken: aan } }));
-    const u = await zetAfvinkenActie(r.id, aan);
+  async function verplaats(gi: number, rijen: BeheerRij[], index: number, stap: -1 | 1) {
+    const ids = rijen.map((r) => r.id);
+    const doel = index + stap;
+    if (doel < 0 || doel >= ids.length) return;
+    [ids[index], ids[doel]] = [ids[doel]!, ids[index]!];
+    setOrde((o) => ({ ...o, [gi]: ids }));
+    const u = await zetLijstVolgordeActie(ids);
     if (!u.ok) {
-      setStand((s) => ({ ...s, [sleutel(r)]: { ...s[sleutel(r)], afvinken: !aan } }));
+      setOrde((o) => ({ ...o, [gi]: rijen.map((r) => r.id) }));
       return toon({ tekst: u.fout });
     }
     router.refresh();
-    if (terugzetten) {
-      toon({
-        tekst: aan ? `Afvinken staat aan voor "${r.naam}".` : `Afvinken staat uit voor "${r.naam}". Ingevulde lijsten blijven bewaard.`,
-        terug: () => zetAfvinken(r, !aan, false),
-      });
-    }
   }
 
   const kies = (r: BeheerRij) =>
@@ -111,14 +158,17 @@ export function BeheerLijst({ groepen, leeg = "Er is nog niets om te beheren." }
       return n;
     });
   const selectie = alleRijen.filter((r) => gekozen.has(sleutel(r)));
+  const lijstSelectie = selectie.filter((r) => r.afvinken !== undefined);
   const kanSelecteren = alleRijen.some((r) => r.magVerbergen);
+  const naSelectie = (p: Promise<unknown>) => p.then(() => setGekozen(new Set()));
 
-  function rij(r: BeheerRij, ouderVerborgen = false, kind = false) {
+  function rij(r: BeheerRij, ouderVerborgen = false, kind = false, plek?: { gi: number; rijen: BeheerRij[]; i: number }) {
     const v = verborgen(r);
     const a = afvinken(r);
     const heeftKinderen = (r.kinderen?.length ?? 0) > 0;
-    const isOpen = open.has(sleutel(r));
-    const kinderen = (r.kinderen ?? []).filter((k) => past(filter, verborgen(k)));
+    const kinderen = (r.kinderen ?? []).filter((k) => past(filter, k));
+    // Bij zoeken klappen hoofdstukken met treffers vanzelf open.
+    const isOpen = open.has(sleutel(r)) || (!!term && kinderen.length > 0);
     return (
       <li key={sleutel(r)} className="border-t border-border first:border-t-0">
         <div className={cn("flex min-h-18 flex-wrap items-center gap-x-3 gap-y-1 py-2 pr-2", kind ? "bg-background/40 pl-19" : "pl-4")}>
@@ -155,9 +205,10 @@ export function BeheerLijst({ groepen, leeg = "Er is nog niets om te beheren." }
           <span className={cn("flex min-w-0 flex-1 basis-56 flex-col gap-1", (v || ouderVerborgen) && "opacity-60")}>
             <span className="font-semibold">{r.naam}</span>
             {r.sub && <span className="text-sm text-muted-foreground">{r.sub}</span>}
-            {(r.label || r.waarschuwing || v || ouderVerborgen) && (
+            {(r.label || r.concept || r.waarschuwing || v || ouderVerborgen) && (
               <span className="flex flex-wrap gap-1.5">
                 {r.label && <span className="rounded-md border border-border px-2 py-0.5 text-xs text-muted-foreground">{r.label}</span>}
+                {r.concept && <span className="rounded-md border border-messing/60 px-2 py-0.5 text-xs text-messing">{r.concept}</span>}
                 {(v || ouderVerborgen) && (
                   <span className="rounded-md border border-dashed border-muted-foreground px-2 py-0.5 text-xs">
                     {ouderVerborgen && !v ? "Verborgen via hoofdstuk" : "Verborgen voor managers"}
@@ -169,7 +220,31 @@ export function BeheerLijst({ groepen, leeg = "Er is nog niets om te beheren." }
               </span>
             )}
           </span>
-          {!selecteren && (
+          {modus === "volgorde" && plek && (
+            <span className="flex items-center gap-1">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label={`${r.naam} omhoog`}
+                disabled={plek.i === 0}
+                onClick={() => verplaats(plek.gi, plek.rijen, plek.i, -1)}
+              >
+                <ArrowUp aria-hidden className="size-5" />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label={`${r.naam} omlaag`}
+                disabled={plek.i === plek.rijen.length - 1}
+                onClick={() => verplaats(plek.gi, plek.rijen, plek.i, 1)}
+              >
+                <ArrowDown aria-hidden className="size-5" />
+              </Button>
+            </span>
+          )}
+          {modus !== "volgorde" && !selecteren && (
             <span className="flex items-center gap-1">
               {r.magVerbergen && (
                 <button
@@ -192,7 +267,7 @@ export function BeheerLijst({ groepen, leeg = "Er is nog niets om te beheren." }
                   role="switch"
                   aria-checked={a}
                   aria-label={`Afvinken voor ${r.naam}`}
-                  onClick={() => zetAfvinken(r, !a)}
+                  onClick={() => zetAfvinken([r], !a)}
                   className={cn("flex min-h-12 items-center gap-2.5 rounded-xl px-2 text-sm hover:bg-secondary", a ? "text-foreground" : "text-muted-foreground")}
                 >
                   <span className={cn("relative h-6 w-10 rounded-full border border-border bg-secondary transition-colors", a && "border-messing bg-messing")}>
@@ -219,49 +294,72 @@ export function BeheerLijst({ groepen, leeg = "Er is nog niets om te beheren." }
   }
 
   const zichtbareGroepen = groepen
-    .map((g) => ({ ...g, rijen: g.rijen.filter((r) => past(filter, verborgen(r)) || (r.kinderen ?? []).some((k) => past(filter, verborgen(k)))) }))
+    .map((g, gi) => {
+      const volgens = orde[gi];
+      const rijen = volgens ? volgens.flatMap((id) => g.rijen.filter((r) => r.id === id)) : g.rijen;
+      // In de volgordemodus altijd de hele groep, anders klopt de volgorde niet.
+      return { ...g, gi, rijen: modus === "volgorde" ? rijen : rijen.filter((r) => past(filter, r) || (r.kinderen ?? []).some((k) => past(filter, k))) };
+    })
     .filter((g) => g.rijen.length > 0);
+  const wissel = (m: "selecteren" | "volgorde") => {
+    setModus((x) => (x === m ? "gewoon" : m));
+    setGekozen(new Set());
+  };
 
   return (
     <div className="flex flex-col gap-4">
+      {zoeken && modus !== "volgorde" && (
+        <label className="relative">
+          <span className="sr-only">Zoeken op naam</span>
+          <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-muted-foreground" />
+          <Input type="search" value={zoek} onChange={(e) => setZoek(e.target.value)} placeholder="Zoek op naam…" className="pl-10" />
+        </label>
+      )}
       <div className="flex flex-wrap items-center gap-3">
-        <div role="group" aria-label="Tonen" className="flex gap-1 rounded-2xl bg-card p-1">
-          {(["alle", "zichtbaar", "verborgen"] as const).map((f) => (
-            <button
-              key={f}
-              type="button"
-              aria-pressed={filter === f}
-              onClick={() => setFilter(f)}
-              className={cn(
-                "flex min-h-11 items-center gap-1.5 rounded-xl px-3.5 text-[15px] text-muted-foreground",
-                filter === f && "bg-secondary font-semibold text-foreground shadow-[inset_0_-2px_0_var(--messing)]",
-              )}
-            >
-              {f === "alle" ? "Alle" : f === "zichtbaar" ? "Zichtbaar" : "Verborgen"}
-              <span className="text-sm font-normal text-muted-foreground">{telling(f)}</span>
-            </button>
-          ))}
-        </div>
-        {kanSelecteren && (
-          <Button
-            type="button"
-            variant="outline"
-            className="ml-auto"
-            onClick={() => {
-              setSelecteren((s) => !s);
-              setGekozen(new Set());
-            }}
-          >
-            {selecteren ? "Klaar" : "Selecteren"}
-          </Button>
+        {modus !== "volgorde" && (
+          <div role="group" aria-label="Tonen" className="flex flex-wrap gap-1 rounded-2xl bg-card p-1">
+            {filters.map((f) => (
+              <button
+                key={f}
+                type="button"
+                aria-pressed={filter === f}
+                onClick={() => setFilter(f)}
+                className={cn(
+                  "flex min-h-11 items-center gap-1.5 rounded-xl px-3.5 text-[15px] text-muted-foreground",
+                  filter === f && "bg-secondary font-semibold text-foreground shadow-[inset_0_-2px_0_var(--messing)]",
+                )}
+              >
+                {FILTER_NAAM[f]}
+                <span className="text-sm font-normal text-muted-foreground">{alleRijen.filter((r) => past(f, r)).length}</span>
+              </button>
+            ))}
+          </div>
         )}
+        <div className="ml-auto flex flex-wrap gap-2">
+          {metKinderen.length > 0 && (
+            <Button type="button" variant="ghost" onClick={() => setOpen(allesOpen ? new Set() : new Set(metKinderen.map(sleutel)))}>
+              {allesOpen ? "Alles dichtklappen" : "Alles openklappen"}
+            </Button>
+          )}
+          {volgorde && !selecteren && (
+            <Button type="button" variant="outline" onClick={() => wissel("volgorde")}>
+              {modus === "volgorde" ? "Klaar" : "Volgorde"}
+            </Button>
+          )}
+          {kanSelecteren && modus !== "volgorde" && (
+            <Button type="button" variant="outline" onClick={() => wissel("selecteren")}>
+              {selecteren ? "Klaar" : "Selecteren"}
+            </Button>
+          )}
+        </div>
       </div>
+      {modus === "volgorde" && <p className="text-sm text-muted-foreground">Zet de lijsten in de volgorde waarin ze op het overzicht moeten staan. Dit geldt meteen.</p>}
 
-      {zichtbareGroepen.length === 0 && <p className="text-muted-foreground">{filter === "alle" ? leeg : "Niets met deze filter."}</p>}
-      {zichtbareGroepen.map((g, i) => (
-        <section key={g.titel ?? i} aria-label={g.titel}>
+      {zichtbareGroepen.length === 0 && <p className="text-muted-foreground">{filter === "alle" && !term ? leeg : "Niets gevonden."}</p>}
+      {zichtbareGroepen.map((g) => (
+        <section key={g.titel ?? g.gi} aria-label={g.titel}>
           {g.titel && <h2 className="mb-2 ml-1 text-[13px] font-semibold tracking-wider text-muted-foreground uppercase">{g.titel}</h2>}
-          <ul className="overflow-hidden rounded-2xl bg-card">{g.rijen.map((r) => rij(r))}</ul>
+          <ul className="overflow-hidden rounded-2xl bg-card">{g.rijen.map((r, i) => rij(r, false, false, { gi: g.gi, rijen: g.rijen, i }))}</ul>
         </section>
       ))}
 
@@ -269,14 +367,24 @@ export function BeheerLijst({ groepen, leeg = "Er is nog niets om te beheren." }
         <div role="region" aria-label="Acties voor selectie" className="fixed inset-x-0 bottom-4 z-30 flex justify-center px-4">
           <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-border bg-background px-4 py-2 shadow-2xl">
             <span className="mr-2 font-semibold">{selectie.length} geselecteerd</span>
-            <Button type="button" variant="outline" disabled={!selectie.length} onClick={() => verberg(selectie, true).then(() => setGekozen(new Set()))}>
+            <Button type="button" variant="outline" disabled={!selectie.length} onClick={() => naSelectie(verberg(selectie, true))}>
               <EyeOff aria-hidden className="size-5" />
               Verbergen
             </Button>
-            <Button type="button" variant="outline" disabled={!selectie.length} onClick={() => verberg(selectie, false).then(() => setGekozen(new Set()))}>
+            <Button type="button" variant="outline" disabled={!selectie.length} onClick={() => naSelectie(verberg(selectie, false))}>
               <Eye aria-hidden className="size-5" />
               Zichtbaar maken
             </Button>
+            {alleRijen.some((r) => r.afvinken !== undefined) && (
+              <>
+                <Button type="button" variant="outline" disabled={!lijstSelectie.length} onClick={() => naSelectie(zetAfvinken(lijstSelectie, true))}>
+                  Afvinken aan
+                </Button>
+                <Button type="button" variant="outline" disabled={!lijstSelectie.length} onClick={() => naSelectie(zetAfvinken(lijstSelectie, false))}>
+                  Afvinken uit
+                </Button>
+              </>
+            )}
           </div>
         </div>
       )}
@@ -303,8 +411,4 @@ export function BeheerLijst({ groepen, leeg = "Er is nog niets om te beheren." }
       </div>
     </div>
   );
-}
-
-function past(f: Filter, verborgen: boolean) {
-  return f === "alle" || (f === "verborgen") === verborgen;
 }

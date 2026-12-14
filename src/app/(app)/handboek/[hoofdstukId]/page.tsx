@@ -7,7 +7,7 @@ import { BereikLabel, StatusLabel } from "@/kern/ui/labels";
 import { cn } from "@/kern/ui/utils";
 import { hoofdstukMetPaginas, vestigingenVoorBereik } from "@/modules/handboek/service";
 import { ActieKnop } from "../actie-knop";
-import { archiveerPaginaActie, verplaatsPaginaActie } from "../acties";
+import { terugUitArchiefPaginaActie, verplaatsPaginaActie } from "../acties";
 import { HandboekWerkbalk } from "../handboek-werkbalk";
 import { HoofdstukIcoon } from "../icoon";
 import { ImportKnop } from "../import-knop";
@@ -108,7 +108,7 @@ export default async function Hoofdstuk({ params }: PageProps<"/handboek/[hoofds
                   >
                     {p.titel}
                   </Link>
-                  <ActieKnop actie={archiveerPaginaActie.bind(null, p.id, false)}>
+                  <ActieKnop actie={terugUitArchiefPaginaActie.bind(null, p.id)}>
                     Terugzetten
                   </ActieKnop>
                 </li>

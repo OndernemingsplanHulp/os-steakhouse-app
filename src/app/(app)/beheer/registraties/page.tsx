@@ -2,20 +2,18 @@ import { vereisGebruiker } from "@/kern/auth/sessie";
 import { Inhoudsvlak, Paginakop } from "@/kern/ui/kop";
 import { NietGevonden } from "@/kern/ui/niet-gevonden";
 import { beheerbareFormulieren } from "@/modules/registraties/service";
-import { BeheerLijst } from "../../beheer/beheer-lijst";
+import { BeheerLijst } from "../beheer-lijst";
 import { Werkbalk } from "../../werkbalk";
 import { NieuwFormulier } from "./nieuw-formulier";
 
 /** Beheer van registratieformulieren: beheerder alles, manager de formulieren van de eigen vestiging. */
-export default async function RegistratieBeheer({ searchParams }: PageProps<"/registraties/beheer">) {
+export default async function RegistratieBeheer() {
   const gebruiker = await vereisGebruiker();
-  const { vestiging } = await searchParams;
-  const terug = typeof vestiging === "string" && /^[a-z]{2,10}$/.test(vestiging) ? `/registraties/${vestiging}` : "/registraties";
   const data = await beheerbareFormulieren(gebruiker.id);
   if (!data.magAlgemeen && data.vestigingen.length === 0) {
     return (
       <>
-        <Werkbalk terug="/registraties" titel="Beheer registraties" />
+        <Werkbalk terug="/beheer" titel="Beheer registraties" />
         <NietGevonden />
       </>
     );
@@ -27,7 +25,7 @@ export default async function RegistratieBeheer({ searchParams }: PageProps<"/re
 
   return (
     <>
-      <Werkbalk terug={terug} titel="Beheer registraties" />
+      <Werkbalk terug="/beheer" titel="Beheer registraties" />
       <Inhoudsvlak smal>
         <Paginakop
           titel="Formulieren"
@@ -46,7 +44,7 @@ export default async function RegistratieBeheer({ searchParams }: PageProps<"/re
                 naam: r.naam,
                 sub: `Versie ${r.versienummer}${r.rekenmodel ? " · met vaste berekening" : ""}`,
                 label: r.gearchiveerd ? "Gearchiveerd" : (r.vestigingNaam ?? "Algemeen"),
-                href: `/registraties/beheer/${r.id}`,
+                href: `/beheer/registraties/${r.id}`,
                 verborgen: r.verborgen,
                 magVerbergen: true,
               })),

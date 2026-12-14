@@ -4,7 +4,7 @@ import { GeenToegangFout } from "@/kern/rechten";
 import { datumTijd } from "@/kern/ui/datum";
 import { Inhoudsvlak, Paginakop } from "@/kern/ui/kop";
 import { importOverzicht } from "@/modules/handboek/import/service";
-import { HandboekWerkbalk } from "../handboek-werkbalk";
+import { Werkbalk } from "../../../werkbalk";
 import { ImportScherm } from "./import-scherm";
 import { PubliceerImport } from "./publiceer-import";
 
@@ -21,7 +21,7 @@ export default async function Importeren() {
 
   return (
     <>
-      <HandboekWerkbalk terug="/handboek" titel="Importeren" />
+      <Werkbalk terug="/beheer/handboek" titel="Importeren" />
       <Inhoudsvlak smal>
         <Paginakop
           titel="Handboek importeren"

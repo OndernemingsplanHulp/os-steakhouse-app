@@ -4,9 +4,9 @@ import { ChevronDown, ChevronUp, Pencil } from "lucide-react";
 import { Button } from "@/kern/ui/button";
 import { StatusLabel } from "@/kern/ui/labels";
 import type { HoofdstukIcoon as IcoonNaam } from "@/modules/handboek/iconen";
-import { ActieKnop } from "../actie-knop";
-import { archiveerHoofdstukActie, verplaatsHoofdstukActie } from "../acties";
-import { HoofdstukIcoon } from "../icoon";
+import { ActieKnop } from "@/app/(app)/handboek/actie-knop";
+import { terugUitArchiefHoofdstukActie, verplaatsHoofdstukActie } from "@/app/(app)/handboek/acties";
+import { HoofdstukIcoon } from "@/app/(app)/handboek/icoon";
 import { HoofdstukFormulier } from "./hoofdstuk-formulier";
 
 type H = {
@@ -67,14 +67,12 @@ export function HoofdstukRegel({
           <Button variant="ghost" onClick={() => setBewerken(!bewerken)} aria-expanded={bewerken}>
             <Pencil aria-hidden /> Wijzigen
           </Button>
-          <ActieKnop
-            actie={archiveerHoofdstukActie.bind(null, h.id, !h.gearchiveerd)}
-            variant="ghost"
-            bevestigVraag={h.gearchiveerd ? undefined : `Hoofdstuk "${h.naam}" archiveren?`}
-            bevestigLabel="Ja, archiveren"
-          >
-            {h.gearchiveerd ? "Terugzetten" : "Archiveren"}
-          </ActieKnop>
+          {/* Archiveren bestaat niet meer (verbergen in Beheer); oude archiefstukken kun je terugzetten. */}
+          {h.gearchiveerd && (
+            <ActieKnop actie={terugUitArchiefHoofdstukActie.bind(null, h.id)} variant="ghost">
+              Terugzetten
+            </ActieKnop>
+          )}
         </div>
       </div>
       {bewerken && (

@@ -79,7 +79,7 @@ test("manager: tandwiel opent Beheer met alleen onderdelen van de eigen vestigin
   await expect(page.getByText("Je beheert de pagina's van je eigen vestiging.", { exact: false })).toBeVisible();
   await expect(page.getByRole("banner").getByRole("link", { name: "Hoofdstukken" })).toHaveCount(0);
   // Mag niet: beheerdersschermen blijven dicht, ook via de URL.
-  await page.goto("/handboek/hoofdstukken");
+  await page.goto("/beheer/handboek/hoofdstukken");
   await expect(page.getByRole("heading", { name: "Hoofdstukken", level: 1 })).toHaveCount(0);
   await page.goto("/beheer/startscherm");
   await expect(page.getByRole("heading", { name: "Pagina niet gevonden" })).toBeVisible();
@@ -131,7 +131,7 @@ test("beheerder verbergt een tegel voor managers en zet de inkloklink; manager z
   await page.getByRole("link", { name: /Startscherm/ }).click();
   await page.getByRole("button", { name: /^Taken & checklists voor managers: zichtbaar/ }).click();
   await expect(page.getByRole("button", { name: /^Taken & checklists voor managers: verborgen/ })).toBeVisible();
-  await page.getByLabel("Heerhugowaard").fill("https://voorbeeld.test/inklokken-hhw");
+  await page.getByLabel("Heerhugowaard", { exact: true }).fill("https://voorbeeld.test/inklokken-hhw");
   await page.getByRole("button", { name: "Bewaren" }).click();
   await expect(page.getByText("Links bewaard.")).toBeVisible();
   await logUit(page);
@@ -148,7 +148,7 @@ test("beheerder verbergt een tegel voor managers en zet de inkloklink; manager z
   await page.goto("/beheer/startscherm");
   await page.getByRole("button", { name: /^Taken & checklists voor managers: verborgen/ }).click();
   await expect(page.getByRole("button", { name: /^Taken & checklists voor managers: zichtbaar/ })).toBeVisible();
-  await page.getByLabel("Heerhugowaard").fill("");
+  await page.getByLabel("Heerhugowaard", { exact: true }).fill("");
   await page.getByRole("button", { name: "Bewaren" }).click();
   await expect(page.getByText("Links bewaard.")).toBeVisible();
 });

@@ -1,14 +1,13 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { Archive, EyeOff, Send, Settings2 } from "lucide-react";
+import { EyeOff, Send, Settings2 } from "lucide-react";
 import { BevestigKnop } from "@/kern/ui/bevestig-knop";
 import { Button } from "@/kern/ui/button";
 import { Label } from "@/kern/ui/label";
 import { StatusLabel } from "@/kern/ui/labels";
 import { Foutmelding } from "@/kern/ui/merk";
 import {
-  archiveerPaginaActie,
   publiceerActie,
   trekInActie,
   wijzigPaginaInstellingenActie,
@@ -86,22 +85,6 @@ export function Beheerbalk(p: Props) {
             onBevestig={() => voer(() => trekInActie(p.paginaId))}
           >
             <EyeOff aria-hidden /> Intrekken
-          </BevestigKnop>
-        )}
-        {!p.gearchiveerd && (
-          <BevestigKnop
-            variant="ghost"
-            disabled={bezig}
-            vraag="Pagina archiveren? Lezers zien hem niet meer; de geschiedenis blijft bewaard."
-            bevestigLabel="Ja, archiveren"
-            onBevestig={() =>
-              voer(
-                () => archiveerPaginaActie(p.paginaId, true),
-                () => router.push(`/handboek/${p.hoofdstukId}`),
-              )
-            }
-          >
-            <Archive aria-hidden /> Archiveren
           </BevestigKnop>
         )}
       </div>

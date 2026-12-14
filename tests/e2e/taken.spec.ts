@@ -84,7 +84,7 @@ test("C: beheerder verbergt een lijst; de manager ziet hem niet meer, ook niet v
     await expect(page.getByRole("heading", { name: "Pagina niet gevonden" })).toBeVisible();
   }
   // De manager zet hem in Beheer weer zichtbaar (eigen vestiging).
-  await page.goto("/taken/beheer");
+  await page.goto("/beheer/taken");
   await page.getByRole("button", { name: /^Test sluitlijst: verborgen/ }).click();
   await expect(page.getByRole("button", { name: /^Test sluitlijst: zichtbaar/ })).toBeVisible();
   await page.goto("/taken/hei?afd=foh");

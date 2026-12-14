@@ -5,20 +5,19 @@ import { NietGevonden } from "@/kern/ui/niet-gevonden";
 import { cn } from "@/kern/ui/utils";
 import { AFDELING_NAAM, AFDELINGEN, DAGEN, MOMENT_NAAM, TYPE_NAAM } from "@/modules/registraties/taken";
 import { beheerbareLijsten } from "@/modules/registraties/taken-service";
-import { BeheerLijst, type BeheerGroep } from "../../beheer/beheer-lijst";
+import { BeheerLijst, type BeheerGroep } from "../beheer-lijst";
 import { Werkbalk } from "../../werkbalk";
 import { NieuweLijst } from "./nieuwe-lijst";
 
 /** Beheer van Taken & checklists: beheerder alle vestigingen, manager alleen de eigen. */
-export default async function TakenBeheer({ searchParams }: PageProps<"/taken/beheer">) {
+export default async function TakenBeheer({ searchParams }: PageProps<"/beheer/taken">) {
   const gebruiker = await vereisGebruiker();
   const { vestiging } = await searchParams;
-  const terug = typeof vestiging === "string" && /^[a-z]{2,10}$/.test(vestiging) ? `/taken/${vestiging}` : "/taken";
   const data = await beheerbareLijsten(gebruiker.id);
   if (data.vestigingen.length === 0) {
     return (
       <>
-        <Werkbalk terug="/" titel="Beheer taken & checklists" />
+        <Werkbalk terug="/beheer" titel="Beheer taken & checklists" />
         <NietGevonden />
       </>
     );
@@ -37,7 +36,7 @@ export default async function TakenBeheer({ searchParams }: PageProps<"/taken/be
         sub: `${r.type ? TYPE_NAAM[r.type] : ""}${r.moment ? ` · ${MOMENT_NAAM[r.moment]}` : ""} · versie ${r.versienummer}`,
         label: r.gearchiveerd ? "Gearchiveerd" : undefined,
         waarschuwing: r.meldingOp.length ? `Normen ontbreken op ${r.meldingOp.map((d) => DAGEN[d]).join(", ")}` : undefined,
-        href: `/taken/beheer/${r.id}`,
+        href: `/beheer/taken/${r.id}`,
         verborgen: r.verborgen,
         afvinken: r.afvinken,
         magVerbergen: true,
@@ -45,7 +44,7 @@ export default async function TakenBeheer({ searchParams }: PageProps<"/taken/be
   }));
   return (
     <>
-      <Werkbalk terug={terug} titel="Beheer taken & checklists" />
+      <Werkbalk terug="/beheer" titel="Beheer taken & checklists" />
       <Inhoudsvlak smal>
         <Paginakop
           titel="Taken & checklists"
@@ -60,7 +59,7 @@ export default async function TakenBeheer({ searchParams }: PageProps<"/taken/be
             {data.vestigingen.map((v) => (
               <Link
                 key={v.id}
-                href={`/taken/beheer?vestiging=${v.code.toLowerCase()}`}
+                href={`/beheer/taken?vestiging=${v.code.toLowerCase()}`}
                 aria-current={v.id === keuze.id ? "page" : undefined}
                 className={cn(
                   "flex min-h-11 items-center rounded-xl px-4 text-[15px] text-muted-foreground",
@@ -72,7 +71,7 @@ export default async function TakenBeheer({ searchParams }: PageProps<"/taken/be
             ))}
           </nav>
         )}
-        <BeheerLijst key={keuze.id} groepen={groepen} leeg="Er zijn nog geen lijsten voor deze vestiging." />
+        <BeheerLijst key={keuze.id} groepen={groepen} volgorde leeg="Er zijn nog geen lijsten voor deze vestiging." />
         <NieuweLijst vestigingen={data.vestigingen} />
       </Inhoudsvlak>
     </>

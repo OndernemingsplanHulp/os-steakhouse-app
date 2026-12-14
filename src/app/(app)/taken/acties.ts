@@ -52,6 +52,7 @@ export async function publiceerLijstActie(lijstId: string, d: { naam: string; de
   }
   return voerUit((g) => taken.publiceerLijst(g, String(lijstId), { naam: String(d.naam), definitie, basisVersie: Number(d.basisVersie) }));
 }
-export async function archiveerLijstActie(lijstId: string, gearchiveerd: boolean) {
-  return voerUit((g) => zetFormulierGearchiveerd(g, String(lijstId), gearchiveerd === true).then(() => null));
+/** Archiveren bestaat niet meer (verbergen); oude archiefstukken terugzetten kan nog. */
+export async function terugUitArchiefLijstActie(lijstId: string) {
+  return voerUit((g) => zetFormulierGearchiveerd(g, String(lijstId), false).then(() => null));
 }

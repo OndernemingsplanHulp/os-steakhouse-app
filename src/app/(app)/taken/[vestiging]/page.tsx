@@ -63,7 +63,7 @@ export default async function TakenOverzicht({ params, searchParams }: Props) {
         titel={`Taken & checklists · ${data.vestiging.naam}`}
         acties={
           data.magBeheren && (
-            <Link href={`/taken/beheer?vestiging=${code.toLowerCase()}`} className={buttonVariants({ variant: "tekst" })}>
+            <Link href={`/beheer/taken?vestiging=${code.toLowerCase()}`} className={buttonVariants({ variant: "tekst" })}>
               Beheer
             </Link>
           )

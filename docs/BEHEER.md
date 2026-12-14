@@ -69,6 +69,11 @@ Alleen via omgevingsvariabelen (lokaal: `.env.local`, nooit in Git). Overzicht i
 - Beheerder: alles. Manager: alleen onderdelen van de eigen vestiging (ook als de beheerder ze verborg); geen algemene onderdelen en geen hoofdstukken.
 - Afvinken uit (startstand van elke lijst): de lijst is een werkdocument zonder vinkjes, voortgang of Afronden; invulvelden (bestellen, voorraad) blijven en worden per dag bewaard.
 
+## Beheer: overzicht
+
+- Alles staat onder `Beheer` (tandwiel): Handboek, Taken & checklists, Registraties, Startscherm (beheerder). Bovenaan staat wat aandacht nodig heeft (concepten, lijsten zonder normen, ontbrekende inkloklinks).
+- Weghalen = **verbergen** (oogje) of **uitzetten**; archiveren bestaat niet meer. Handboek beheer heeft zoeken, een filter Concepten en alles openklappen. Werklijsten: Selecteren (verbergen, afvinken aan/uit) en Volgorde.
+
 ## Startscherm (Beheer)
 
 - Alleen beheerder: `Beheer → Startscherm`. Per tegel (Inklokken, Handboek, Taken & checklists, Registraties) per rol een oogje: verborgen = tegel weg én onderdeel dicht voor die rol. De beheerder ziet altijd alles.

@@ -5,7 +5,7 @@ import { Button } from "@/kern/ui/button";
 import { useGehydrateerd } from "@/kern/ui/gehydrateerd";
 import { Input } from "@/kern/ui/input";
 import { AFDELING_NAAM, AFDELINGEN, LIJSTTYPES, MOMENT_NAAM, MOMENTEN, TYPE_NAAM } from "@/modules/registraties/taken";
-import { maakLijstActie } from "../acties";
+import { maakLijstActie } from "@/app/(app)/taken/acties";
 
 const kies = "h-12 w-full rounded-lg border border-input bg-background px-3 text-base";
 
@@ -26,7 +26,7 @@ export function NieuweLijst({ vestigingen }: { vestigingen: { id: string; naam: 
           setFout(null);
           const r = await maakLijstActie(v);
           if (!r.ok) return setFout(r.fout);
-          router.push(`/taken/beheer/${r.data.id}`);
+          router.push(`/beheer/taken/${r.data.id}`);
         });
       }}
     >

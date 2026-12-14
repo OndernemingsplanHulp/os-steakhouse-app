@@ -6,7 +6,7 @@ import { Input } from "@/kern/ui/input";
 import { Label } from "@/kern/ui/label";
 import { Foutmelding } from "@/kern/ui/merk";
 import { HOOFDSTUK_ICONEN, ICOON_LABELS, type HoofdstukIcoon } from "@/modules/handboek/iconen";
-import { maakHoofdstukActie, wijzigHoofdstukActie } from "../acties";
+import { maakHoofdstukActie, wijzigHoofdstukActie } from "@/app/(app)/handboek/acties";
 
 type Waarden = { naam: string; omschrijving: string; icoon: HoofdstukIcoon };
 

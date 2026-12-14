@@ -28,8 +28,8 @@ import {
   type Waarden,
 } from "@/modules/registraties/definitie";
 import { bereken, REKENMODELLEN, vergrendeldeSleutels } from "@/modules/registraties/rekenen";
-import { archiveerFormulierActie, publiceerFormulierActie } from "../../acties";
-import { FormulierVelden, opschonen } from "../../velden";
+import { terugUitArchiefFormulierActie, publiceerFormulierActie } from "@/app/(app)/registraties/acties";
+import { FormulierVelden, opschonen } from "@/app/(app)/registraties/velden";
 
 type Props = {
   formulierId: string;
@@ -256,21 +256,23 @@ export function FormulierEditor(p: Props) {
             <span className="text-muted-foreground">{gewijzigd ? "Niet gepubliceerde wijzigingen" : `Versie ${p.versienummer} is in gebruik`}</span>
           )}
         </p>
-        <BevestigKnop
-          vraag={p.gearchiveerd ? "Formulier terugzetten?" : "Archiveren? Het verdwijnt uit de tegels; ingevulde registraties blijven bewaard."}
-          bevestigLabel={p.gearchiveerd ? "Ja, terugzetten" : "Ja, archiveren"}
-          variant="ghost"
-          disabled={bezig}
-          onBevestig={() =>
-            start(async () => {
-              const r = await archiveerFormulierActie(p.formulierId, !p.gearchiveerd);
-              if (!r.ok) return setFout(r.fout);
-              router.refresh();
-            })
-          }
-        >
-          {p.gearchiveerd ? "Terugzetten" : "Archiveren"}
-        </BevestigKnop>
+        {p.gearchiveerd && (
+          <BevestigKnop
+            vraag="Formulier terugzetten?"
+            bevestigLabel="Ja, terugzetten"
+            variant="ghost"
+            disabled={bezig}
+            onBevestig={() =>
+              start(async () => {
+                const r = await terugUitArchiefFormulierActie(p.formulierId);
+                if (!r.ok) return setFout(r.fout);
+                router.refresh();
+              })
+            }
+          >
+            Terugzetten
+          </BevestigKnop>
+        )}
         <BevestigKnop
           vraag="Publiceren? Nieuwe registraties gebruiken dan deze versie."
           bevestigLabel="Ja, publiceren"

@@ -18,7 +18,7 @@ export function AfvinkSchakelaar({ lijstId, aan }: { lijstId: string; aan: boole
         disabled={bezig}
         onClick={() =>
           start(async () => {
-            const u = await zetAfvinkenActie(lijstId, !aan);
+            const u = await zetAfvinkenActie([lijstId], !aan);
             setFout(u.ok ? null : u.fout);
             router.refresh();
           })

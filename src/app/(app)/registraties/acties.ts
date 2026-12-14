@@ -68,6 +68,7 @@ export async function publiceerFormulierActie(id: string, i: { naam: string; def
     }),
   );
 }
-export async function archiveerFormulierActie(id: string, gearchiveerd: boolean) {
-  return voerUit((g) => registraties.zetFormulierGearchiveerd(g, String(id), gearchiveerd === true).then(() => null));
+/** Archiveren bestaat niet meer (verbergen); oude archiefstukken terugzetten kan nog. */
+export async function terugUitArchiefFormulierActie(id: string) {
+  return voerUit((g) => registraties.zetFormulierGearchiveerd(g, String(id), false).then(() => null));
 }

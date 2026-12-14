@@ -811,8 +811,10 @@ export type BeheerHoofdstuk = {
   id: string;
   naam: string;
   verborgen: boolean;
-  paginas: { id: string; titel: string; vestigingNaam: string | null; verborgen: boolean }[];
+  paginas: { id: string; titel: string; vestigingNaam: string | null; verborgen: boolean; status: PaginaStatus }[];
 };
+/** concept = nooit gepubliceerd; wijzigingen = gepubliceerd met een nieuwer concept. */
+export type PaginaStatus = "concept" | "wijzigingen" | "gepubliceerd";
 
 /**
  * Beheeroverzicht van het handboek: beheerder alle hoofdstukken en pagina's; manager alleen de
@@ -828,6 +830,11 @@ export async function handboekBeheer(gebruikerId: string) {
       .from(handboekHoofdstuk)
       .where(and(eq(handboekHoofdstuk.gearchiveerd, false), beheerder ? undefined : eq(handboekHoofdstuk.verborgen, false)))
       .orderBy(asc(handboekHoofdstuk.volgorde), asc(handboekHoofdstuk.naam));
+    const laatste = tx
+      .select({ paginaId: handboekVersie.paginaId, nr: max(handboekVersie.versienummer).as("nr") })
+      .from(handboekVersie)
+      .groupBy(handboekVersie.paginaId)
+      .as("laatste");
     const paginas = await tx
       .select({
         id: handboekPagina.id,
@@ -835,9 +842,13 @@ export async function handboekBeheer(gebruikerId: string) {
         titel: handboekPagina.titel,
         vestigingNaam: vestiging.naam,
         verborgen: handboekPagina.verborgen,
+        laatsteNr: laatste.nr,
+        gepubliceerdNr: handboekVersie.versienummer,
       })
       .from(handboekPagina)
       .leftJoin(vestiging, eq(vestiging.id, handboekPagina.vestigingId))
+      .leftJoin(laatste, eq(laatste.paginaId, handboekPagina.id))
+      .leftJoin(handboekVersie, eq(handboekVersie.id, handboekPagina.gepubliceerdeVersieId))
       .where(and(eq(handboekPagina.gearchiveerd, false), beheerder ? undefined : inArray(handboekPagina.vestigingId, eigen)))
       .orderBy(asc(handboekPagina.volgorde), asc(handboekPagina.titel));
     const lijst: BeheerHoofdstuk[] = hoofdstukRijen
@@ -845,7 +856,15 @@ export async function handboekBeheer(gebruikerId: string) {
         id: h.id,
         naam: h.naam,
         verborgen: h.verborgen,
-        paginas: paginas.filter((p) => p.hoofdstukId === h.id).map((p) => ({ id: p.id, titel: p.titel, vestigingNaam: p.vestigingNaam, verborgen: p.verborgen })),
+        paginas: paginas
+          .filter((p) => p.hoofdstukId === h.id)
+          .map((p) => ({
+            id: p.id,
+            titel: p.titel,
+            vestigingNaam: p.vestigingNaam,
+            verborgen: p.verborgen,
+            status: (p.gepubliceerdNr === null ? "concept" : (p.laatsteNr ?? 0) > p.gepubliceerdNr ? "wijzigingen" : "gepubliceerd") as PaginaStatus,
+          })),
       }))
       .filter((h) => beheerder || h.paginas.length > 0);
     return { beheerder, hoofdstukken: lijst };

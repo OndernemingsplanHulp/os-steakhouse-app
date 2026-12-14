@@ -2,7 +2,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Button } from "@/kern/ui/button";
-import { publiceerImportActie } from "../acties";
+import { publiceerImportActie } from "@/app/(app)/handboek/acties";
 
 /** "Publiceer de import": alle geïmporteerde, niet-lege concepten in één keer (besluit 2026-12-07). */
 export function PubliceerImport({ aantal }: { aantal: number }) {

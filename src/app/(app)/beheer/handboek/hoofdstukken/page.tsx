@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { vereisGebruiker } from "@/kern/auth/sessie";
 import { Inhoudsvlak, Paginakop } from "@/kern/ui/kop";
 import { hoofdstukken } from "@/modules/handboek/service";
-import { HandboekWerkbalk } from "../handboek-werkbalk";
+import { Werkbalk } from "../../../werkbalk";
 import { HoofdstukFormulier } from "./hoofdstuk-formulier";
 import { HoofdstukRegel } from "./hoofdstuk-regel";
 
@@ -14,7 +14,7 @@ export default async function HoofdstukkenBeheren() {
 
   return (
     <>
-      <HandboekWerkbalk terug="/handboek" titel="Hoofdstukken beheren" />
+      <Werkbalk terug="/beheer/handboek" titel="Hoofdstukken beheren" />
       <Inhoudsvlak smal>
         <Paginakop
           titel="Hoofdstukken"

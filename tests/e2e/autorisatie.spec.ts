@@ -55,7 +55,7 @@ test.describe("UI", () => {
       `/handboek/pagina/${paginas.algemeen}/bewerken`,
       `/handboek/pagina/${paginas.algemeen}/versies`,
       `/handboek/pagina/${paginas.HHW}/bewerken`,
-      "/handboek/hoofdstukken",
+      "/beheer/handboek/hoofdstukken",
     ]) {
       await page.goto(url);
       await expect(page.getByRole("heading", { name: "Pagina niet gevonden" })).toBeVisible();

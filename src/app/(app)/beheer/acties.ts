@@ -10,7 +10,7 @@ import { foutMelding } from "@/kern/fouten";
 import { vereisOnderdeel } from "@/kern/tegels";
 import { zetHoofdstukVerborgen, zetPaginaVerborgen } from "@/modules/handboek/service";
 import { zetFormulierVerborgen } from "@/modules/registraties/service";
-import { zetLijstInstelling } from "@/modules/registraties/taken-service";
+import { zetLijstInstelling, zetLijstVolgorde } from "@/modules/registraties/taken-service";
 
 export type BeheerSoort = "lijst" | "formulier" | "hoofdstuk" | "pagina";
 type Uitkomst = { ok: true } | { ok: false; fout: string };
@@ -48,9 +48,16 @@ export async function zetVerborgenActie(invoer: { soort: BeheerSoort; id: string
   });
 }
 
-export async function zetAfvinkenActie(lijstId: string, aan: boolean) {
+export async function zetAfvinkenActie(lijstIds: string[], aan: boolean) {
   return voerUit(async (g) => {
     await vereisOnderdeel(g, "taken");
-    return zetLijstInstelling(g, { ids: [String(lijstId)], afvinken: z.boolean().parse(aan) });
+    return zetLijstInstelling(g, { ids: z.array(z.string()).parse(lijstIds), afvinken: z.boolean().parse(aan) });
+  });
+}
+
+export async function zetLijstVolgordeActie(lijstIds: string[]) {
+  return voerUit(async (g) => {
+    await vereisOnderdeel(g, "taken");
+    return zetLijstVolgorde(g, z.array(z.string()).parse(lijstIds));
   });
 }

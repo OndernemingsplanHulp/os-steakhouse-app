@@ -9,7 +9,7 @@ import { Werkbalk } from "../../../werkbalk";
 import { WeeklijstEditor } from "./weeklijst-editor";
 
 /** Eén lijst aanpassen in de weeklijst-editor en publiceren. */
-export default async function LijstBeheren({ params }: PageProps<"/taken/beheer/[lijstId]">) {
+export default async function LijstBeheren({ params }: PageProps<"/beheer/taken/[lijstId]">) {
   const gebruiker = await vereisGebruiker();
   const { lijstId } = await params;
   const data = await lijstVoorBeheer(gebruiker.id, lijstId);
@@ -17,7 +17,7 @@ export default async function LijstBeheren({ params }: PageProps<"/taken/beheer/
   const l = data.lijst;
   return (
     <>
-      <Werkbalk terug={`/taken/beheer${l.vestigingCode ? `?vestiging=${l.vestigingCode.toLowerCase()}` : ""}`} titel={`Beheer · ${l.naam}`} />
+      <Werkbalk terug={`/beheer/taken${l.vestigingCode ? `?vestiging=${l.vestigingCode.toLowerCase()}` : ""}`} titel={`Beheer · ${l.naam}`} />
       <Inhoudsvlak>
         <Paginakop
           titel={l.naam}

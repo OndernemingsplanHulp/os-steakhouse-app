@@ -242,7 +242,7 @@ export function ImportScherm() {
                 Niet meer in het Word-document ({voorbeeld.verdwenen.length})
               </summary>
               <p className="text-muted-foreground">
-                Deze pagina&apos;s blijven in het handboek staan. Archiveer ze zelf als ze weg
+                Deze pagina&apos;s blijven in het handboek staan. Verberg ze zelf in Beheer als ze weg
                 mogen.
               </p>
               <ul className="mt-2 flex flex-col gap-1">

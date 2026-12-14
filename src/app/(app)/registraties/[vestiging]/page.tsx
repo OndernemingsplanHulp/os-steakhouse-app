@@ -35,7 +35,7 @@ export default async function VestigingRegistraties({ params }: PageProps<"/regi
         titel={`Registraties · ${data.vestiging.naam}`}
         acties={
           data.magBeheren && (
-            <Link href={`/registraties/beheer?vestiging=${code}`} className={buttonVariants({ variant: "tekst" })}>
+            <Link href={`/beheer/registraties?vestiging=${code}`} className={buttonVariants({ variant: "tekst" })}>
               Beheer
             </Link>
           )

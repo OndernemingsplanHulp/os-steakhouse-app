@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BookOpen, ChevronRight, ClipboardList, LayoutGrid, ListChecks, type LucideIcon } from "lucide-react";
+import { BookOpen, ChevronRight, CircleAlert, ClipboardList, LayoutGrid, ListChecks, type LucideIcon } from "lucide-react";
 import { vereisGebruiker } from "@/kern/auth/sessie";
 import { isBeheerder, magIetsBeheren } from "@/kern/rechten";
 import { mijnToewijzingen } from "@/kern/rechten/eigen";
@@ -49,7 +49,7 @@ export default async function Beheer() {
     },
     {
       tegel: "taken",
-      href: "/taken/beheer",
+      href: "/beheer/taken",
       icoon: ListChecks,
       titel: "Taken & checklists",
       uitleg: "Lijsten, regels en normen per dag; zichtbaarheid en afvinken",
@@ -61,7 +61,7 @@ export default async function Beheer() {
     },
     {
       tegel: "registraties",
-      href: "/registraties/beheer",
+      href: "/beheer/registraties",
       icoon: ClipboardList,
       titel: "Registraties",
       uitleg: "Velden en keuzelijsten van de formulieren; zichtbaarheid",
@@ -85,6 +85,17 @@ export default async function Beheer() {
   // Verborgen onderdelen (SPEC §13.29) staan hier ook niet.
   const kaarten = alleKaarten.filter((k) => !k.tegel || tegels.has(k.tegel));
 
+  // Wat aandacht nodig heeft, met een directe link.
+  const meervoud = (n: number, een: string, meer: string) => `${n} ${n === 1 ? een : meer}`;
+  const concepten = paginas.filter((p) => p.status !== "gepubliceerd").length;
+  const zonderNormen = actieveLijsten.filter((r) => r.meldingOp.length > 0).length;
+  const zonderLink = tegelInst?.vestigingen.filter((v) => !v.nostradamusUrl).map((v) => v.naam) ?? [];
+  const aandacht = [
+    tegels.has("handboek") && concepten > 0 && { tekst: `${meervoud(concepten, "handboekpagina wacht", "handboekpagina's wachten")} op publiceren`, href: "/beheer/handboek" },
+    tegels.has("taken") && zonderNormen > 0 && { tekst: `${meervoud(zonderNormen, "lijst mist", "lijsten missen")} normen op een of meer dagen`, href: "/beheer/taken" },
+    zonderLink.length > 0 && { tekst: `Inklokken: nog geen link voor ${zonderLink.join(" en ")}`, href: "/beheer/startscherm" },
+  ].filter((a) => !!a);
+
   return (
     <>
       <Werkbalk terug="/" titel="Beheer" />
@@ -93,6 +104,24 @@ export default async function Beheer() {
           titel="Beheer"
           onder={<p className="text-muted-foreground">{beheerder ? "Alle vestigingen." : "Alleen je eigen vestiging."} Kies wat je wilt aanpassen.</p>}
         />
+        {aandacht.length > 0 && (
+          <section aria-labelledby="aandacht" className="flex flex-col gap-2">
+            <h2 id="aandacht" className="ml-1 text-[13px] font-semibold tracking-wider text-muted-foreground uppercase">
+              Aandacht nodig
+            </h2>
+            <ul className="overflow-hidden rounded-2xl border border-waarschuwing/30 bg-card">
+              {aandacht.map((a) => (
+                <li key={a.tekst} className="border-t border-border first:border-t-0">
+                  <Link href={a.href} className="flex min-h-14 items-center gap-3 px-4 py-2 hover:bg-secondary focus-visible:ring-3 focus-visible:ring-ring/60 focus-visible:outline-none">
+                    <CircleAlert aria-hidden className="size-5 shrink-0 text-waarschuwing" />
+                    <span className="flex-1">{a.tekst}</span>
+                    <ChevronRight aria-hidden className="size-5 text-muted-foreground" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         <ul className="flex flex-col gap-3" aria-label="Beheeronderdelen">
           {kaarten.map((k) => (
             <li key={k.href}>

@@ -86,7 +86,7 @@ test("beheerder importeert een Word-handboek; manager ziet alleen zijn bereik", 
   await expect(page.getByRole("link", { name: /E2E testinstructie/ })).toHaveCount(0);
   await page.goto("/handboek");
   await expect(page.getByRole("link", { name: "Handboek importeren uit Word" })).toHaveCount(0);
-  await page.goto("/handboek/importeren");
+  await page.goto("/beheer/handboek/importeren");
   await expect(page.getByRole("heading", { name: "Handboek importeren" })).toHaveCount(0);
   const api = await page.request.post("/api/handboek/import", {
     multipart: { stap: "voorbeeld", keuzes: "{}", bestand },

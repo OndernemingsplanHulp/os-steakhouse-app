@@ -23,7 +23,7 @@ export default async function Handboek() {
             <>
               <ImportKnop />
               <Link
-                href="/handboek/hoofdstukken"
+                href="/beheer/handboek/hoofdstukken"
                 aria-label="Hoofdstukken beheren"
                 title="Hoofdstukken beheren"
                 className={buttonVariants({ variant: "werkbalk", size: "icon" })}

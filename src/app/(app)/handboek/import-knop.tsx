@@ -6,7 +6,7 @@ import { buttonVariants } from "@/kern/ui/button";
 export function ImportKnop() {
   return (
     <Link
-      href="/handboek/importeren"
+      href="/beheer/handboek/importeren"
       aria-label="Handboek importeren uit Word"
       title="Handboek importeren uit Word"
       className={buttonVariants({ variant: "werkbalk", size: "icon" })}

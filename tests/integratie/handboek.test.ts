@@ -595,3 +595,12 @@ describe("verbergen (SPEC §13.28)", () => {
     expect(await handboekBeheer(b.zonderRol)).toBeNull();
   });
 });
+
+describe("beheeroverzicht: status van pagina's", () => {
+  it("geeft per pagina concept, wijzigingen of gepubliceerd", async () => {
+    const data = (await handboekBeheer(b.beheerder))!;
+    const statussen = new Set(data.hoofdstukken.flatMap((h) => h.paginas.map((p) => p.status)));
+    for (const s of statussen) expect(["concept", "wijzigingen", "gepubliceerd"]).toContain(s);
+    expect(statussen.has("gepubliceerd")).toBe(true);
+  });
+});

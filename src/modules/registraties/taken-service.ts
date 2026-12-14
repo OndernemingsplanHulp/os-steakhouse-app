@@ -500,6 +500,21 @@ export async function zetLijstInstelling(gebruikerId: string, invoer: { ids: str
   });
 }
 
+/** Nieuwe volgorde van lijsten van één vestiging (de volgorde van `ids`). */
+export async function zetLijstVolgorde(gebruikerId: string, ids: string[]) {
+  const i = z.array(id).min(1).max(200).parse(ids);
+  return withGebruiker(gebruikerId, async (tx) => {
+    const { t } = await context(tx, gebruikerId);
+    const rijen = await tx.select().from(registratieFormulier).where(inArray(registratieFormulier.id, i));
+    const vestigingen = new Set(rijen.map((f) => f.vestigingId));
+    if (rijen.length !== new Set(i).size || vestigingen.size !== 1 || rijen.some((f) => f.soort !== "taak" || !magLijstBeheren(t, f.vestigingId))) {
+      throw new GeenToegangFout();
+    }
+    for (const [n, lijstId] of i.entries()) await tx.update(registratieFormulier).set({ volgorde: (n + 1) * 10 }).where(eq(registratieFormulier.id, lijstId));
+    return null;
+  });
+}
+
 /** Nieuwe lijst voor een vestiging, met één lege regel. */
 export async function maakLijst(
   gebruikerId: string,
