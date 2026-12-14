@@ -88,7 +88,7 @@ docs/             SPEC, BESLUITEN, mijlpalen, LOGBOEK, BEHEER
 - **Nooit** wachtwoorden, pincodes, tokens, TOTP-secrets of -codes loggen, tonen of in foutmeldingen zetten. Generieke inlogfoutmeldingen.
 - Wachtwoorden/pincodes alleen via Better Auth; eigen tokens alleen als hash in de database. Geen eigen cryptografie.
 - Een gekoppeld zaakapparaat is een "vertrouwd apparaat", **geen** tweede factor — noem het nooit 2FA.
-- Rekensystematiek, workflow en rechten zijn **niet** instelbaar via de beheeromgeving of AI; alleen via code + tests.
+- Rekensystematiek, workflow en rechten zijn **niet** instelbaar via de beheeromgeving of AI; alleen via code + tests. Twee uitzonderingen (besloten 2026-12-14): **afvinken aan/uit per lijst** (de werkwijze zelf blijft in code) en **zichtbaarheid (verbergen)** van onderdelen — die mag alleen **beperken**, nooit extra toegang geven; rechten en vestigingsafscherming blijven leidend en verborgen = ook server-side onvindbaar (direct, zoeken, zijbalk, print).
 - Geheimen alleen via omgevingsvariabelen (nooit in Git); `.env.example` zonder echte waarden.
 - Alle server actions/route handlers valideren invoer met Zod.
 - Geen persoonsgegevens naar AI-diensten (SPEC §11.2).

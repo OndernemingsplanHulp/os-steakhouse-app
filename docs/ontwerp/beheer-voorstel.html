@@ -1,0 +1,492 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voorstel Beheer: zichtbaarheid en afvinken — OS Steakhouse</title>
+<style>
+  :root{
+    --bg:#131313; --vlak:#1C1C1C; --vlak2:#232323; --rand:#2A2A2A;
+    --tekst:#F5F5F5; --zacht:#A3A3A3; --stil:#8A8A8A; --goud:#B08D57; --oranje:#C9925A;
+    font-family:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#080808;color:var(--tekst)}
+  button,input{font:inherit;color:inherit;touch-action:manipulation}
+  :focus-visible{outline:3px solid var(--goud);outline-offset:2px}
+  svg.i{stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+  .keuze{position:sticky;top:0;z-index:30;background:#080808;border-bottom:1px solid #1d1d1d;display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:10px 16px}
+  .keuze b{color:var(--zacht);font-weight:500;font-size:13px;margin:0 6px 0 10px}
+  .chip{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid #333;background:#151515;cursor:pointer;font-size:14px}
+  .chip[aria-pressed=true]{background:var(--goud);border-color:var(--goud);color:#131313;font-weight:600}
+  .notitie{max-width:1024px;margin:12px auto 0;padding:0 16px;font-size:14px;color:var(--zacht);line-height:1.55}
+  .notitie b{color:var(--tekst)}
+
+  .kader{width:1024px;max-width:calc(100vw - 16px);height:768px;margin:12px auto 40px;border-radius:22px;border:10px solid #000;box-shadow:0 0 0 1px #222,0 30px 60px rgba(0,0,0,.6);background:var(--bg);overflow:hidden;display:flex;flex-direction:column;position:relative}
+  .werkbalk{height:64px;flex:none;display:flex;align-items:center;gap:4px;padding:0 12px}
+  .werkbalk .titel{font-size:17px;font-weight:600;margin-left:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .werkbalk .rechts{margin-left:auto;display:flex;gap:6px;align-items:center}
+  .ikknop{width:48px;height:48px;display:grid;place-items:center;border:0;background:transparent;border-radius:12px;cursor:pointer;color:var(--zacht)}
+  .ikknop:hover{background:var(--vlak)}
+  .tekstknop{min-height:48px;padding:0 14px;border:0;background:transparent;border-radius:12px;cursor:pointer;color:var(--goud);font-weight:600;font-size:16px;display:inline-flex;align-items:center;gap:8px}
+  .tekstknop:hover{background:var(--vlak)}
+  .scroll{flex:1;overflow:auto}
+  .midden{max-width:840px;margin:0 auto;padding:4px 28px 120px}
+  h1.kop{font-size:28px;margin:8px 0 4px;letter-spacing:-.01em}
+  .uitleg{color:var(--zacht);margin:0 0 18px;line-height:1.5}
+
+  /* hub */
+  .hub{display:flex;flex-direction:column;gap:12px}
+  .hubkaart{display:flex;align-items:center;gap:16px;min-height:88px;padding:14px 20px;background:var(--vlak);border:0;border-radius:16px;cursor:pointer;text-align:left;width:100%}
+  .hubkaart:hover{background:var(--vlak2)}
+  .hubkaart .ik{width:44px;height:44px;border-radius:12px;background:#2a2318;color:var(--goud);display:grid;place-items:center}
+  .hubkaart strong{display:block;font-size:18px}
+  .hubkaart span.ondertitel{display:block;color:var(--zacht);font-size:14px;margin-top:3px}
+  .hubkaart .tellers{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .teller{font-size:13px;padding:3px 10px;border-radius:999px;border:1px solid var(--rand);color:var(--zacht)}
+  .teller.verb{border-color:#4a4a4a;color:var(--tekst)}
+  .hubkaart.later{opacity:.45;cursor:default}
+  .groepkop{font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--stil);margin:22px 0 8px 4px}
+
+  /* filterbalk */
+  .filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:6px}
+  .segment{display:inline-flex;background:var(--vlak);border-radius:14px;padding:4px;gap:4px}
+  .segment button{min-height:44px;padding:0 14px;border:0;border-radius:10px;background:transparent;cursor:pointer;font-size:15px;color:var(--zacht);font-weight:500;white-space:nowrap}
+  .segment button[aria-pressed=true]{background:var(--vlak2);color:var(--tekst);font-weight:600;box-shadow:inset 0 -2px 0 var(--goud)}
+  .segment .tel{font-size:13px;color:var(--stil);font-weight:400;margin-left:5px}
+  .rechtsaf{margin-left:auto}
+
+  /* rijen */
+  .lijstkaart{background:var(--vlak);border-radius:16px;overflow:hidden}
+  .rij{display:flex;align-items:center;gap:12px;min-height:76px;padding:10px 12px 10px 18px;border-top:1px solid var(--rand)}
+  .rij:first-child{border-top:0}
+  .rij .naam{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;cursor:pointer}
+  .rij .naam strong{font-size:16px;font-weight:600}
+  .rij .naam small{font-size:13px;color:var(--zacht)}
+  .rij.verborgen .naam strong,.rij.verborgen .naam small.type{opacity:.55}
+  .label{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;padding:2px 9px;border-radius:999px;border:1px solid #4a4a4a;color:var(--tekst);width:max-content}
+  .label.goud{border-color:rgba(176,141,87,.6);color:var(--goud)}
+  .label.oranje{border-color:rgba(201,146,90,.55);color:var(--oranje)}
+  .labels{display:flex;gap:6px;flex-wrap:wrap}
+
+  /* oogknop: altijd met tekst */
+  .oog{min-height:48px;min-width:132px;padding:0 12px;border-radius:12px;border:1px solid var(--rand);background:transparent;cursor:pointer;display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--tekst)}
+  .oog:hover{background:var(--vlak2)}
+  .oog[aria-pressed=true]{color:var(--zacht);border-style:dashed}
+  .oog:disabled{opacity:.4;cursor:not-allowed}
+
+  /* schakelaar */
+  .schakel{min-height:48px;display:inline-flex;align-items:center;gap:10px;border:0;background:transparent;cursor:pointer;padding:0 8px;border-radius:12px;font-size:14px;color:var(--zacht)}
+  .schakel:hover{background:var(--vlak2)}
+  .baan{width:44px;height:26px;border-radius:999px;background:#3a3a3a;position:relative;flex:none;transition:background .15s}
+  .baan::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#d8d8d8;transition:left .15s}
+  .schakel[aria-checked=true] .baan{background:var(--goud)}
+  .schakel[aria-checked=true] .baan::after{left:21px;background:#131313}
+  .schakel[aria-checked=true]{color:var(--tekst)}
+  .chev{width:40px;height:48px;display:grid;place-items:center;color:var(--stil);border:0;background:transparent;cursor:pointer;border-radius:10px}
+  .chev:hover{background:var(--vlak2)}
+
+  .vink{width:28px;height:28px;border-radius:8px;border:2px solid #6a6a6a;display:grid;place-items:center;flex:none;cursor:pointer;background:transparent}
+  .vink[aria-checked=true]{background:var(--goud);border-color:var(--goud);color:#131313}
+
+  /* handboek: uitklappen */
+  .sub{background:#181818}
+  .sub .rij{padding-left:48px;min-height:64px}
+  .klap{width:40px;height:40px;border:0;background:transparent;border-radius:10px;color:var(--zacht);cursor:pointer;display:grid;place-items:center;flex:none}
+  .klap[aria-expanded=true] svg{transform:rotate(90deg)}
+
+  /* bulkbalk en toast */
+  .bulk{position:absolute;left:50%;transform:translateX(-50%);bottom:18px;z-index:20;display:none;align-items:center;gap:8px;background:#0e0e0e;border:1px solid #3a3a3a;border-radius:16px;padding:8px 8px 8px 18px;box-shadow:0 14px 40px rgba(0,0,0,.6)}
+  .bulk.aan{display:flex}
+  .bulk span{font-weight:600;margin-right:6px;white-space:nowrap}
+  .bulk .knop{white-space:nowrap}
+  .knop{min-height:48px;padding:0 16px;border-radius:12px;border:1px solid var(--rand);background:var(--vlak2);cursor:pointer;font-weight:600;display:inline-flex;align-items:center;gap:8px}
+  .knop.hoofd{background:var(--tekst);color:#131313;border-color:var(--tekst)}
+  .toast{position:absolute;left:50%;transform:translateX(-50%);bottom:18px;z-index:21;display:none;align-items:center;gap:14px;background:#262626;border:1px solid #3a3a3a;border-radius:14px;padding:6px 6px 6px 18px;font-size:15px;box-shadow:0 14px 40px rgba(0,0,0,.6);max-width:92%;width:max-content}
+  .toast.aan{display:flex}
+  .toast span{flex:1}
+  .toast button{white-space:nowrap;min-height:44px;padding:0 14px;border:0;border-radius:10px;background:transparent;color:var(--goud);font-weight:600;cursor:pointer}
+
+  /* manager: werkdocument */
+  .moment{margin:20px 0 8px 4px;font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--stil)}
+  .doc{display:flex;align-items:center;gap:14px;min-height:68px;padding:10px 18px;background:var(--vlak);border-radius:14px;margin-bottom:8px;cursor:pointer;border:0;width:100%;text-align:left}
+  .doc:hover{background:var(--vlak2)}
+  .doc .ik{color:var(--goud)}
+  .doc strong{display:block;font-size:16px}
+  .doc small{color:var(--zacht);font-size:13px}
+  .doc.verborgen{opacity:.55}
+  .regels{background:var(--vlak);border-radius:16px;overflow:hidden}
+  .regel{display:flex;gap:14px;align-items:center;min-height:56px;padding:10px 18px;border-top:1px solid var(--rand)}
+  .regel:first-child{border-top:0}
+  .regel .nr{width:26px;color:var(--stil);font-variant-numeric:tabular-nums}
+  .regel .tekst{flex:1}
+  .regel .norm{color:var(--goud);font-weight:600;min-width:90px;text-align:right}
+  .regel input{width:110px;min-height:44px;border-radius:10px;border:1px solid #444;background:#151515;padding:0 10px}
+  .instructie{background:#1a1712;border:1px solid rgba(176,141,87,.35);border-radius:14px;padding:12px 16px;color:#d9cdb8;margin-bottom:14px;line-height:1.5;font-size:15px}
+  .bewaard{color:var(--stil);font-size:13px;margin-top:10px}
+  .infobalk{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+</style>
+</head>
+<body>
+
+<div class="keuze" role="toolbar" aria-label="Scherm kiezen">
+  <b>Beheer</b>
+  <button class="chip" data-ga="hub">Beheer (start)</button>
+  <button class="chip" data-ga="taken">Taken &amp; checklists</button>
+  <button class="chip" data-ga="handboek">Handboek</button>
+  <button class="chip" data-ga="formulieren">Registraties</button>
+  <b>Gebruik</b>
+  <button class="chip" data-ga="overzicht">Takenoverzicht</button>
+  <button class="chip" data-ga="werkdoc">Lijst als werkdocument</button>
+  <button class="chip" data-ga="bestel">Bestellijst</button>
+  <b>Bekijk als</b>
+  <button class="chip" data-rol="beheerder">Beheerder</button>
+  <button class="chip" data-rol="manager">Manager HHW</button>
+</div>
+
+<div class="notitie" id="notitie"></div>
+
+<div class="kader">
+  <div class="werkbalk">
+    <button class="ikknop" id="terug" aria-label="Terug"><svg class="i" width="24" height="24" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
+    <span class="titel" id="wbtitel">Beheer</span>
+    <div class="rechts" id="wbrechts"></div>
+  </div>
+  <div class="scroll"><div class="midden" id="inhoud"></div></div>
+  <div class="bulk" id="bulk" role="region" aria-label="Acties voor selectie">
+    <span id="bulktel">0 geselecteerd</span>
+    <button class="knop" data-bulk="verberg"><svg class="i" width="20" height="20" viewBox="0 0 24 24"><use href="#oog-dicht"/></svg>Verbergen</button>
+    <button class="knop" data-bulk="toon"><svg class="i" width="20" height="20" viewBox="0 0 24 24"><use href="#oog-open"/></svg>Zichtbaar maken</button>
+    <button class="knop" data-bulk="stop">Klaar</button>
+  </div>
+  <div class="toast" id="toast" role="status"><span id="toasttekst"></span><button id="ongedaan">Ongedaan maken</button></div>
+</div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="oog-open" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="oog-dicht" viewBox="0 0 24 24"><path d="M9.9 5.2A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-2.2 3.1M6.6 6.6C3.9 8.4 2 12 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="m2 2 20 20"/></symbol>
+  <symbol id="pijl" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="boek" viewBox="0 0 24 24"><path d="M12 7v14M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></symbol>
+  <symbol id="lijst" viewBox="0 0 24 24"><path d="M13 5h8M13 12h8M13 19h8M3 17l2 2 4-4M3 7l2 2 4-4"/></symbol>
+  <symbol id="klembord" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M12 11h4M12 16h4M8 11h.01M8 16h.01"/></symbol>
+  <symbol id="mensen" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></symbol>
+  <symbol id="doc" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M10 9H8M16 13H8M16 17H8"/></symbol>
+  <symbol id="print" viewBox="0 0 24 24"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></symbol>
+</svg>
+
+<script>
+const ik = (id, s = 22) => `<svg class="i" width="${s}" height="${s}" viewBox="0 0 24 24"><use href="#${id}"/></svg>`;
+const TYPE = { checklist: "Checklist", hoeveelheden: "Hoeveelhedenlijst", bestel: "Bestellijst", inventaris: "Inventarisatielijst" };
+const AFD = { foh: "Front of house", keuken: "Keuken" };
+
+// Voorbeeldgegevens (namen zoals in de app; zichtbaarheid alleen ter illustratie).
+let id = 0;
+const L = (v, naam, afd, type, moment, verborgen = false) => ({ id: ++id, v, naam, afd, type, moment, verborgen, afvinken: false });
+const lijsten = [
+  L("HHW", "Openlijst voorkant", "foh", "checklist", "opening"),
+  L("HHW", "Openlijst koude kant", "foh", "checklist", "opening"),
+  L("HHW", "Voorbereiding koude kant", "foh", "hoeveelheden", "overdag"),
+  L("HHW", "Sluitlijst voorkant", "foh", "checklist", "sluiting"),
+  L("HHW", "Sluitlijst koude kant", "foh", "checklist", "sluiting"),
+  L("HHW", "Dag-MEP voor vandaag – keuken", "keuken", "checklist", "opening", true),
+  L("HHW", "Taken van vandaag – keuken", "keuken", "checklist", "overdag", true),
+  L("HHW", "Avond-MEP voor morgen – keuken", "keuken", "hoeveelheden", "sluiting", true),
+  L("HHW", "Uithalen voor morgen – keuken", "keuken", "hoeveelheden", "sluiting", true),
+  L("HHW", "Sluitlijst keuken", "keuken", "checklist", "sluiting"),
+  L("HEI", "Openlijst front of house", "foh", "checklist", "opening"),
+  L("HEI", "Voorbereiding koude kant", "foh", "hoeveelheden", "overdag"),
+  L("HEI", "MEP-lijst front of house", "foh", "hoeveelheden", "overdag", true),
+  L("HEI", "Toetjesuithaallijst", "foh", "hoeveelheden", "overdag"),
+  L("HEI", "Sauzen – wekelijkse inventarisatielijst", "foh", "inventaris", "overdag", true),
+  L("HEI", "Sluitlijst front of house", "foh", "checklist", "sluiting"),
+  L("HEI", "Dag-MEP – keuken", "keuken", "hoeveelheden", "opening", true),
+  L("HEI", "Productiewerkzaamheden – keuken", "keuken", "checklist", "overdag", true),
+  L("HEI", "Taken van vandaag – keuken", "keuken", "checklist", "overdag", true),
+  L("HEI", "Uithalen – keuken", "keuken", "hoeveelheden", "sluiting", true),
+  L("HEI", "Bestellen – Nice to Meat", "keuken", "bestel", "sluiting"),
+  L("HEI", "Bestellen – Weijdehoeve", "keuken", "bestel", "sluiting", true),
+  L("HEI", "Bestellen – Dutch Sea Foods", "keuken", "bestel", "sluiting", true),
+  L("HEI", "Bestellen – Groenten", "keuken", "bestel", "sluiting", true),
+  L("HEI", "Sluitlijst keuken – schoonmaaktaken", "keuken", "checklist", "sluiting"),
+  L("HEI", "Sluitlijst keuken – eindcontrole", "keuken", "checklist", "sluiting"),
+];
+const H = (naam, n, verborgen = false, paginas = []) => ({ id: ++id, naam, n, verborgen, open: false, paginas: paginas.map(([t, v, verb]) => ({ id: ++id, t, v, verborgen: !!verb })) });
+const hoofdstukken = [
+  H("Leeswijzer", 1),
+  H("Jouw rol als vestigingsmanager", 5),
+  H("Systemen en software", 8, true),
+  H("Locatie en faciliteiten", 12, false, [["Voor opening (checklist)", null], ["Sluiten van de zaak", null], ["Parkeren en bevoorrading", "Heiloo", true]]),
+  H("Verkoop en klantcontact", 14),
+  H("Inkoop en voorraadbeheer", 6, true),
+  H("Het keukenproces", 13),
+  H("Personeel (HR)", 13, true),
+  H("Finance en administratie", 7, true),
+  H("Veiligheid en regelgeving", 18, false, [["Allergenen", null], ["Hygiëne en HACCP", null], ["Brandveiligheid", null, true]]),
+];
+const FORMS = [
+  { id: ++id, naam: "FOH-logboek", v: "HHW", verborgen: false },
+  { id: ++id, naam: "Kastelling", v: "HHW", verborgen: false },
+  { id: ++id, naam: "FOH-logboek", v: "HEI", verborgen: false },
+  { id: ++id, naam: "Kastelling", v: "HEI", verborgen: true },
+];
+const VEST = { HHW: "Heerhugowaard", HEI: "Heiloo" };
+
+const st = { scherm: "hub", rol: "beheerder", vest: "HHW", filter: "alle", selecteren: false, sel: new Set(), terug: [] };
+const $ = (s) => document.querySelector(s);
+
+const NOTITIES = {
+  hub: "<b>Beheer-start.</b> Eén ingang per onderdeel, in de volgorde van het startscherm. Per onderdeel zie je meteen hoeveel er verborgen is en hoeveel lijsten afvinken aan hebben. Gebruikers en Vestigingen komen later (gedimd). De manager ziet alleen zijn eigen vestiging.",
+  taken: "<b>Taken &amp; checklists beheren.</b> Per lijst: het <b>oogje met tekst</b> (Zichtbaar / Verborgen) en de schakelaar <b>Afvinken</b>; de pijl opent de weeklijst-editor (zoals nu). Verbergen geldt meteen, met <b>Ongedaan maken</b> in plaats van een bevestigingsvraag. Met <b>Selecteren</b> verberg of toon je meerdere lijsten tegelijk (handig om met 5–10 documenten te beginnen). Startstand: afvinken overal uit.",
+  handboek: "<b>Handboek beheren.</b> Oogje per hoofdstuk en per pagina. Een verborgen hoofdstuk verbergt al zijn pagina's (\"Verborgen via hoofdstuk\"); de pagina's houden hun eigen stand, zodat terugzetten niets kapotmaakt. Hoofdstukken beheren blijft alleen voor beheerders; de manager ziet alleen pagina's van zijn eigen vestiging met een oogje.",
+  formulieren: "<b>Registraties beheren.</b> Hetzelfde oogje per formulier. Een verborgen formulier staat niet meer bij Registraties; eerder ingevulde registraties blijven bewaard en terug te vinden voor beheerders.",
+  overzicht: "<b>Takenoverzicht.</b> Afvinken uit = geen voortgangsring, geen status en geen \"open\"-tellers: een rustige lijst met werkdocumenten. Beheerder ziet verborgen lijsten gedimd met het label Verborgen; de manager ziet ze niet (ook niet via een directe link of zoeken). Wissel rechtsboven tussen Beheerder en Manager HHW.",
+  werkdoc: "<b>Lijst met afvinken uit.</b> Titel, instructie, genummerde regels en de normen van de dagkaart van vandaag. Geen vinkjes, geen Afronden. Printen en (voor beheer) Wijzigen blijven. Beheerders en de manager kunnen afvinken hier ook direct aanzetten.",
+  bestel: "<b>Bestellijst met afvinken uit.</b> De invulvelden blijven (keuze B): Bestel / Voorraad worden per dag bewaard, net als nu automatisch per regel (geen aparte Opslaan-knop nodig; dat was het besluit van 9 december). Andere dagen zijn alleen te bekijken.",
+};
+
+function render() {
+  document.querySelectorAll("[data-ga]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.ga === st.scherm));
+  document.querySelectorAll("[data-rol]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.rol === st.rol));
+  $("#notitie").innerHTML = NOTITIES[st.scherm];
+  const beheer = ["hub", "taken", "handboek", "formulieren"].includes(st.scherm);
+  if (st.rol === "manager") st.vest = "HHW";
+  $("#bulk").classList.toggle("aan", st.selecteren && st.scherm === "taken");
+  ({ hub, taken, handboek, formulieren, overzicht, werkdoc, bestel })[st.scherm]();
+  $("#terug").style.visibility = st.scherm === "hub" ? "hidden" : "visible";
+  if (!beheer) $("#bulk").classList.remove("aan");
+}
+
+function werkbalk(titel, rechts = "") { $("#wbtitel").textContent = titel; $("#wbrechts").innerHTML = rechts; }
+const mijn = (x) => st.rol === "beheerder" || x.v === "HHW";
+
+// ------------------------------------------------------------ beheer start
+function hub() {
+  werkbalk("Beheer");
+  const l = lijsten.filter(mijn);
+  const verbL = l.filter((x) => x.verborgen).length, afv = l.filter((x) => x.afvinken).length;
+  const verbH = hoofdstukken.filter((h) => h.verborgen).length;
+  const f = FORMS.filter(mijn), verbF = f.filter((x) => x.verborgen).length;
+  const kaart = (scherm, ikoon, titel, sub, tellers, later) => `
+    <button class="hubkaart ${later ? "later" : ""}" ${later ? 'aria-disabled="true"' : `data-ga="${scherm}"`}>
+      <span class="ik">${ik(ikoon)}</span>
+      <span style="flex:1"><strong>${titel}</strong><span class="ondertitel">${sub}</span>
+      ${tellers ? `<span class="tellers">${tellers}</span>` : ""}</span>
+      ${later ? '<span class="teller">Later</span>' : ik("pijl")}
+    </button>`;
+  const t = (n, s, verb) => `<span class="teller ${verb ? "verb" : ""}">${n} ${s}</span>`;
+  $("#inhoud").innerHTML = `
+    <h1 class="kop">Beheer</h1>
+    <p class="uitleg">${st.rol === "beheerder" ? "Alle vestigingen." : "Alleen Heerhugowaard (jouw vestiging)."} Kies wat je wilt aanpassen.</p>
+    <div class="hub">
+      ${kaart("handboek", "boek", "Handboek", st.rol === "beheerder" ? "Hoofdstukken, pagina's en zichtbaarheid; importeren uit Word" : "Pagina's van Heerhugowaard en hun zichtbaarheid",
+        st.rol === "beheerder" ? t(hoofdstukken.length, "hoofdstukken") + t(verbH, "verborgen", verbH) : t(4, "pagina's van HHW") + t(1, "verborgen", 1))}
+      ${kaart("taken", "lijst", "Taken & checklists", "Lijsten, regels en normen per dag; zichtbaarheid en afvinken",
+        t(l.length, "lijsten") + t(verbL, "verborgen", verbL) + t(afv, "met afvinken"))}
+      ${kaart("formulieren", "klembord", "Registraties", "Velden en keuzelijsten van de formulieren; zichtbaarheid",
+        t(f.length, "formulieren") + t(verbF, "verborgen", verbF))}
+    </div>
+    ${st.rol === "beheerder" ? `<div class="groepkop">Later</div><div class="hub">
+      ${kaart("", "mensen", "Gebruikers", "Managers en (na M4) medewerkers", "", true)}
+      ${kaart("", "doc", "Vestigingen", "Vestigingen toevoegen en wijzigen", "", true)}</div>` : ""}`;
+}
+
+// ------------------------------------------------------------ gedeelde stukjes
+function oog(x, extra = "") {
+  return `<button class="oog" aria-pressed="${x.verborgen}" data-oog="${x.id}" ${extra}
+    title="${x.verborgen ? "Verborgen voor managers en medewerkers. Klik om zichtbaar te maken." : "Zichtbaar voor iedereen met toegang. Klik om te verbergen."}">
+    ${ik(x.verborgen ? "oog-dicht" : "oog-open", 20)}${x.verborgen ? "Verborgen" : "Zichtbaar"}</button>`;
+}
+function filterbalk(items, metVest = true) {
+  const n = (f) => items.filter((x) => f === "alle" || (f === "verborgen") === x.verborgen).length;
+  const seg = (f, t) => `<button data-filter="${f}" aria-pressed="${st.filter === f}">${t}<span class="tel">${n(f)}</span></button>`;
+  return `<div class="filters">
+    ${metVest && st.rol === "beheerder" ? `<div class="segment" role="group" aria-label="Vestiging">
+      ${["HHW", "HEI"].map((v) => `<button data-vest="${v}" aria-pressed="${st.vest === v}">${VEST[v]}</button>`).join("")}</div>` : ""}
+    <div class="segment" role="group" aria-label="Tonen">${seg("alle", "Alle")}${seg("zichtbaar", "Zichtbaar")}${seg("verborgen", "Verborgen")}</div>
+  </div>`;
+}
+const past = (x) => st.filter === "alle" || (st.filter === "verborgen") === x.verborgen;
+
+// ------------------------------------------------------------ taken beheren
+function taken() {
+  werkbalk("Beheer taken & checklists", `<button class="tekstknop" id="selecteer">${st.selecteren ? "Klaar" : "Selecteren"}</button>`);
+  const items = lijsten.filter((x) => x.v === st.vest);
+  const groep = (afd) => {
+    const rijen = items.filter((x) => x.afd === afd && past(x));
+    if (!rijen.length) return "";
+    return `<div class="groepkop">${AFD[afd]}</div><div class="lijstkaart">${rijen.map((x) => `
+      <div class="rij ${x.verborgen ? "verborgen" : ""}">
+        ${st.selecteren ? `<button class="vink" role="checkbox" aria-checked="${st.sel.has(x.id)}" data-sel="${x.id}" aria-label="${x.naam} selecteren">${st.sel.has(x.id) ? "✓" : ""}</button>` : ""}
+        <span class="naam" data-open="werkdoc"><strong>${x.naam}</strong>
+          <small class="type">${TYPE[x.type]} · versie 3</small>
+          <span class="labels">${x.verborgen ? '<span class="label">Verborgen voor managers</span>' : ""}${x.afvinken ? '<span class="label goud">Afvinken aan</span>' : ""}${x.naam.startsWith("MEP-lijst") ? '<span class="label oranje">Normen ontbreken</span>' : ""}</span>
+        </span>
+        ${st.selecteren ? "" : `${oog(x)}
+        <button class="schakel" role="switch" aria-checked="${x.afvinken}" data-afv="${x.id}" aria-label="Afvinken voor ${x.naam}"><span class="baan"></span>Afvinken</button>
+        <button class="chev" aria-label="${x.naam} bewerken">${ik("pijl")}</button>`}
+      </div>`).join("")}</div>`;
+  };
+  $("#inhoud").innerHTML = `
+    <h1 class="kop">Taken &amp; checklists</h1>
+    <p class="uitleg">Verbergen en afvinken gelden meteen. Regels en normen wijzig je via de pijl; die gelden na Publiceren.</p>
+    ${filterbalk(items)}
+    ${groep("foh")}${groep("keuken")}
+    ${items.filter(past).length ? "" : '<p class="uitleg" style="margin-top:20px">Geen lijsten met deze filter.</p>'}`;
+  $("#bulktel").textContent = `${st.sel.size} geselecteerd`;
+}
+
+// ------------------------------------------------------------ handboek beheren
+function handboek() {
+  werkbalk("Beheer handboek", st.rol === "beheerder" ? `<button class="tekstknop">Importeren</button><button class="tekstknop">+ Hoofdstuk</button>` : "");
+  const pagRij = (p, h) => {
+    const viaH = h.verborgen;
+    const magPag = st.rol === "beheerder" || p.v === "Heerhugowaard";
+    return `<div class="rij ${p.verborgen || viaH ? "verborgen" : ""}">
+      <span class="naam"><strong>${p.t}</strong><span class="labels"><span class="label ${p.v ? "goud" : ""}">${p.v ?? "Algemeen"}</span>
+      ${viaH ? '<span class="label">Verborgen via hoofdstuk</span>' : p.verborgen ? '<span class="label">Verborgen voor managers</span>' : ""}</span></span>
+      ${magPag ? oog(p, viaH ? "disabled" : "") : '<span class="uitleg" style="margin:0;font-size:13px">Alleen lezen</span>'}
+      <button class="chev" aria-label="${p.t} openen">${ik("pijl")}</button></div>`;
+  };
+  const lijst = hoofdstukken.filter((h) => past(h));
+  if (st.rol === "manager") {
+    const eigen = [{ id: 901, t: "Parkeren en bevoorrading HHW", v: "Heerhugowaard", verborgen: false }, { id: 902, t: "Sleutelbeheer HHW", v: "Heerhugowaard", verborgen: true }];
+    eigen.forEach((p) => { if (!paginaIndex[p.id]) paginaIndex[p.id] = p; });
+    $("#inhoud").innerHTML = `<h1 class="kop">Handboek</h1>
+      <p class="uitleg">Je beheert de pagina's van Heerhugowaard. Algemene pagina's en hoofdstukken beheert de beheerder.</p>
+      <div class="lijstkaart">${eigen.map((p) => pagRij(paginaIndex[p.id], { verborgen: false })).join("")}</div>`;
+    return;
+  }
+  $("#inhoud").innerHTML = `
+    <h1 class="kop">Handboek</h1>
+    <p class="uitleg">Klap een hoofdstuk open om de pagina's te zien. Een verborgen hoofdstuk verbergt al zijn pagina's.</p>
+    ${filterbalk(hoofdstukken, false)}
+    <div class="lijstkaart">${lijst.map((h) => `
+      <div class="rij ${h.verborgen ? "verborgen" : ""}">
+        <button class="klap" aria-expanded="${h.open}" data-klap="${h.id}" aria-label="${h.naam} ${h.open ? "dichtklappen" : "openklappen"}">${ik("pijl", 20)}</button>
+        <span class="naam" data-klap="${h.id}"><strong>${h.naam}</strong><small class="type">${h.n} pagina's</small>
+          <span class="labels">${h.verborgen ? '<span class="label">Verborgen voor managers</span>' : ""}</span></span>
+        ${oog(h)}
+        <button class="chev" aria-label="${h.naam} bewerken">${ik("pijl")}</button>
+      </div>
+      ${h.open ? `<div class="sub">${(h.paginas.length ? h.paginas : [{ id: h.id * 100, t: "(pagina's van dit hoofdstuk)", v: null, verborgen: false }]).map((p) => pagRij(p, h)).join("")}</div>` : ""}`).join("")}
+    </div>`;
+}
+const paginaIndex = {};
+
+// ------------------------------------------------------------ registraties beheren
+function formulieren() {
+  werkbalk("Beheer registraties");
+  const items = formulieren_lijst().filter((x) => x.v === st.vest);
+  $("#inhoud").innerHTML = `
+    <h1 class="kop">Registraties</h1>
+    <p class="uitleg">Een verborgen formulier is niet meer in te vullen. Ingevulde registraties blijven bewaard.</p>
+    ${filterbalk(items)}
+    <div class="lijstkaart">${items.filter(past).map((x) => `
+      <div class="rij ${x.verborgen ? "verborgen" : ""}">
+        <span class="naam"><strong>${x.naam} ${VEST[x.v]}</strong><small class="type">Formulier · versie 2</small>
+        <span class="labels">${x.verborgen ? '<span class="label">Verborgen voor managers</span>' : ""}</span></span>
+        ${oog(x)}<button class="chev" aria-label="${x.naam} aanpassen">${ik("pijl")}</button></div>`).join("")}</div>`;
+}
+const formulieren_lijst = () => FORMS;
+
+// ------------------------------------------------------------ gebruik: overzicht
+function overzicht() {
+  const v = st.rol === "manager" ? "HHW" : st.vest;
+  werkbalk(`Taken & checklists · ${VEST[v]}`, `<button class="tekstknop" data-ga="taken">Beheer</button>`);
+  const zichtbaar = lijsten.filter((x) => x.v === v && (st.rol === "beheerder" || !x.verborgen));
+  const MOM = { opening: "Opening", overdag: "Overdag", sluiting: "Sluiting" };
+  const blok = (m) => {
+    const r = zichtbaar.filter((x) => x.moment === m);
+    if (!r.length) return "";
+    return `<div class="moment">${MOM[m]}</div>${r.map((x) => `
+      <button class="doc ${x.verborgen ? "verborgen" : ""}" data-ga="${x.type === "bestel" ? "bestel" : "werkdoc"}">
+        <span class="ik">${ik(x.afvinken ? "lijst" : "doc")}</span>
+        <span style="flex:1"><strong>${x.naam}</strong><small>${AFD[x.afd]} · ${TYPE[x.type]}${x.afvinken ? " · 0/12 afgevinkt" : ""}</small></span>
+        ${x.verborgen ? '<span class="label">Verborgen</span>' : ""}${ik("pijl")}
+      </button>`).join("")}`;
+  };
+  $("#inhoud").innerHTML = `
+    <h1 class="kop" style="font-size:22px">Vandaag, maandag 14 december</h1>
+    <p class="uitleg">${st.rol === "manager" ? "Je ziet de lijsten die voor jouw vestiging zichtbaar zijn." : "Als beheerder zie je ook verborgen lijsten (gedimd)."}</p>
+    ${blok("opening")}${blok("overdag")}${blok("sluiting")}`;
+}
+
+// ------------------------------------------------------------ gebruik: werkdocument
+function werkdoc() {
+  const x = lijsten.find((l) => l.naam === "Openlijst voorkant");
+  werkbalk("Openlijst voorkant", `<button class="tekstknop">${ik("print", 20)}Printen</button>${st.rol === "beheerder" || x.v === "HHW" ? '<button class="tekstknop">Wijzig</button>' : ""}`);
+  const regels = ["Lichten en muziek aan", "Terras klaarzetten (bij droog weer)", "Tafels controleren: bestek, glazen, servetten", "Menukaarten nalopen en dagkaart neerleggen", "Toiletten controleren", "Kassa opstarten en wisselgeld tellen"];
+  $("#inhoud").innerHTML = `
+    <div class="infobalk"><span class="label">Werkdocument</span><span class="uitleg" style="margin:0;font-size:13px">Front of house · Opening · dagkaart maandag</span>
+      <span class="rechtsaf"><button class="schakel" role="switch" aria-checked="${x.afvinken}" data-afv="${x.id}"><span class="baan"></span>Afvinken</button></span></div>
+    <h1 class="kop">Openlijst voorkant</h1>
+    <div class="instructie">Begin 30 minuten voor opening. Bij twijfel: vraag de shiftleider. <i>(voorbeeldtekst)</i></div>
+    ${x.afvinken ? '<p class="uitleg">Afvinken staat aan: hier staan dan weer de vinkjes, voortgang en Afronden zoals nu.</p>' : ""}
+    <div class="regels">${regels.map((r, i) => `<div class="regel">${x.afvinken ? '<span class="vink" role="checkbox" aria-checked="false"></span>' : ""}<span class="nr">${i + 1}.</span><span class="tekst">${r}</span></div>`).join("")}</div>`;
+}
+
+// ------------------------------------------------------------ gebruik: bestellijst
+function bestel() {
+  werkbalk("Bestellen – Nice to Meat", `<button class="tekstknop">${ik("print", 20)}Printen</button><button class="tekstknop">Wijzig</button>`);
+  const regels = [["Entrecote", "2 dozen"], ["Spareribs", "3 dozen"], ["Kipdijen", "1 doos"], ["Hamburgers", "? dozen"]];
+  $("#inhoud").innerHTML = `
+    <div class="infobalk"><span class="label">Werkdocument</span><span class="uitleg" style="margin:0;font-size:13px">Keuken · voor morgen (dinsdag) · dagkaart maandag</span></div>
+    <h1 class="kop">Bestellen – Nice to Meat</h1>
+    <div class="regels">
+      <div class="regel" style="color:var(--stil);font-size:13px;min-height:40px"><span class="nr"></span><span class="tekst">Product</span><span class="norm" style="color:var(--stil);font-weight:500">Nodig</span><span style="width:110px">Bestel</span></div>
+      ${regels.map(([p, n], i) => `<div class="regel"><span class="nr">${i + 1}.</span><span class="tekst">${p}</span><span class="norm">${n}</span><input aria-label="Bestel ${p}" placeholder="—"></div>`).join("")}
+    </div>
+    <p class="bewaard">Automatisch bewaard per regel · vandaag 14:02 door Test Manager HHW. Andere dagen zijn alleen te bekijken.</p>`;
+}
+
+// ------------------------------------------------------------ interactie
+let ongedaan = null, toastTimer;
+function toast(tekst, terug) {
+  ongedaan = terug; $("#toasttekst").textContent = tekst; $("#toast").classList.add("aan");
+  $("#toast").style.bottom = $("#bulk").classList.contains("aan") ? "92px" : "18px";
+  $("#ongedaan").style.display = terug ? "" : "none";
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => $("#toast").classList.remove("aan"), 5000);
+}
+$("#ongedaan").onclick = () => { if (ongedaan) ongedaan(); $("#toast").classList.remove("aan"); render(); };
+const alles = () => [...lijsten, ...hoofdstukken, ...hoofdstukken.flatMap((h) => h.paginas), ...FORMS, ...Object.values(paginaIndex)];
+const naamVan = (x) => x.naam ?? x.t;
+
+function ga(s) { $("#toast").classList.remove("aan"); st.scherm = s; st.filter = "alle"; st.selecteren = false; st.sel.clear(); render(); }
+document.addEventListener("click", (e) => {
+  const d = (k) => e.target.closest(`[data-${k}]`);
+  if (d("rol")) { st.rol = d("rol").dataset.rol; render(); return; }
+  if (d("ga")) { ga(d("ga").dataset.ga); return; }
+  if (d("vest")) { st.vest = d("vest").dataset.vest; render(); return; }
+  if (d("filter")) { st.filter = d("filter").dataset.filter; render(); return; }
+  if (d("klap")) { const h = hoofdstukken.find((x) => x.id == d("klap").dataset.klap); h.open = !h.open; render(); return; }
+  if (d("open")) { ga(d("open").dataset.open); return; }
+  if (d("sel")) { const i = +d("sel").dataset.sel; st.sel.has(i) ? st.sel.delete(i) : st.sel.add(i); render(); return; }
+  if (d("oog")) {
+    const x = alles().find((y) => y.id == d("oog").dataset.oog); if (!x) return;
+    x.verborgen = !x.verborgen; render();
+    toast(x.verborgen ? `"${naamVan(x)}" is verborgen voor managers.` : `"${naamVan(x)}" is weer zichtbaar.`, () => { x.verborgen = !x.verborgen; });
+    return;
+  }
+  if (d("afv")) {
+    const x = lijsten.find((y) => y.id == d("afv").dataset.afv); x.afvinken = !x.afvinken; render();
+    toast(x.afvinken ? `Afvinken staat aan voor "${x.naam}".` : `Afvinken staat uit voor "${x.naam}". Ingevulde lijsten blijven bewaard.`, () => { x.afvinken = !x.afvinken; });
+    return;
+  }
+  if (d("bulk")) {
+    const a = d("bulk").dataset.bulk;
+    if (a === "stop") { st.selecteren = false; st.sel.clear(); render(); return; }
+    const gekozen = lijsten.filter((x) => st.sel.has(x.id)); if (!gekozen.length) return;
+    const voor = gekozen.map((x) => x.verborgen);
+    gekozen.forEach((x) => (x.verborgen = a === "verberg"));
+    st.sel.clear(); render();
+    toast(`${gekozen.length} lijsten ${a === "verberg" ? "verborgen" : "zichtbaar gemaakt"}.`, () => gekozen.forEach((x, i) => (x.verborgen = voor[i])));
+    return;
+  }
+  if (e.target.closest("#selecteer")) { st.selecteren = !st.selecteren; st.sel.clear(); render(); return; }
+  if (e.target.closest("#terug")) { ga(["overzicht", "werkdoc", "bestel"].includes(st.scherm) ? (st.scherm === "overzicht" ? "hub" : "overzicht") : "hub"); }
+});
+render();
+</script>
+</body>
+</html>
