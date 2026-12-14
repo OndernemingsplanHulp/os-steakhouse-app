@@ -104,6 +104,9 @@ export async function zaaiBasis(
     await registraties.installeerStandaardFormulieren(beheerderId);
     // Taken & checklists: nep-lijsten per vestiging.
     for (const v of TEST_VESTIGINGEN) await taken.importeerLijsten(beheerderId, testTaken(v.code));
+    // Startstand is afvinken uit (SPEC §13.28); de testopenlijst staat aan, de rest is werkdocument.
+    const openlijsten = (await taken.beheerbareLijsten(beheerderId)).regels.filter((r) => r.naam === "Test openlijst");
+    await taken.zetLijstInstelling(beheerderId, { ids: openlijsten.map((r) => r.id), afvinken: true });
 
     // Handboek: één testhoofdstuk met nep-inhoud (geen echte bedrijfsprocedures).
     const hoofdstuk = await handboek.maakHoofdstuk(beheerderId, {

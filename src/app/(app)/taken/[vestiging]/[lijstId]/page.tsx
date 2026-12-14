@@ -53,6 +53,7 @@ export default async function TakenLijst({ params, searchParams }: Props) {
         basisUrl={`${terug}/${data.lijst.id}`}
         vestigingId={data.vestiging.id}
         lijst={data.lijst}
+        magBeheren={data.magBeheren}
         datum={data.datum}
         morgen={DAGNAMEN[(d + 1) % 7]!}
         dagkaart={DAGNAMEN[d]!}

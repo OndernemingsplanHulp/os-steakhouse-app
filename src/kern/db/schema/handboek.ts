@@ -32,6 +32,7 @@ export const handboekHoofdstuk = pgTable("handboek_hoofdstuk", {
   icoon: text().notNull().default("boek"),
   volgorde: integer().notNull().default(0),
   gearchiveerd: boolean().notNull().default(false),
+  verborgen: boolean().notNull().default(false),
   aangemaaktOp: tijd().notNull().defaultNow(),
 });
 
@@ -48,6 +49,7 @@ export const handboekPagina = pgTable(
     volgorde: integer().notNull().default(0),
     gepubliceerdeVersieId: uuid().references((): AnyPgColumn => handboekVersie.id),
     gearchiveerd: boolean().notNull().default(false),
+    verborgen: boolean().notNull().default(false),
     aangemaaktDoor: text()
       .notNull()
       .references(() => gebruiker.id),

@@ -48,6 +48,11 @@ export const testTaken = (vestiging: string) => ({
       definitie: { type: "checklist", afdeling: "foh", moment: "opening", voorMorgen: false, instructie: "Test instructie", kolom: "", dagen: ALLE_DAGEN, regels: regels(["Test taak licht", "Test taak muziek", "Test taak kassa"]) },
     },
     {
+      naam: "Test sluitlijst",
+      volgorde: 50,
+      definitie: { type: "checklist", afdeling: "foh", moment: "sluiting", voorMorgen: false, instructie: "", kolom: "", dagen: ALLE_DAGEN, regels: regels(["Test taak deur", "Test taak licht uit"]) },
+    },
+    {
       naam: "Test bestellijst",
       volgorde: 60,
       definitie: { type: "bestel", afdeling: "keuken", moment: "sluiting", voorMorgen: true, instructie: "", kolom: "Nodig", dagen: ALLE_DAGEN, regels: regels(["Test product A", "Test product B"], "4 dozen") },

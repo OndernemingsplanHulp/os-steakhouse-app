@@ -45,9 +45,9 @@ export default async function Handboek() {
         ) : (
           <Tegels label="Hoofdstukken">
             {lijst.map((h) => (
-              <li key={h.id} className={h.gearchiveerd ? "opacity-50" : undefined}>
+              <li key={h.id} className={h.gearchiveerd || h.verborgen ? "opacity-50" : undefined}>
                 <Tegel
-                  titel={h.gearchiveerd ? `${h.naam} (gearchiveerd)` : h.naam}
+                  titel={h.gearchiveerd ? `${h.naam} (gearchiveerd)` : h.verborgen ? `${h.naam} (verborgen)` : h.naam}
                   icoon={<HoofdstukIcoon naam={h.icoon} />}
                   href={`/handboek/${h.id}`}
                 />

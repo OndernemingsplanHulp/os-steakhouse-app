@@ -41,6 +41,10 @@ export const registratieFormulier = pgTable(
     aliassen: text().array().notNull().default(sql`'{}'::text[]`),
     volgorde: integer().notNull().default(0),
     gearchiveerd: boolean().notNull().default(false),
+    /** Verborgen voor managers (en later medewerkers); beheerder ziet het gedimd (SPEC §13.28). */
+    verborgen: boolean().notNull().default(false),
+    /** Alleen bij werklijsten (soort taak): afvinken en afronden aan; uit = werkdocument. */
+    afvinken: boolean().notNull().default(false),
     aangemaaktDoor: text()
       .notNull()
       .references(() => gebruiker.id),

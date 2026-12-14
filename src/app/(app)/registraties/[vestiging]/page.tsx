@@ -48,9 +48,9 @@ export default async function VestigingRegistraties({ params }: PageProps<"/regi
         ) : (
           <Tegels label="Registraties">
             {data.formulieren.map((f) => (
-              <li key={f.id}>
+              <li key={f.id} className={f.verborgen ? "opacity-50" : undefined}>
                 <Tegel
-                  titel={f.naam}
+                  titel={f.verborgen ? `${f.naam} (verborgen)` : f.naam}
                   icoon={icoon(f.naam)}
                   href={`/registraties/${code}/${f.id}`}
                   onder={f.vandaag ? STAND[f.vandaag] : "Vandaag nog niet ingevuld"}

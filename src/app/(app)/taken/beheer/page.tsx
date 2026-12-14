@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
 import { vereisGebruiker } from "@/kern/auth/sessie";
 import { Inhoudsvlak, Paginakop } from "@/kern/ui/kop";
-import { StatusLabel } from "@/kern/ui/labels";
 import { NietGevonden } from "@/kern/ui/niet-gevonden";
-import { AFDELING_NAAM, DAGEN, TYPE_NAAM } from "@/modules/registraties/taken";
+import { cn } from "@/kern/ui/utils";
+import { AFDELING_NAAM, AFDELINGEN, DAGEN, MOMENT_NAAM, TYPE_NAAM } from "@/modules/registraties/taken";
 import { beheerbareLijsten } from "@/modules/registraties/taken-service";
+import { BeheerLijst, type BeheerGroep } from "../../beheer/beheer-lijst";
 import { Werkbalk } from "../../werkbalk";
 import { NieuweLijst } from "./nieuwe-lijst";
 
@@ -23,7 +23,26 @@ export default async function TakenBeheer({ searchParams }: PageProps<"/taken/be
       </>
     );
   }
-  const groepen = [...new Set(data.regels.map((r) => r.vestigingNaam ?? "Algemeen"))];
+  // Beheerder: per vestiging (tabblad); manager ziet alleen de eigen vestiging(en).
+  const keuze = data.vestigingen.find((v) => v.code.toLowerCase() === vestiging) ?? data.vestigingen[0]!;
+  const hier = data.regels.filter((r) => r.vestigingId === keuze.id);
+  const groepen: BeheerGroep[] = AFDELINGEN.map((a) => ({
+    titel: AFDELING_NAAM[a],
+    rijen: hier
+      .filter((r) => r.afdeling === a)
+      .map((r) => ({
+        id: r.id,
+        soort: "lijst" as const,
+        naam: r.naam,
+        sub: `${r.type ? TYPE_NAAM[r.type] : ""}${r.moment ? ` · ${MOMENT_NAAM[r.moment]}` : ""} · versie ${r.versienummer}`,
+        label: r.gearchiveerd ? "Gearchiveerd" : undefined,
+        waarschuwing: r.meldingOp.length ? `Normen ontbreken op ${r.meldingOp.map((d) => DAGEN[d]).join(", ")}` : undefined,
+        href: `/taken/beheer/${r.id}`,
+        verborgen: r.verborgen,
+        afvinken: r.afvinken,
+        magVerbergen: true,
+      })),
+  }));
   return (
     <>
       <Werkbalk terug={terug} titel="Beheer taken & checklists" />
@@ -32,44 +51,28 @@ export default async function TakenBeheer({ searchParams }: PageProps<"/taken/be
           titel="Taken & checklists"
           onder={
             <p className="text-muted-foreground">
-              Pas regels en normen per dag aan. Wijzigingen gelden na Publiceren voor nieuwe lijsten; eerder ingevulde blijven ongewijzigd.
+              Verbergen en afvinken gelden meteen. Regels en normen pas je aan via de pijl; die gelden na Publiceren voor nieuwe lijsten.
             </p>
           }
         />
-        {groepen.map((g) => (
-          <section key={g} aria-labelledby={`groep-${g}`}>
-            <h2 id={`groep-${g}`} className="mb-2 ml-1 text-[13px] font-semibold tracking-wider text-muted-foreground uppercase">
-              {g}
-            </h2>
-            <ul className="overflow-hidden rounded-2xl bg-card">
-              {data.regels
-                .filter((r) => (r.vestigingNaam ?? "Algemeen") === g)
-                .map((r) => (
-                  <li key={r.id} className="border-t border-border first:border-t-0">
-                    <Link
-                      href={`/taken/beheer/${r.id}`}
-                      className="flex min-h-16 items-center gap-3 px-5 py-2 hover:bg-secondary focus-visible:bg-secondary focus-visible:outline-none"
-                    >
-                      <span className="flex min-w-0 flex-1 flex-col">
-                        <span className="font-semibold">{r.naam}</span>
-                        <span className="text-sm text-muted-foreground">
-                          {r.type ? TYPE_NAAM[r.type] : ""} · {r.afdeling ? AFDELING_NAAM[r.afdeling] : ""} · versie {r.versienummer}
-                        </span>
-                      </span>
-                      {r.meldingOp.length > 0 && (
-                        <span className="rounded-full border border-waarschuwing/50 px-2.5 py-1 text-sm text-waarschuwing">
-                          Normen ontbreken op {r.meldingOp.map((d) => DAGEN[d]).join(", ")}
-                        </span>
-                      )}
-                      {r.gearchiveerd && <StatusLabel status="gearchiveerd" />}
-                      <ChevronRight aria-hidden className="size-5 text-muted-foreground" />
-                    </Link>
-                  </li>
-                ))}
-            </ul>
-          </section>
-        ))}
-        {data.regels.length === 0 && <p className="text-muted-foreground">Er zijn nog geen lijsten.</p>}
+        {data.vestigingen.length > 1 && (
+          <nav aria-label="Vestiging" className="flex gap-1 self-start rounded-2xl bg-card p-1">
+            {data.vestigingen.map((v) => (
+              <Link
+                key={v.id}
+                href={`/taken/beheer?vestiging=${v.code.toLowerCase()}`}
+                aria-current={v.id === keuze.id ? "page" : undefined}
+                className={cn(
+                  "flex min-h-11 items-center rounded-xl px-4 text-[15px] text-muted-foreground",
+                  v.id === keuze.id && "bg-secondary font-semibold text-foreground shadow-[inset_0_-2px_0_var(--messing)]",
+                )}
+              >
+                {v.naam}
+              </Link>
+            ))}
+          </nav>
+        )}
+        <BeheerLijst key={keuze.id} groepen={groepen} leeg="Er zijn nog geen lijsten voor deze vestiging." />
         <NieuweLijst vestigingen={data.vestigingen} />
       </Inhoudsvlak>
     </>

@@ -56,6 +56,7 @@ export default async function Hoofdstuk({ params }: PageProps<"/handboek/[hoofds
                     <span className="flex flex-wrap gap-2">
                       <BereikLabel vestigingNaam={p.vestigingNaam} />
                       {p.heeftConcept && <StatusLabel status="concept" />}
+                      {(p.verborgen || hoofdstuk.verborgen) && <StatusLabel status="verborgen" />}
                     </span>
                   </span>
                   <ChevronRight aria-hidden className="size-5 shrink-0 text-muted-foreground" />

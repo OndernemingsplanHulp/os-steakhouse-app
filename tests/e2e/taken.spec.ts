@@ -1,7 +1,8 @@
 /**
  * M3-gebruikersstromen Taken & checklists (SPEC §10.5, ontwerp v3):
  * A. manager vinkt af (automatisch bewaard), vult een bestelling in en rondt af met open regels;
- * B. manager HHW komt niet bij de lijsten van HEI (ook niet via een directe url).
+ * B. manager HHW komt niet bij de lijsten van HEI (ook niet via een directe url);
+ * C. verbergen in Beheer (SPEC §13.28); D. een lijst met afvinken uit is een werkdocument.
  * Alleen vandaag is in te vullen; A draait daarom alleen op desktop (gedeelde testdatabase).
  */
 import { expect, logIn, logUit, tegel, test } from "./fixtures";
@@ -54,4 +55,49 @@ test("B: manager HHW komt niet bij de lijsten van HEI", async ({ page }) => {
   }
   await page.goto("/taken");
   await expect(page).toHaveURL(/\/taken\/hhw$/);
+});
+
+test("C: beheerder verbergt een lijst; de manager ziet hem niet meer, ook niet via de url", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "Wijzigt gedeelde testgegevens; één keer is genoeg.");
+  await logIn(page, "beheerder");
+  await page.goto("/beheer");
+  await page.getByRole("link", { name: /Taken & checklists/ }).click();
+  await page.getByRole("link", { name: "Heiloo" }).click();
+  await expect(page.getByRole("link", { name: "Heiloo" })).toHaveAttribute("aria-current", "page");
+  const oog = page.getByRole("button", { name: /^Test sluitlijst: zichtbaar/ });
+  await oog.click();
+  await expect(page.getByText('"Test sluitlijst" is verborgen voor managers.')).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Test sluitlijst: verborgen/ })).toBeVisible();
+  // Beheerder ziet hem nog, met het label Verborgen.
+  await page.goto("/taken/hei?afd=foh");
+  const link = page.getByRole("link", { name: /Test sluitlijst/ });
+  await expect(link).toContainText("Verborgen");
+  const href = await link.getAttribute("href");
+  await logUit(page);
+
+  await logIn(page, "managerHei");
+  await page.goto("/taken/hei?afd=foh");
+  await expect(page.getByRole("link", { name: /Test openlijst/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Test sluitlijst/ })).toHaveCount(0);
+  for (const url of [href!, `${href!}/print`]) {
+    await page.goto(url);
+    await expect(page.getByRole("heading", { name: "Pagina niet gevonden" })).toBeVisible();
+  }
+  // De manager zet hem in Beheer weer zichtbaar (eigen vestiging).
+  await page.goto("/taken/beheer");
+  await page.getByRole("button", { name: /^Test sluitlijst: verborgen/ }).click();
+  await expect(page.getByRole("button", { name: /^Test sluitlijst: zichtbaar/ })).toBeVisible();
+  await page.goto("/taken/hei?afd=foh");
+  await expect(page.getByRole("link", { name: /Test sluitlijst/ })).toBeVisible();
+});
+
+test("D: werkdocument zonder afvinken: geen vinkjes of Afronden", async ({ page }) => {
+  await logIn(page, "managerHhw");
+  await page.goto("/taken/hhw?afd=foh");
+  await page.getByRole("link", { name: /Test sluitlijst/ }).click();
+  await expect(page.getByText(/^Werkdocument/)).toBeVisible();
+  await expect(page.getByText("Test taak deur")).toBeVisible();
+  await expect(page.getByRole("checkbox")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Afronden…" })).toHaveCount(0);
+  await expect(page.getByRole("switch", { name: "Afvinken" })).toHaveAttribute("aria-checked", "false");
 });

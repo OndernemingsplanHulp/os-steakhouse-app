@@ -1,10 +1,11 @@
 import Link from "next/link";
-import { Check, ChevronLeft, ChevronRight } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, FileText } from "lucide-react";
 import { vereisGebruiker } from "@/kern/auth/sessie";
 import { buttonVariants } from "@/kern/ui/button";
+import { StatusLabel } from "@/kern/ui/labels";
 import { NietGevonden } from "@/kern/ui/niet-gevonden";
 import { cn } from "@/kern/ui/utils";
-import { AFDELING_NAAM, AFDELINGEN, DAGEN, DAGNAMEN, dagIndex, MOMENT_NAAM, MOMENTEN, verschuif, type Afdeling } from "@/modules/registraties/taken";
+import { AFDELING_NAAM, AFDELINGEN, DAGEN, DAGNAMEN, dagIndex, MOMENT_NAAM, MOMENTEN, TYPE_NAAM, verschuif, type Afdeling } from "@/modules/registraties/taken";
 import { takenOverzicht, takenVestigingen, type LijstStand } from "@/modules/registraties/taken-service";
 import { dagNaam, tijd } from "../../registraties/weergave";
 import { Werkbalk } from "../../werkbalk";
@@ -38,7 +39,9 @@ export default async function TakenOverzicht({ params, searchParams }: Props) {
   const isVandaag = data.datum === data.vandaag;
   const maandag = verschuif(data.datum, -dagIndex(data.datum));
   const lijsten = data.lijsten.filter((l) => l.afdeling === afdeling);
-  const open = lijsten.filter((l) => l.stand !== "afgerond");
+  // Afvinken uit (SPEC §13.28): een werkdocument, zonder status; nooit bij "Afgerond".
+  const afgerond = (l: LijstStand) => l.afvinken && l.stand === "afgerond";
+  const open = lijsten.filter((l) => !afgerond(l));
   const morgen = DAGNAMEN[(dagIndex(data.datum) + 1) % 7];
   const perMoment = (m: (typeof MOMENTEN)[number]) => ({
     sleutel: m,
@@ -115,7 +118,8 @@ export default async function TakenOverzicht({ params, searchParams }: Props) {
 
         <nav aria-label="Afdeling" className="flex gap-1 rounded-2xl bg-card p-1">
           {AFDELINGEN.map((a) => {
-            const n = data.lijsten.filter((l) => l.afdeling === a && l.stand !== "afgerond").length;
+            const hier = data.lijsten.filter((l) => l.afdeling === a && l.afvinken);
+            const n = hier.filter((l) => !afgerond(l)).length;
             return (
               <Link
                 key={a}
@@ -127,7 +131,7 @@ export default async function TakenOverzicht({ params, searchParams }: Props) {
                 )}
               >
                 {AFDELING_NAAM[a]}
-                <span className="text-sm font-normal text-muted-foreground">{n} open</span>
+                {hier.length > 0 && <span className="text-sm font-normal text-muted-foreground">{n} open</span>}
               </Link>
             );
           })}
@@ -173,14 +177,14 @@ export default async function TakenOverzicht({ params, searchParams }: Props) {
           );
         })}
 
-        {lijsten.some((l) => l.stand === "afgerond") && (
+        {lijsten.some(afgerond) && (
           <section aria-labelledby="afgerond">
             <h2 id="afgerond" className="mt-6 mb-2 ml-1 text-[13px] font-semibold tracking-wider text-muted-foreground uppercase">
               Afgerond
             </h2>
             <ul className="flex flex-col gap-2">
               {lijsten
-                .filter((l) => l.stand === "afgerond")
+                .filter(afgerond)
                 .map((l) => (
                   <li key={l.id}>
                     <Link
@@ -204,8 +208,9 @@ export default async function TakenOverzicht({ params, searchParams }: Props) {
 }
 
 function LijstRegel({ l, href, morgen, groep }: { l: LijstStand; href: string; morgen: string | undefined; groep?: boolean }) {
-  const onder =
-    l.stand === "bezig" && l.laatst
+  const onder = !l.afvinken
+    ? TYPE_NAAM[l.type]
+    : l.stand === "bezig" && l.laatst
       ? `Bijgewerkt ${tijd(l.laatst.op)} door ${l.laatst.naam}`
       : l.voorMorgen && !groep
         ? `Voor morgen (${morgen})`
@@ -218,15 +223,18 @@ function LijstRegel({ l, href, morgen, groep }: { l: LijstStand; href: string; m
         !groep && "rounded-2xl bg-card",
       )}
     >
-      <Ring klaar={l.klaar} totaal={l.totaal} />
-      <span className="flex min-w-0 flex-1 flex-col">
+      {l.afvinken ? <Ring klaar={l.klaar} totaal={l.totaal} /> : <FileText aria-hidden className="size-6 shrink-0 text-messing" strokeWidth={1.75} />}
+      <span className={cn("flex min-w-0 flex-1 flex-col", l.verborgen && "opacity-60")}>
         <span className="truncate font-semibold">{l.naam}</span>
         <span className="truncate text-sm text-muted-foreground">{onder}</span>
       </span>
-      <span className="sr-only">
-        {l.klaar} van {l.totaal} klaar
-      </span>
-      {l.stand === "bezig" && <span className="rounded-full bg-waarschuwing/15 px-2.5 py-1 text-sm text-waarschuwing">Bezig</span>}
+      {l.afvinken && (
+        <span className="sr-only">
+          {l.klaar} van {l.totaal} klaar
+        </span>
+      )}
+      {l.verborgen && <StatusLabel status="verborgen" />}
+      {l.afvinken && l.stand === "bezig" && <span className="rounded-full bg-waarschuwing/15 px-2.5 py-1 text-sm text-waarschuwing">Bezig</span>}
       {l.melding && (
         <span className="rounded-full border border-waarschuwing/50 px-2.5 py-1 text-sm whitespace-nowrap text-waarschuwing">
           {l.melding.soort === "leeg" ? "Dagkaart leeg" : `${l.melding.aantal} ${l.melding.aantal === 1 ? "norm ontbreekt" : "normen ontbreken"}`}

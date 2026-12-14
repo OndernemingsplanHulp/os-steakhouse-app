@@ -84,12 +84,13 @@ export async function vestigingOpCode(tx: Tx, code: string) {
   return v ?? null;
 }
 
-/** Formulier dat bij deze vestiging hoort (eigen of algemeen) en niet gearchiveerd is. */
-async function formulierVoorVestiging(tx: Tx, formulierId: string, vestigingId: string): Promise<FormulierRij> {
+/** Formulier dat bij deze vestiging hoort (eigen of algemeen), niet gearchiveerd; verborgen alleen voor de beheerder. */
+async function formulierVoorVestiging(tx: Tx, formulierId: string, vestigingId: string, t: readonly RolToewijzing[]): Promise<FormulierRij> {
   const p = id.safeParse(formulierId);
   if (!p.success) throw new GeenToegangFout();
   const [f] = await tx.select().from(registratieFormulier).where(eq(registratieFormulier.id, p.data));
-  if (!f || f.gearchiveerd || f.soort !== "formulier" || (f.vestigingId !== null && f.vestigingId !== vestigingId)) throw new GeenToegangFout();
+  if (!f || f.gearchiveerd || f.soort !== "formulier" || (f.verborgen && !isBeheerder(t))) throw new GeenToegangFout();
+  if (f.vestigingId !== null && f.vestigingId !== vestigingId) throw new GeenToegangFout();
   return f;
 }
 
@@ -114,7 +115,7 @@ export async function registratieVestigingen(gebruikerId: string): Promise<Vesti
   });
 }
 
-export type FormulierTegel = { id: string; naam: string; vandaag: "afgerond" | "concept" | null };
+export type FormulierTegel = { id: string; naam: string; verborgen: boolean; vandaag: "afgerond" | "concept" | null };
 
 /** De registratietegels van één vestiging, met de stand van vandaag. `null` = geen toegang. */
 export async function vestigingFormulieren(gebruikerId: string, code: string) {
@@ -123,13 +124,14 @@ export async function vestigingFormulieren(gebruikerId: string, code: string) {
     const v = await vestigingOpCode(tx, code);
     if (!v || !kan(t, "registraties.invoeren", v.id)) return null;
     const formulieren = await tx
-      .select({ id: registratieFormulier.id, naam: registratieFormulier.naam })
+      .select({ id: registratieFormulier.id, naam: registratieFormulier.naam, verborgen: registratieFormulier.verborgen })
       .from(registratieFormulier)
       .where(
         and(
           eq(registratieFormulier.gearchiveerd, false),
           eq(registratieFormulier.soort, "formulier"),
           or(isNull(registratieFormulier.vestigingId), eq(registratieFormulier.vestigingId, v.id)),
+          isBeheerder(t) ? undefined : eq(registratieFormulier.verborgen, false),
         ),
       )
       .orderBy(asc(registratieFormulier.volgorde), asc(registratieFormulier.naam));
@@ -189,7 +191,7 @@ export async function formulierOverzicht(
     if (!v || !kan(t, "registraties.invoeren", v.id)) return null;
     let f: FormulierRij;
     try {
-      f = await formulierVoorVestiging(tx, formulierId, v.id);
+      f = await formulierVoorVestiging(tx, formulierId, v.id, t);
     } catch {
       return null;
     }
@@ -308,7 +310,7 @@ export async function invulGegevens(gebruikerId: string, code: string, formulier
     if (!v || !kan(t, "registraties.invoeren", v.id)) return null;
     let f: FormulierRij;
     try {
-      f = await formulierVoorVestiging(tx, formulierId, v.id);
+      f = await formulierVoorVestiging(tx, formulierId, v.id, t);
     } catch {
       return null;
     }
@@ -352,7 +354,7 @@ async function voorbereiden(tx: Tx, gebruikerId: string, invoer: InvulInvoer, st
   const i = invulInvoer.parse(invoer);
   const { t } = await context(tx, gebruikerId);
   if (!kan(t, "registraties.invoeren", i.vestigingId)) throw new GeenToegangFout();
-  const f = await formulierVoorVestiging(tx, i.formulierId, i.vestigingId);
+  const f = await formulierVoorVestiging(tx, i.formulierId, i.vestigingId, t);
   const versie = await huidigeVersie(tx, f.id);
   if (versie.id !== i.versieId) {
     throw new GebruikersFout("Het formulier is intussen aangepast. Herlaad de pagina; je ingevulde gegevens blijven bewaard als je eerst opslaat als concept.");
@@ -449,7 +451,7 @@ export async function registratieDetail(gebruikerId: string, registratieId: stri
     const [r] = await tx.select().from(registratie).where(eq(registratie.id, p.data));
     if (!r || !kan(t, "registraties.bekijken", r.vestigingId)) return null;
     const [f] = await tx.select().from(registratieFormulier).where(eq(registratieFormulier.id, r.formulierId));
-    if (f?.soort !== "formulier") return null;
+    if (f?.soort !== "formulier" || (f.verborgen && !isBeheerder(t))) return null;
     const rijen = await tx
       .select({
         r: registratie,
@@ -518,7 +520,7 @@ export async function corrigeer(gebruikerId: string, invoer: z.input<typeof corr
     if (opvolger) throw new GebruikersFout("Er is intussen al een nieuwere versie. Open de registratie opnieuw.");
     const [versie] = await tx.select().from(registratieFormulierVersie).where(eq(registratieFormulierVersie.id, vorige.formulierVersieId));
     const [f] = await tx.select().from(registratieFormulier).where(eq(registratieFormulier.id, vorige.formulierId));
-    if (f?.soort !== "formulier") throw new GeenToegangFout();
+    if (f?.soort !== "formulier" || (f.verborgen && !isBeheerder(t))) throw new GeenToegangFout();
     const definitie = leesDefinitie(versie!);
     const waarden = controleerWaarden(definitie, i.waarden, true);
     const { uitkomsten } = bereken(f!.rekenmodel, definitie, waarden);
@@ -554,6 +556,7 @@ export type BeheerRegel = {
   naam: string;
   vestigingNaam: string | null;
   gearchiveerd: boolean;
+  verborgen: boolean;
   versienummer: number;
   rekenmodel: string | null;
 };
@@ -569,6 +572,7 @@ export async function beheerbareFormulieren(gebruikerId: string) {
         vestigingId: registratieFormulier.vestigingId,
         vestigingNaam: vestiging.naam,
         gearchiveerd: registratieFormulier.gearchiveerd,
+        verborgen: registratieFormulier.verborgen,
         rekenmodel: registratieFormulier.rekenmodel,
         versienummer: max(registratieFormulierVersie.versienummer),
       })
@@ -675,6 +679,23 @@ export async function publiceerFormulier(
   });
 }
 
+/**
+ * Verbergen voor managers (SPEC §13.28): niet meer in te vullen of te openen; ingevulde
+ * registraties blijven bewaard. Beheerder alles, manager formulieren van de eigen vestiging.
+ */
+export async function zetFormulierVerborgen(gebruikerId: string, invoer: { ids: string[]; verborgen: boolean }) {
+  const i = z.object({ ids: z.array(id).min(1).max(200), verborgen: z.boolean() }).parse(invoer);
+  return withGebruiker(gebruikerId, async (tx) => {
+    const { t } = await context(tx, gebruikerId);
+    const rijen = await tx.select().from(registratieFormulier).where(inArray(registratieFormulier.id, i.ids));
+    if (rijen.length !== new Set(i.ids).size || rijen.some((f) => f.soort !== "formulier" || !magFormulierBeheren(t, f.vestigingId))) {
+      throw new GeenToegangFout();
+    }
+    await tx.update(registratieFormulier).set({ verborgen: i.verborgen }).where(inArray(registratieFormulier.id, i.ids));
+    return null;
+  });
+}
+
 /** Archiveren: verdwijnt uit de tegels; ingevulde registraties blijven bewaard. */
 export async function zetFormulierGearchiveerd(gebruikerId: string, formulierId: string, gearchiveerd: boolean) {
   const p = id.parse(formulierId);
@@ -696,7 +717,7 @@ export type RegistratieVerwijzing = { namen: string[]; vestigingNamen: string[];
  */
 export async function registratieVerwijzingen(gebruikerId: string): Promise<RegistratieVerwijzing[]> {
   return withGebruiker(gebruikerId, async (tx) => {
-    const { t } = await context(tx, gebruikerId);
+    const { t, beheerder } = await context(tx, gebruikerId);
     const vestigingen = (await tx.select().from(vestiging).where(eq(vestiging.actief, true))).filter((v) =>
       kan(t, "registraties.invoeren", v.id),
     );
@@ -704,7 +725,13 @@ export async function registratieVerwijzingen(gebruikerId: string): Promise<Regi
     const formulieren = await tx
       .select()
       .from(registratieFormulier)
-      .where(and(eq(registratieFormulier.gearchiveerd, false), eq(registratieFormulier.soort, "formulier")));
+      .where(
+        and(
+          eq(registratieFormulier.gearchiveerd, false),
+          eq(registratieFormulier.soort, "formulier"),
+          beheerder ? undefined : eq(registratieFormulier.verborgen, false),
+        ),
+      );
     const versieNamen = await tx
       .select({ f: registratieFormulierVersie.formulierId, naam: registratieFormulierVersie.naam })
       .from(registratieFormulierVersie);

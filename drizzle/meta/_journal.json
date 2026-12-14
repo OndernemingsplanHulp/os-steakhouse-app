@@ -99,6 +99,13 @@
       "when": 1797236239111,
       "tag": "0013_handboek_manager_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797241624419,
+      "tag": "0014_zichtbaarheid_afvinken",
+      "breakpoints": true
     }
   ]
 }

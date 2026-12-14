@@ -57,18 +57,25 @@ test("beheerder: tandwiel rechtsboven opent Beheer met alle onderdelen", async (
   await tandwiel.click();
   await expect(page.getByRole("heading", { name: "Beheer", level: 1 })).toBeVisible();
   const lijst = page.getByRole("list", { name: "Beheeronderdelen" });
-  await expect(lijst.getByRole("link")).toHaveCount(4);
-  await lijst.getByRole("link", { name: /Hoofdstukken/ }).click();
+  await expect(lijst.getByRole("link")).toHaveCount(3);
+  await expect(page.getByText(/^Alle vestigingen\./)).toBeVisible();
+  await lijst.getByRole("link", { name: /Handboek/ }).click();
+  await expect(page.getByRole("heading", { name: "Handboek", level: 1 })).toBeVisible();
+  await page.getByRole("banner").getByRole("link", { name: "Hoofdstukken" }).click();
   await expect(page.getByRole("heading", { name: "Hoofdstukken", level: 1 })).toBeVisible();
 });
 
-test("manager: tandwiel opent Beheer met alleen formulieren en lijsten van de eigen vestiging", async ({ page }) => {
+test("manager: tandwiel opent Beheer met alleen onderdelen van de eigen vestiging", async ({ page }) => {
   await logIn(page, "managerHhw");
   await page.getByRole("banner").getByRole("link", { name: "Beheer" }).click();
   const lijst = page.getByRole("list", { name: "Beheeronderdelen" });
-  await expect(lijst.getByRole("link")).toHaveCount(2);
-  await expect(lijst.getByRole("link", { name: /Formulieren/ })).toBeVisible();
+  await expect(lijst.getByRole("link")).toHaveCount(3);
+  await expect(lijst.getByRole("link", { name: /Registraties/ })).toBeVisible();
   await expect(lijst.getByRole("link", { name: /Taken & checklists/ })).toBeVisible();
+  await lijst.getByRole("link", { name: /Handboek/ }).click();
+  await expect(page.getByRole("heading", { name: "Handboek", level: 1 })).toBeVisible();
+  await expect(page.getByText("Je beheert de pagina's van je eigen vestiging.", { exact: false })).toBeVisible();
+  await expect(page.getByRole("banner").getByRole("link", { name: "Hoofdstukken" })).toHaveCount(0);
   // Mag niet: beheerdersschermen blijven dicht, ook via de URL.
   await page.goto("/handboek/hoofdstukken");
   await expect(page.getByRole("heading", { name: "Hoofdstukken", level: 1 })).toHaveCount(0);

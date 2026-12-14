@@ -66,15 +66,24 @@ function zichtbaar(t: readonly RolToewijzing[]): SQL | undefined {
   const vestigingen = bereik === "alle" ? [] : bereik;
   const eigen = eigenVestigingen(t);
   const algemeen = t.length > 0 ? isNull(handboekPagina.vestigingId) : sql`false`;
-  return or(
-    and(
-      isNotNull(handboekPagina.gepubliceerdeVersieId),
-      eq(handboekPagina.gearchiveerd, false),
-      vestigingen.length > 0 ? or(algemeen, inArray(handboekPagina.vestigingId, vestigingen)) : algemeen,
+  return and(
+    or(
+      and(
+        isNotNull(handboekPagina.gepubliceerdeVersieId),
+        eq(handboekPagina.gearchiveerd, false),
+        vestigingen.length > 0 ? or(algemeen, inArray(handboekPagina.vestigingId, vestigingen)) : algemeen,
+      ),
+      eigen.length > 0 ? inArray(handboekPagina.vestigingId, eigen) : undefined,
     ),
-    eigen.length > 0 ? inArray(handboekPagina.vestigingId, eigen) : undefined,
+    nietVerborgen,
   );
 }
+
+/** Verborgen (SPEC §13.28): de pagina zelf of haar hoofdstuk. Alleen de beheerder ziet die. */
+const nietVerborgen = and(
+  eq(handboekPagina.verborgen, false),
+  sql`${handboekPagina.hoofdstukId} not in (select id from handboek_hoofdstuk where verborgen)`,
+);
 
 async function context(tx: Tx, gebruikerId: string) {
   const t = await rolToewijzingen(tx, gebruikerId);
@@ -89,6 +98,15 @@ async function paginaOfFout(tx: Tx, paginaId: string) {
   const [p] = await tx.select().from(handboekPagina).where(eq(handboekPagina.id, parsed.data));
   if (!p) throw new GeenToegangFout();
   return p;
+}
+
+/** Wijzigrecht op de pagina, en (behalve voor de beheerder) niet verborgen of in een verborgen hoofdstuk. */
+async function vereisZichtbaarBewerkbaar(tx: Tx, gebruikerId: string, p: typeof handboekPagina.$inferSelect) {
+  const t = await rolToewijzingen(tx, gebruikerId);
+  vereisRecht(t, bewerkRecht(p.vestigingId), p.vestigingId);
+  if (isBeheerder(t)) return;
+  const [h] = await tx.select({ verborgen: handboekHoofdstuk.verborgen }).from(handboekHoofdstuk).where(eq(handboekHoofdstuk.id, p.hoofdstukId));
+  if (p.verborgen || h?.verborgen) throw new GeenToegangFout();
 }
 
 async function laatsteVersie(tx: Tx, paginaId: string) {
@@ -110,6 +128,7 @@ export type HoofdstukKaart = {
   omschrijving: string | null;
   icoon: string;
   gearchiveerd: boolean;
+  verborgen: boolean;
   aantalPaginas: number;
 };
 
@@ -120,7 +139,7 @@ export async function hoofdstukken(gebruikerId: string) {
     const rijen = await tx
       .select()
       .from(handboekHoofdstuk)
-      .where(beheerder ? undefined : eq(handboekHoofdstuk.gearchiveerd, false))
+      .where(beheerder ? undefined : and(eq(handboekHoofdstuk.gearchiveerd, false), eq(handboekHoofdstuk.verborgen, false)))
       .orderBy(asc(handboekHoofdstuk.volgorde), asc(handboekHoofdstuk.naam));
     const tellingen = await tx
       .select({ hoofdstukId: handboekPagina.hoofdstukId, aantal: sql<number>`count(*)::int` })
@@ -134,6 +153,7 @@ export async function hoofdstukken(gebruikerId: string) {
       omschrijving: h.omschrijving,
       icoon: h.icoon,
       gearchiveerd: h.gearchiveerd,
+      verborgen: h.verborgen,
       aantalPaginas: telling.get(h.id) ?? 0,
     }));
     // Wie pagina's mag maken, ziet ook lege hoofdstukken (om er een pagina in te zetten).
@@ -149,6 +169,7 @@ export type PaginaRegel = {
   gepubliceerd: boolean;
   heeftConcept: boolean;
   gearchiveerd: boolean;
+  verborgen: boolean;
   magWijzigen: boolean;
 };
 
@@ -159,7 +180,7 @@ export async function hoofdstukMetPaginas(gebruikerId: string, hoofdstukId: stri
   return withGebruiker(gebruikerId, async (tx) => {
     const { t, beheerder, magMaken } = await context(tx, gebruikerId);
     const [h] = await tx.select().from(handboekHoofdstuk).where(eq(handboekHoofdstuk.id, parsed.data));
-    if (!h || (h.gearchiveerd && !beheerder)) return null;
+    if (!h || ((h.gearchiveerd || h.verborgen) && !beheerder)) return null;
     const paginas = await paginaLijst(tx, t, h.id);
     if (!magMaken && paginas.length === 0) return null;
     return { beheerder, magMaken, hoofdstuk: h, paginas };
@@ -184,6 +205,7 @@ async function paginaLijst(tx: Tx, t: readonly RolToewijzing[], hoofdstukId: str
       vestigingNaam: vestiging.naam,
       gepubliceerdeVersieId: handboekPagina.gepubliceerdeVersieId,
       gearchiveerd: handboekPagina.gearchiveerd,
+      verborgen: handboekPagina.verborgen,
       laatsteNr: laatste.nr,
       gepubliceerdNr: gepubliceerd.nr,
     })
@@ -203,6 +225,7 @@ async function paginaLijst(tx: Tx, t: readonly RolToewijzing[], hoofdstukId: str
       gepubliceerd: r.gepubliceerdeVersieId !== null,
       heeftConcept: wijzigen && (r.gepubliceerdNr === null || (r.laatsteNr ?? 0) > r.gepubliceerdNr),
       gearchiveerd: r.gearchiveerd,
+      verborgen: r.verborgen,
       magWijzigen: wijzigen,
     };
   });
@@ -229,7 +252,7 @@ export async function navigatie(gebruikerId: string) {
         icoon: handboekHoofdstuk.icoon,
       })
       .from(handboekHoofdstuk)
-      .where(eq(handboekHoofdstuk.gearchiveerd, false))
+      .where(and(eq(handboekHoofdstuk.gearchiveerd, false), beheerder ? undefined : eq(handboekHoofdstuk.verborgen, false)))
       .orderBy(asc(handboekHoofdstuk.volgorde), asc(handboekHoofdstuk.naam));
     const laatste = tx
       .select({ paginaId: handboekVersie.paginaId, nr: max(handboekVersie.versienummer).as("nr") })
@@ -383,6 +406,7 @@ export async function paginaWeergave(gebruikerId: string, paginaId: string) {
         pagina: handboekPagina,
         vestigingNaam: vestiging.naam,
         hoofdstukNaam: handboekHoofdstuk.naam,
+        hoofdstukVerborgen: handboekHoofdstuk.verborgen,
       })
       .from(handboekPagina)
       .innerJoin(handboekHoofdstuk, eq(handboekHoofdstuk.id, handboekPagina.hoofdstukId))
@@ -412,6 +436,7 @@ export async function paginaWeergave(gebruikerId: string, paginaId: string) {
         vestigingId: p.pagina.vestigingId,
         vestigingNaam: p.vestigingNaam,
         gearchiveerd: p.pagina.gearchiveerd,
+        verborgen: p.pagina.verborgen || p.hoofdstukVerborgen,
         gepubliceerdeVersieId: p.pagina.gepubliceerdeVersieId,
       },
       versie,
@@ -442,7 +467,7 @@ async function versieMetAuteur(tx: Tx, versieId: string): Promise<VersieWeergave
 export async function versies(gebruikerId: string, paginaId: string) {
   return withGebruiker(gebruikerId, async (tx) => {
     const p = await paginaOfFout(tx, paginaId);
-    vereisRecht(await rolToewijzingen(tx, gebruikerId), bewerkRecht(p.vestigingId), p.vestigingId);
+    await vereisZichtbaarBewerkbaar(tx, gebruikerId, p);
     const rijen = await tx
       .select({
         id: handboekVersie.id,
@@ -475,7 +500,7 @@ export async function versieBekijken(gebruikerId: string, paginaId: string, vers
   if (!v.success) throw new GeenToegangFout();
   return withGebruiker(gebruikerId, async (tx) => {
     const p = await paginaOfFout(tx, paginaId);
-    vereisRecht(await rolToewijzingen(tx, gebruikerId), bewerkRecht(p.vestigingId), p.vestigingId);
+    await vereisZichtbaarBewerkbaar(tx, gebruikerId, p);
     const versie = await versieMetAuteur(tx, v.data);
     if (!versie) throw new GeenToegangFout();
     const [eigen] = await tx
@@ -753,6 +778,77 @@ export async function zetPaginaGearchiveerd(gebruikerId: string, paginaId: strin
     const p = await paginaOfFout(tx, paginaId);
     vereisRecht(await rolToewijzingen(tx, gebruikerId), bewerkRecht(p.vestigingId), p.vestigingId);
     await tx.update(handboekPagina).set({ gearchiveerd }).where(eq(handboekPagina.id, p.id));
+  });
+}
+
+// ---------------------------------------------------------------- zichtbaarheid (SPEC §13.28)
+
+const verbergSchema = z.object({ ids: z.array(id).min(1).max(500), verborgen: z.boolean() });
+
+/** Hoofdstukken verbergen of tonen (alleen beheerder). De pagina's erin houden hun eigen stand. */
+export async function zetHoofdstukVerborgen(gebruikerId: string, invoer: z.input<typeof verbergSchema>) {
+  const i = verbergSchema.parse(invoer);
+  return withGebruiker(gebruikerId, async (tx) => {
+    vereisRecht(await rolToewijzingen(tx, gebruikerId), "algemeen.bewerken", null);
+    await tx.update(handboekHoofdstuk).set({ verborgen: i.verborgen }).where(inArray(handboekHoofdstuk.id, i.ids));
+    return null;
+  });
+}
+
+/** Pagina's verbergen of tonen: beheerder alle, manager die van de eigen vestiging. */
+export async function zetPaginaVerborgen(gebruikerId: string, invoer: z.input<typeof verbergSchema>) {
+  const i = verbergSchema.parse(invoer);
+  return withGebruiker(gebruikerId, async (tx) => {
+    const t = await rolToewijzingen(tx, gebruikerId);
+    const rijen = await tx.select().from(handboekPagina).where(inArray(handboekPagina.id, i.ids));
+    if (rijen.length !== new Set(i.ids).size || rijen.some((p) => !magWijzigen(t, p.vestigingId))) throw new GeenToegangFout();
+    await tx.update(handboekPagina).set({ verborgen: i.verborgen }).where(inArray(handboekPagina.id, i.ids));
+    return null;
+  });
+}
+
+export type BeheerHoofdstuk = {
+  id: string;
+  naam: string;
+  verborgen: boolean;
+  paginas: { id: string; titel: string; vestigingNaam: string | null; verborgen: boolean }[];
+};
+
+/**
+ * Beheeroverzicht van het handboek: beheerder alle hoofdstukken en pagina's; manager alleen de
+ * pagina's van de eigen vestiging (in niet-verborgen hoofdstukken). Gearchiveerde blijven weg.
+ */
+export async function handboekBeheer(gebruikerId: string) {
+  return withGebruiker(gebruikerId, async (tx) => {
+    const { t, beheerder } = await context(tx, gebruikerId);
+    const eigen = eigenVestigingen(t);
+    if (!beheerder && eigen.length === 0) return null;
+    const hoofdstukRijen = await tx
+      .select()
+      .from(handboekHoofdstuk)
+      .where(and(eq(handboekHoofdstuk.gearchiveerd, false), beheerder ? undefined : eq(handboekHoofdstuk.verborgen, false)))
+      .orderBy(asc(handboekHoofdstuk.volgorde), asc(handboekHoofdstuk.naam));
+    const paginas = await tx
+      .select({
+        id: handboekPagina.id,
+        hoofdstukId: handboekPagina.hoofdstukId,
+        titel: handboekPagina.titel,
+        vestigingNaam: vestiging.naam,
+        verborgen: handboekPagina.verborgen,
+      })
+      .from(handboekPagina)
+      .leftJoin(vestiging, eq(vestiging.id, handboekPagina.vestigingId))
+      .where(and(eq(handboekPagina.gearchiveerd, false), beheerder ? undefined : inArray(handboekPagina.vestigingId, eigen)))
+      .orderBy(asc(handboekPagina.volgorde), asc(handboekPagina.titel));
+    const lijst: BeheerHoofdstuk[] = hoofdstukRijen
+      .map((h) => ({
+        id: h.id,
+        naam: h.naam,
+        verborgen: h.verborgen,
+        paginas: paginas.filter((p) => p.hoofdstukId === h.id).map((p) => ({ id: p.id, titel: p.titel, vestigingNaam: p.vestigingNaam, verborgen: p.verborgen })),
+      }))
+      .filter((h) => beheerder || h.paginas.length > 0);
+    return { beheerder, hoofdstukken: lijst };
   });
 }
 

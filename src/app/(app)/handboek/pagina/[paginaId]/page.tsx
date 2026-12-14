@@ -5,7 +5,7 @@ import { vereisGebruiker } from "@/kern/auth/sessie";
 import { buttonVariants } from "@/kern/ui/button";
 import { datumTijd } from "@/kern/ui/datum";
 import { Inhoudsvlak } from "@/kern/ui/kop";
-import { BereikLabel } from "@/kern/ui/labels";
+import { BereikLabel, StatusLabel } from "@/kern/ui/labels";
 import { hoofdstukken, paginaWeergave, vestigingenVoorBereik } from "@/modules/handboek/service";
 import { registratieVerwijzingen } from "@/modules/registraties/service";
 import { HandboekWerkbalk } from "../../handboek-werkbalk";
@@ -71,7 +71,10 @@ export default async function Pagina({ params }: PageProps<"/handboek/pagina/[pa
 
         <article className="flex flex-col gap-6">
           <header className="flex flex-col gap-3">
-            <BereikLabel vestigingNaam={pagina.vestigingNaam} className="self-start" />
+            <span className="flex flex-wrap gap-2">
+              <BereikLabel vestigingNaam={pagina.vestigingNaam} />
+              {pagina.verborgen && <StatusLabel status="verborgen" />}
+            </span>
             <h1 className="text-[28px] leading-tight sm:text-[34px] font-bold tracking-tight">
               {versie.titel}
             </h1>

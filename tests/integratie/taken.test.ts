@@ -19,11 +19,13 @@ import {
   corrigeerTaak,
   importeerLijsten,
   lijstVoorBeheer,
+  maakLijst,
   publiceerLijst,
   rondTaakAf,
   takenLijst,
   takenOverzicht,
   takenVestigingen,
+  zetLijstInstelling,
 } from "@/modules/registraties/taken-service";
 import { maakBasis, type Basis } from "../helpers/database";
 
@@ -88,6 +90,8 @@ beforeAll(async () => {
     const o = (await takenOverzicht(b.beheerder, code))!;
     for (const l of o.lijsten) id[`${code} ${l.naam}`] = l.id;
   }
+  // Startstand is afvinken uit (SPEC §13.28); deze tests gaan over afvinken, dus aan.
+  await zetLijstInstelling(b.beheerder, { ids: Object.values(id), afvinken: true });
 });
 afterAll(() => pool.end());
 
@@ -275,5 +279,63 @@ describe("weeklijst beheren", () => {
   });
   it("alleen de beheerder mag importeren", async () => {
     await expect(importeerLijsten(b.managerHei, LIJSTEN("HEI"))).rejects.toThrow(GeenToegangFout);
+  });
+});
+
+describe("afvinken aan/uit (SPEC §13.28)", () => {
+  it("een nieuwe lijst start met afvinken uit", async () => {
+    const { id: nieuw } = await maakLijst(b.managerHhw, { naam: "Test nieuw", vestigingId: b.hhw, type: "checklist", afdeling: "foh", moment: "opening" });
+    const r = (await beheerbareLijsten(b.managerHhw)).regels.find((x) => x.id === nieuw)!;
+    expect(r.afvinken).toBe(false);
+    expect(r.verborgen).toBe(false);
+  });
+  it("uit: vinkjes worden niet bewaard, invulvelden wel; afronden kan niet", async () => {
+    const sluit = id["HHW Test sluitlijst"]!;
+    const bestel = id["HHW Test bestellijst"]!;
+    await zetLijstInstelling(b.managerHhw, { ids: [sluit, bestel], afvinken: false });
+    try {
+      await bewaarTaakRegel(b.managerHhw, { ...(await doel(b.managerHhw, "HHW", sluit)), regelId: "R002", waarde: { klaar: true } });
+      expect((await takenLijst(b.managerHhw, "HHW", sluit))!.waarden.regels.R002).toBeUndefined();
+      await bewaarTaakRegel(b.managerHhw, { ...(await doel(b.managerHhw, "HHW", bestel)), regelId: "R001", waarde: { bestel: "3 dozen" } });
+      const l = (await takenLijst(b.managerHhw, "HHW", bestel))!;
+      expect(l.waarden.regels.R001?.bestel).toBe("3 dozen");
+      expect(l.lijst.afvinken).toBe(false);
+      await expect(rondTaakAf(b.managerHhw, await doel(b.managerHhw, "HHW", bestel))).rejects.toThrow(GebruikersFout);
+      const o = (await takenOverzicht(b.managerHhw, "HHW"))!;
+      expect(o.lijsten.find((x) => x.id === sluit)?.afvinken).toBe(false);
+    } finally {
+      await zetLijstInstelling(b.beheerder, { ids: [sluit, bestel], afvinken: true });
+    }
+  });
+  it("manager mag alleen lijsten van de eigen vestiging omzetten, ook niet in SQL", async () => {
+    const hei = id["HEI Test sluitlijst"]!;
+    await expect(zetLijstInstelling(b.managerHhw, { ids: [hei], afvinken: false })).rejects.toThrow(GeenToegangFout);
+    await expect(zetLijstInstelling(b.managerHhw, { ids: [id["HHW Test sluitlijst"]!, hei], verborgen: true })).rejects.toThrow(GeenToegangFout);
+    await expect(zetLijstInstelling(b.zonderRol, { ids: [hei], afvinken: false })).rejects.toThrow(GeenToegangFout);
+    const n = await withGebruiker(b.managerHhw, (tx) => tx.execute(sql`update registratie_formulier set afvinken = false, verborgen = true where id = ${hei}`));
+    expect(n.rowCount).toBe(0);
+    expect((await takenLijst(b.beheerder, "HEI", hei))!.lijst).toMatchObject({ afvinken: true, verborgen: false });
+  });
+});
+
+describe("verbergen van lijsten (SPEC §13.28)", () => {
+  it("verborgen lijst: manager ziet hem niet en kan hem niet openen of invullen; beheerder wel", async () => {
+    const lijst = id["HHW Test sauzen"]!;
+    const d = await doel(b.managerHhw, "HHW", lijst);
+    await zetLijstInstelling(b.beheerder, { ids: [lijst], verborgen: true });
+    try {
+      expect((await takenOverzicht(b.managerHhw, "HHW"))!.lijsten.map((l) => l.id)).not.toContain(lijst);
+      expect(await takenLijst(b.managerHhw, "HHW", lijst)).toBeNull();
+      await expect(bewaarTaakRegel(b.managerHhw, { ...d, regelId: "R001", waarde: { voorraad: 2 } })).rejects.toThrow(GeenToegangFout);
+      await expect(rondTaakAf(b.managerHhw, d)).rejects.toThrow(GeenToegangFout);
+      const beheer = (await takenOverzicht(b.beheerder, "HHW"))!.lijsten.find((l) => l.id === lijst);
+      expect(beheer?.verborgen).toBe(true);
+      expect((await takenLijst(b.beheerder, "HHW", lijst))!.lijst.verborgen).toBe(true);
+      // In beheer blijft hij zichtbaar voor de manager, om terug te zetten.
+      expect((await beheerbareLijsten(b.managerHhw)).regels.find((r) => r.id === lijst)?.verborgen).toBe(true);
+    } finally {
+      await zetLijstInstelling(b.managerHhw, { ids: [lijst], verborgen: false });
+    }
+    expect(await takenLijst(b.managerHhw, "HHW", lijst)).not.toBeNull();
   });
 });

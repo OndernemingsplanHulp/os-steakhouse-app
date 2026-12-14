@@ -11,7 +11,7 @@ import { z } from "zod";
 import { gebruiker, registratie, registratieConcept, registratieFormulier, registratieFormulierVersie, vestiging } from "@/kern/db/schema";
 import { withGebruiker, type Tx } from "@/kern/db/withGebruiker";
 import { GebruikersFout } from "@/kern/fouten";
-import { GeenToegangFout, kan, type RolToewijzing } from "@/kern/rechten";
+import { GeenToegangFout, isBeheerder, kan, type RolToewijzing } from "@/kern/rechten";
 import { context, huidigeVersie, isUniekFout, magFormulierBeheren, vandaag, vestigingOpCode } from "./service";
 import {
   AFDELINGEN,
@@ -40,12 +40,12 @@ function leesLijst(definitie: unknown): Lijst {
   return lijstSchema.parse(definitie);
 }
 
-/** Lijst (soort taak) van deze vestiging, niet gearchiveerd. */
-async function lijstVoorVestiging(tx: Tx, lijstId: string, vestigingId: string): Promise<FormulierRij> {
+/** Lijst (soort taak) van deze vestiging, niet gearchiveerd; verborgen alleen voor de beheerder. */
+async function lijstVoorVestiging(tx: Tx, lijstId: string, vestigingId: string, beheerder: boolean): Promise<FormulierRij> {
   const p = id.safeParse(lijstId);
   if (!p.success) throw new GeenToegangFout();
   const [f] = await tx.select().from(registratieFormulier).where(eq(registratieFormulier.id, p.data));
-  if (!f || f.gearchiveerd || f.soort !== "taak" || (f.vestigingId !== null && f.vestigingId !== vestigingId)) {
+  if (!f || f.gearchiveerd || f.soort !== "taak" || (f.verborgen && !beheerder) || (f.vestigingId !== null && f.vestigingId !== vestigingId)) {
     throw new GeenToegangFout();
   }
   return f;
@@ -95,6 +95,8 @@ export type LijstStand = {
   afdeling: Lijst["afdeling"];
   moment: Lijst["moment"];
   voorMorgen: boolean;
+  afvinken: boolean;
+  verborgen: boolean;
   klaar: number;
   totaal: number;
   stand: "afgerond" | "bezig" | null;
@@ -105,7 +107,7 @@ export type LijstStand = {
 /** Alle lijsten van een vestiging die op deze dag gelden, met hun stand. `null` = geen toegang. */
 export async function takenOverzicht(gebruikerId: string, code: string, datum?: string) {
   return withGebruiker(gebruikerId, async (tx) => {
-    const { t } = await context(tx, gebruikerId);
+    const { t, beheerder } = await context(tx, gebruikerId);
     const v = await vestigingOpCode(tx, code);
     if (!v || !kan(t, "registraties.invoeren", v.id)) return null;
     const dag = datum && datumSchema.safeParse(datum).success ? datum : vandaag();
@@ -119,6 +121,7 @@ export async function takenOverzicht(gebruikerId: string, code: string, datum?: 
           eq(registratieFormulier.soort, "taak"),
           eq(registratieFormulier.gearchiveerd, false),
           or(isNull(registratieFormulier.vestigingId), eq(registratieFormulier.vestigingId, v.id)),
+          beheerder ? undefined : eq(registratieFormulier.verborgen, false),
         ),
       )
       .orderBy(asc(registratieFormulier.volgorde), asc(registratieFormulier.naam));
@@ -156,6 +159,8 @@ export async function takenOverzicht(gebruikerId: string, code: string, datum?: 
         afdeling: def.data.afdeling,
         moment: def.data.moment,
         voorMorgen: def.data.voorMorgen,
+        afvinken: f.afvinken,
+        verborgen: f.verborgen,
         klaar,
         totaal,
         stand: r ? "afgerond" : c ? "bezig" : null,
@@ -175,12 +180,12 @@ export async function takenOverzicht(gebruikerId: string, code: string, datum?: 
  */
 export async function takenLijst(gebruikerId: string, code: string, lijstId: string, datum?: string) {
   return withGebruiker(gebruikerId, async (tx) => {
-    const { t } = await context(tx, gebruikerId);
+    const { t, beheerder } = await context(tx, gebruikerId);
     const v = await vestigingOpCode(tx, code);
     if (!v || !kan(t, "registraties.invoeren", v.id)) return null;
     let f: FormulierRij;
     try {
-      f = await lijstVoorVestiging(tx, lijstId, v.id);
+      f = await lijstVoorVestiging(tx, lijstId, v.id, beheerder);
     } catch {
       return null;
     }
@@ -203,7 +208,8 @@ export async function takenLijst(gebruikerId: string, code: string, lijstId: str
     const wie = await namen(tx, [...Object.values(waarden.regels).map((w) => w.door), r?.eersteDoor, r?.ingevuldDoor, c?.bijgewerktDoor]);
     return {
       vestiging: v,
-      lijst: { id: f.id, naam: versie!.naam, versieId: versie!.id, ...lijst },
+      lijst: { id: f.id, naam: versie!.naam, versieId: versie!.id, ...lijst, afvinken: f.afvinken, verborgen: f.verborgen },
+      magBeheren: magLijstBeheren(t, f.vestigingId),
       datum: dag,
       vandaag: nu,
       regels: regelsVoorDag(lijst, d),
@@ -232,9 +238,9 @@ type Doel = z.infer<typeof doelInvoer>;
 
 /** Controle voor elke wijziging: recht, lijst, actuele versie, vandaag en nog niet afgerond. */
 async function voorbereiden(tx: Tx, gebruikerId: string, doel: Doel) {
-  const { t } = await context(tx, gebruikerId);
+  const { t, beheerder } = await context(tx, gebruikerId);
   if (!kan(t, "registraties.invoeren", doel.vestigingId)) throw new GeenToegangFout();
-  const f = await lijstVoorVestiging(tx, doel.lijstId, doel.vestigingId);
+  const f = await lijstVoorVestiging(tx, doel.lijstId, doel.vestigingId, beheerder);
   if (doel.datum !== vandaag()) throw new GebruikersFout("Alleen de lijsten van vandaag zijn in te vullen.");
   const versie = await huidigeVersie(tx, f.id);
   if (versie.id !== doel.versieId) throw new GebruikersFout("De lijst is intussen aangepast. Herlaad de pagina; wat je al hebt ingevuld blijft bewaard.");
@@ -278,11 +284,12 @@ async function bewaarInConcept(tx: Tx, gebruikerId: string, doel: Doel, deel: Re
 export async function bewaarTaakRegel(gebruikerId: string, invoer: Doel & { regelId: string; waarde: unknown }) {
   const i = doelInvoer.extend({ regelId: z.string().max(40), waarde: regelInvoerSchema }).parse(invoer);
   return withGebruiker(gebruikerId, async (tx) => {
-    const { lijst } = await voorbereiden(tx, gebruikerId, i);
+    const { f, lijst } = await voorbereiden(tx, gebruikerId, i);
     const regel = regelsVoorDag(lijst, dagIndex(i.datum)).find((r) => r.id === i.regelId);
     if (!regel) throw new GebruikersFout("Deze regel staat vandaag niet op de lijst.");
     const w = schoonInvoer(lijst.type, i.waarde);
     if (w.tePompen !== undefined && tePompen(regel.norm, 0) !== null) delete w.tePompen; // rekent de app zelf
+    if (!f.afvinken) delete w.klaar; // afvinken uit: alleen de invulvelden
     const op = new Date();
     const waarde: RegelWaarde = { ...w, door: gebruikerId, op: op.toISOString() };
     await bewaarInConcept(tx, gebruikerId, i, { regels: { [regel.id]: waarde } });
@@ -316,6 +323,7 @@ export async function rondTaakAf(gebruikerId: string, invoer: Doel & { toelichti
   const i = doelInvoer.extend({ toelichting: z.string().max(2000).optional() }).parse(invoer);
   return withGebruiker(gebruikerId, async (tx) => {
     const { f, versie, lijst } = await voorbereiden(tx, gebruikerId, i);
+    if (!f.afvinken) throw new GebruikersFout("Afvinken staat uit voor deze lijst; afronden is niet nodig.");
     const d = dagIndex(i.datum);
     const [c] = await tx
       .select()
@@ -367,7 +375,7 @@ export async function corrigeerTaak(gebruikerId: string, invoer: z.input<typeof 
     const [vorige] = await tx.select().from(registratie).where(eq(registratie.id, i.vorigeId));
     if (!vorige || !kan(t, "registraties.corrigeren", vorige.vestigingId)) throw new GeenToegangFout();
     const [f] = await tx.select().from(registratieFormulier).where(eq(registratieFormulier.id, vorige.formulierId));
-    if (f?.soort !== "taak") throw new GeenToegangFout();
+    if (f?.soort !== "taak" || (f.verborgen && !isBeheerder(t))) throw new GeenToegangFout();
     const [opvolger] = await tx.select({ id: registratie.id }).from(registratie).where(eq(registratie.vorigeId, vorige.id));
     if (opvolger) throw new GebruikersFout("Er is intussen al een nieuwere versie. Open de lijst opnieuw.");
     const [versie] = await tx.select().from(registratieFormulierVersie).where(eq(registratieFormulierVersie.id, vorige.formulierVersieId));
@@ -423,6 +431,8 @@ export async function beheerbareLijsten(gebruikerId: string) {
         vestigingId: registratieFormulier.vestigingId,
         vestigingNaam: vestiging.naam,
         gearchiveerd: registratieFormulier.gearchiveerd,
+        verborgen: registratieFormulier.verborgen,
+        afvinken: registratieFormulier.afvinken,
         versienummer: max(registratieFormulierVersie.versienummer),
       })
       .from(registratieFormulier)
@@ -440,10 +450,11 @@ export async function beheerbareLijsten(gebruikerId: string) {
       .map((r) => {
         const def = lijstSchema.safeParse(versies.find((x) => x.formulierId === r.id && x.versienummer === r.versienummer)?.definitie);
         const leegOp = def.success ? def.data.dagen.flatMap((aan, d) => (aan && normMelding(def.data, d) ? [d] : [])) : [];
-        return { ...r, versienummer: r.versienummer ?? 1, type: def.success ? def.data.type : null, afdeling: def.success ? def.data.afdeling : null, meldingOp: leegOp };
+        const d = def.success ? def.data : null;
+        return { ...r, versienummer: r.versienummer ?? 1, type: d?.type ?? null, afdeling: d?.afdeling ?? null, moment: d?.moment ?? null, meldingOp: leegOp };
       });
     const vestigingen = (
-      await tx.select({ id: vestiging.id, naam: vestiging.naam }).from(vestiging).where(eq(vestiging.actief, true)).orderBy(asc(vestiging.naam))
+      await tx.select({ id: vestiging.id, code: vestiging.code, naam: vestiging.naam }).from(vestiging).where(eq(vestiging.actief, true)).orderBy(asc(vestiging.naam))
     ).filter((v) => magLijstBeheren(t, v.id));
     return { regels, vestigingen };
   });
@@ -467,6 +478,27 @@ export async function lijstVoorBeheer(gebruikerId: string, lijstId: string) {
 }
 
 const naamSchema = z.string().trim().min(1, "Geef de lijst een naam.").max(80);
+
+/**
+ * Afvinken aan/uit of verbergen voor een of meer lijsten (SPEC §13.28). Beheerder: alle lijsten;
+ * manager: alleen die van de eigen vestiging. Geldt meteen; ingevulde lijsten blijven bewaard.
+ */
+export async function zetLijstInstelling(gebruikerId: string, invoer: { ids: string[]; afvinken?: boolean; verborgen?: boolean }) {
+  const i = z
+    .object({ ids: z.array(id).min(1).max(200), afvinken: z.boolean().optional(), verborgen: z.boolean().optional() })
+    .refine((x) => x.afvinken !== undefined || x.verborgen !== undefined)
+    .parse(invoer);
+  return withGebruiker(gebruikerId, async (tx) => {
+    const { t } = await context(tx, gebruikerId);
+    const rijen = await tx.select().from(registratieFormulier).where(inArray(registratieFormulier.id, i.ids));
+    if (rijen.length !== new Set(i.ids).size || rijen.some((f) => f.soort !== "taak" || !magLijstBeheren(t, f.vestigingId))) {
+      throw new GeenToegangFout();
+    }
+    const set = { ...(i.afvinken !== undefined ? { afvinken: i.afvinken } : {}), ...(i.verborgen !== undefined ? { verborgen: i.verborgen } : {}) };
+    await tx.update(registratieFormulier).set(set).where(inArray(registratieFormulier.id, i.ids));
+    return null;
+  });
+}
 
 /** Nieuwe lijst voor een vestiging, met één lege regel. */
 export async function maakLijst(

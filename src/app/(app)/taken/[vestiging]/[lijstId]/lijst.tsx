@@ -10,6 +10,7 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useTransit
 import { Check } from "lucide-react";
 import { Button, buttonVariants } from "@/kern/ui/button";
 import { useGehydrateerd } from "@/kern/ui/gehydrateerd";
+import { StatusLabel } from "@/kern/ui/labels";
 import { cn } from "@/kern/ui/utils";
 import {
   getal,
@@ -24,13 +25,15 @@ import {
 } from "@/modules/registraties/taken";
 import { tijd } from "../../../registraties/weergave";
 import { bewaarRegelActie, bewaarToelichtingActie, corrigeerActie, rondAfActie } from "../../acties";
+import { AfvinkSchakelaar } from "../../afvink-schakelaar";
 
 type Props = {
   modus: "invullen" | "bekijken" | "corrigeren";
   terug: string;
   basisUrl: string;
   vestigingId: string;
-  lijst: Lijst & { id: string; naam: string; versieId: string };
+  lijst: Lijst & { id: string; naam: string; versieId: string; afvinken: boolean; verborgen: boolean };
+  magBeheren: boolean;
   datum: string;
   morgen: string;
   dagkaart: string;
@@ -193,6 +196,9 @@ export function LijstInvullen(p: Props) {
   const open = p.regels.filter((r) => !regelKlaar(p.lijst.type, regels[r.id]));
   const zichtbaar = alleenOpen ? open : p.regels;
   const isBestel = p.lijst.type === "bestel";
+  // Afvinken uit (SPEC §13.28): werkdocument; invulvelden (bestel, voorraad) blijven en worden per dag bewaard.
+  const afv = p.lijst.afvinken;
+  const velden = afv || isBestel || p.lijst.type === "inventaris";
 
   const rondAf = () =>
     start(async () => {
@@ -226,9 +232,11 @@ export function LijstInvullen(p: Props) {
         <h1 className="text-[22px] leading-tight font-bold">{p.lijst.naam}</h1>
         <div className="flex flex-wrap items-center gap-x-4">
           <p className="flex-1 text-sm text-muted-foreground" aria-live="polite">
-            {isBestel ? `${klaar} van ${p.regels.length} ingevuld` : `${klaar} van ${p.regels.length} klaar`} · {kopregel}
+            {!afv ? "Werkdocument" : isBestel ? `${klaar} van ${p.regels.length} ingevuld` : `${klaar} van ${p.regels.length} klaar`} · {kopregel}
           </p>
-          {bewerk && !isBestel && (
+          {p.lijst.verborgen && <StatusLabel status="verborgen" />}
+          {p.magBeheren && <AfvinkSchakelaar lijstId={p.lijst.id} aan={afv} />}
+          {afv && bewerk && !isBestel && (
             <button
               type="button"
               role="switch"
@@ -243,12 +251,14 @@ export function LijstInvullen(p: Props) {
             </button>
           )}
         </div>
-        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-secondary">
-          <div className="h-full rounded-full bg-messing transition-[width]" style={{ width: `${p.regels.length ? (klaar / p.regels.length) * 100 : 0}%` }} />
-        </div>
+        {afv && (
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-secondary">
+            <div className="h-full rounded-full bg-messing transition-[width]" style={{ width: `${p.regels.length ? (klaar / p.regels.length) * 100 : 0}%` }} />
+          </div>
+        )}
       </div>
 
-      {p.modus === "bekijken" && (
+      {p.modus === "bekijken" && velden && (
         <p className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-secondary px-4 py-3 text-sm text-muted-foreground" role="status">
           <span className="font-semibold text-foreground">
             {p.afgerond ? `Afgerond om ${tijd(p.afgerond.op)} door ${p.afgerond.door}.` : "Alleen te bekijken."}
@@ -277,7 +287,7 @@ export function LijstInvullen(p: Props) {
         <fieldset disabled={!klaarVoorGebruik || !bewerk} className="contents">
           <legend className="sr-only">{p.lijst.naam}</legend>
           <div className="rounded-2xl bg-card p-1.5">
-            {p.lijst.type !== "checklist" && <Kolommen lijst={p.lijst} />}
+            {p.lijst.type !== "checklist" && <Kolommen lijst={p.lijst} afvinken={afv} />}
             {zichtbaar.map((r, i) => (
               <Rij
                 key={r.id}
@@ -289,6 +299,7 @@ export function LijstInvullen(p: Props) {
                 wie={wie(regels[r.id])}
                 zet={zet}
                 bewerk={bewerk}
+                afvinken={afv}
               />
             ))}
             {alleenOpen && zichtbaar.length === 0 && <p className="px-4 py-5 text-muted-foreground">Alles is klaar.</p>}
@@ -321,7 +332,7 @@ export function LijstInvullen(p: Props) {
         </section>
       )}
 
-      {p.modus === "bekijken" ? (
+      {!velden ? null : p.modus === "bekijken" ? (
         toelichting && (
           <div className="mt-4 rounded-2xl bg-card px-5 py-4">
             <p className="text-sm text-muted-foreground">Toelichting</p>
@@ -352,8 +363,8 @@ export function LijstInvullen(p: Props) {
         </button>
       )}
 
-      {/* Onderbalk */}
-      <div className="fixed inset-x-0 bottom-0 z-10 border-t border-border bg-background/95 backdrop-blur">
+      {/* Onderbalk (niet bij een werkdocument zonder invulvelden) */}
+      <div className={cn("fixed inset-x-0 bottom-0 z-10 border-t border-border bg-background/95 backdrop-blur", !velden && p.modus !== "corrigeren" && "hidden")}>
         <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-3 px-5 py-3 sm:px-10">
           {p.modus === "invullen" && (
             <>
@@ -376,9 +387,11 @@ export function LijstInvullen(p: Props) {
                   </>
                 )}
               </p>
-              <Button type="button" disabled={!klaarVoorGebruik || bezig} onClick={() => setAfronden(true)}>
-                Afronden…
-              </Button>
+              {afv && (
+                <Button type="button" disabled={!klaarVoorGebruik || bezig} onClick={() => setAfronden(true)}>
+                  Afronden…
+                </Button>
+              )}
             </>
           )}
           {p.modus === "bekijken" && (
@@ -447,7 +460,7 @@ function Nr({ nr }: { nr: number }) {
   return <span className="w-6 shrink-0 text-right text-sm text-muted-foreground tabular-nums">{nr}</span>;
 }
 
-function Kolommen({ lijst }: { lijst: Lijst }) {
+function Kolommen({ lijst, afvinken }: { lijst: Lijst; afvinken: boolean }) {
   return (
     <div className="flex gap-3 px-3.5 pt-2.5 pb-1 text-xs tracking-wider text-muted-foreground uppercase" aria-hidden>
       <span className="w-6 shrink-0 text-right">#</span>
@@ -456,7 +469,7 @@ function Kolommen({ lijst }: { lijst: Lijst }) {
       {lijst.type === "hoeveelheden" ? (
         <>
           <span className="hidden w-24 sm:block" />
-          <span className="w-8 text-center">Klaar</span>
+          {afvinken && <span className="w-8 text-center">Klaar</span>}
         </>
       ) : lijst.type === "bestel" ? (
         <span className="w-28 sm:w-32">Bestel</span>
@@ -464,7 +477,7 @@ function Kolommen({ lijst }: { lijst: Lijst }) {
         <>
           <span className="w-24">Voorraad</span>
           <span className="w-24">Te pompen</span>
-          <span className="w-12 text-center">Gedaan</span>
+          {afvinken && <span className="w-12 text-center">Gedaan</span>}
         </>
       )}
     </div>
@@ -505,6 +518,7 @@ function Rij({
   wie,
   zet,
   bewerk,
+  afvinken,
 }: {
   lijst: Lijst;
   regel: DagRegel;
@@ -514,8 +528,22 @@ function Rij({
   wie: string;
   zet: (id: string, invoer: RegelInvoer, uitstel?: boolean) => void;
   bewerk: boolean;
+  afvinken: boolean;
 }) {
   const rand = cn(!eerste && "border-t border-border");
+  if (!afvinken && (lijst.type === "checklist" || lijst.type === "hoeveelheden")) {
+    return (
+      <div className={cn("flex min-h-15 items-center gap-3.5 px-3.5 py-2 text-base", rand)}>
+        <Nr nr={nr} />
+        <span className="min-w-0 flex-1">{regel.tekst}</span>
+        {lijst.type === "hoeveelheden" && (
+          <span className="w-32 shrink-0 sm:w-44">
+            <Norm norm={regel.norm} groot />
+          </span>
+        )}
+      </div>
+    );
+  }
   if (lijst.type === "checklist" || lijst.type === "hoeveelheden") {
     const aan = w?.klaar === true;
     return (
@@ -579,16 +607,18 @@ function Rij({
           {berekend === null ? "—" : getal(berekend)}
         </span>
       )}
-      <button
-        type="button"
-        role="checkbox"
-        aria-checked={aan}
-        aria-label={`${regel.tekst} gedaan`}
-        onClick={() => zet(regel.id, { klaar: !aan })}
-        className="group grid size-12 place-items-center rounded-xl enabled:hover:bg-secondary"
-      >
-        <Vinkje aan={aan} bewerk={bewerk} />
-      </button>
+      {afvinken && (
+        <button
+          type="button"
+          role="checkbox"
+          aria-checked={aan}
+          aria-label={`${regel.tekst} gedaan`}
+          onClick={() => zet(regel.id, { klaar: !aan })}
+          className="group grid size-12 place-items-center rounded-xl enabled:hover:bg-secondary"
+        >
+          <Vinkje aan={aan} bewerk={bewerk} />
+        </button>
+      )}
     </div>
   );
 }

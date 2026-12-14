@@ -19,8 +19,9 @@ const STATUS_STIJL = {
   concept: "border-waarschuwing/70 text-waarschuwing",
   gepubliceerd: "border-succes/70 text-succes",
   gearchiveerd: "border-border text-muted-foreground",
+  verborgen: "border-muted-foreground text-foreground",
 } as const;
-const STATUS_TEKST = { concept: "Concept", gepubliceerd: "Gepubliceerd", gearchiveerd: "Gearchiveerd" } as const;
+const STATUS_TEKST = { concept: "Concept", gepubliceerd: "Gepubliceerd", gearchiveerd: "Gearchiveerd", verborgen: "Verborgen" } as const;
 
 export function StatusLabel({ status }: { status: keyof typeof STATUS_STIJL }) {
   return (

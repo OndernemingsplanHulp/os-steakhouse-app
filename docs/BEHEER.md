@@ -62,6 +62,13 @@ Alleen via omgevingsvariabelen (lokaal: `.env.local`, nooit in Git). Overzicht i
 - Velden met een slotje horen bij de berekening van de kastelling en zijn alleen via code aan te passen.
 - Een afgeronde registratie is niet te wijzigen of te verwijderen; alleen corrigeren met reden.
 
+## Zichtbaarheid en afvinken (Beheer)
+
+- `Startscherm → tandwiel (Beheer)`: per onderdeel (Handboek, Taken & checklists, Registraties) een overzicht met per regel een **oogje** (Zichtbaar/Verborgen) en bij werklijsten de schakelaar **Afvinken**. Geldt meteen; "Ongedaan maken" staat kort onderin. Met **Selecteren** meerdere tegelijk verbergen of tonen.
+- Verborgen = verborgen voor managers (later ook medewerkers): niet in lijsten, zoeken, zijbalk, directe links of printen. De beheerder ziet het gedimd met het label "Verborgen". Een verborgen hoofdstuk verbergt al zijn pagina's. Niets wordt verwijderd.
+- Beheerder: alles. Manager: alleen onderdelen van de eigen vestiging (ook als de beheerder ze verborg); geen algemene onderdelen en geen hoofdstukken.
+- Afvinken uit (startstand van elke lijst): de lijst is een werkdocument zonder vinkjes, voortgang of Afronden; invulvelden (bestellen, voorraad) blijven en worden per dag bewaard.
+
 ## Deploy *(M5)*
 
 ## Back-up en herstel *(M5)*

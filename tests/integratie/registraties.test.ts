@@ -2,7 +2,7 @@
  * Registraties (M3): afscherming per vestiging (code én RLS), onveranderbare registraties,
  * correctie met reden, concept → afronden, formulierversies, beheer door beheerder en manager.
  */
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { pool } from "@/kern/db/client";
 import { registratie, registratieFormulier, registratieFormulierVersie } from "@/kern/db/schema";
@@ -26,6 +26,7 @@ import {
   vandaag,
   vestigingFormulieren,
   zetFormulierGearchiveerd,
+  zetFormulierVerborgen,
 } from "@/modules/registraties/service";
 import { maakBasis, type Basis } from "../helpers/database";
 
@@ -324,5 +325,34 @@ describe("verwijzingen vanuit het handboek", () => {
     const kas = v.find((x) => x.url.endsWith(kasHhw))!;
     expect(kas.namen).toEqual(expect.arrayContaining(["Kasopmaak", "Kastelling", "Kastellingsformulier"]));
     expect(v.some((x) => x.url.includes("/hei/"))).toBe(false);
+  });
+});
+
+describe("verbergen van formulieren (SPEC §13.28)", () => {
+  it("verborgen formulier: manager ziet het niet en kan niet invullen, terugkijken of corrigeren; beheerder wel", async () => {
+    const i = await invoer(b.managerHhw, "HHW", fohHhw, {});
+    const [eerder] = await withGebruiker(b.beheerder, (tx) => tx.select().from(registratie).where(eq(registratie.formulierId, fohHhw)).limit(1));
+    await zetFormulierVerborgen(b.beheerder, { ids: [fohHhw], verborgen: true });
+    try {
+      expect((await vestigingFormulieren(b.managerHhw, "HHW"))!.formulieren.map((f) => f.id)).not.toContain(fohHhw);
+      expect(await invulGegevens(b.managerHhw, "HHW", fohHhw)).toBeNull();
+      expect(await formulierOverzicht(b.managerHhw, "HHW", fohHhw)).toBeNull();
+      await expect(slaConceptOp(b.managerHhw, i)).rejects.toThrow(GeenToegangFout);
+      expect((await registratieVerwijzingen(b.managerHhw)).some((v) => v.url.endsWith(fohHhw))).toBe(false);
+      if (eerder) expect(await registratieDetail(b.managerHhw, eerder.id)).toBeNull();
+      expect((await vestigingFormulieren(b.beheerder, "HHW"))!.formulieren.map((f) => f.id)).toContain(fohHhw);
+      expect(await invulGegevens(b.beheerder, "HHW", fohHhw)).not.toBeNull();
+      expect((await beheerbareFormulieren(b.managerHhw)).regels.find((r) => r.id === fohHhw)?.verborgen).toBe(true);
+    } finally {
+      await zetFormulierVerborgen(b.managerHhw, { ids: [fohHhw], verborgen: false });
+    }
+    expect(await invulGegevens(b.managerHhw, "HHW", fohHhw)).not.toBeNull();
+  });
+  it("manager mag alleen formulieren van de eigen vestiging verbergen, ook niet in SQL", async () => {
+    await expect(zetFormulierVerborgen(b.managerHhw, { ids: [fohHei], verborgen: true })).rejects.toThrow(GeenToegangFout);
+    await expect(zetFormulierVerborgen(b.zonderRol, { ids: [fohHhw], verborgen: true })).rejects.toThrow(GeenToegangFout);
+    const n = await withGebruiker(b.managerHhw, (tx) => tx.execute(sql`update registratie_formulier set verborgen = true where id = ${fohHei}`));
+    expect(n.rowCount).toBe(0);
+    expect(await invulGegevens(b.managerHei, "HEI", fohHei)).not.toBeNull();
   });
 });

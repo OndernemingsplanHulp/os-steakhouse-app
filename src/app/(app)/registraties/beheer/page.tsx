@@ -1,10 +1,8 @@
-import Link from "next/link";
-import { ChevronRight, Lock } from "lucide-react";
 import { vereisGebruiker } from "@/kern/auth/sessie";
 import { Inhoudsvlak, Paginakop } from "@/kern/ui/kop";
-import { BereikLabel, StatusLabel } from "@/kern/ui/labels";
 import { NietGevonden } from "@/kern/ui/niet-gevonden";
 import { beheerbareFormulieren } from "@/modules/registraties/service";
+import { BeheerLijst } from "../../beheer/beheer-lijst";
 import { Werkbalk } from "../../werkbalk";
 import { NieuwFormulier } from "./nieuw-formulier";
 
@@ -35,36 +33,27 @@ export default async function RegistratieBeheer({ searchParams }: PageProps<"/re
           titel="Formulieren"
           onder={
             <p className="text-muted-foreground">
-              Pas velden, namen en lijsten aan. Wijzigingen gelden voor nieuwe registraties; eerder ingevulde blijven ongewijzigd.
+              Pas velden, namen en lijsten aan via de pijl; dat geldt voor nieuwe registraties. Een verborgen formulier is niet meer in te vullen; ingevulde registraties blijven bewaard.
             </p>
           }
         />
-        <ul className="overflow-hidden rounded-2xl bg-card">
-          {data.regels.map((r) => (
-            <li key={r.id} className="border-t border-border first:border-t-0">
-              <Link
-                href={`/registraties/beheer/${r.id}`}
-                className="flex min-h-16 items-center gap-3 px-5 py-2 hover:bg-secondary focus-visible:bg-secondary focus-visible:outline-none"
-              >
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="font-semibold">{r.naam}</span>
-                  <span className="text-sm text-muted-foreground">
-                    Versie {r.versienummer}
-                    {r.rekenmodel && (
-                      <>
-                        {" "}
-                        · <Lock aria-hidden className="inline size-3.5" /> met vaste berekening
-                      </>
-                    )}
-                  </span>
-                </span>
-                {r.gearchiveerd && <StatusLabel status="gearchiveerd" />}
-                <BereikLabel vestigingNaam={r.vestigingNaam} />
-                <ChevronRight aria-hidden className="size-5 text-muted-foreground" />
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <BeheerLijst
+          groepen={[
+            {
+              rijen: data.regels.map((r) => ({
+                id: r.id,
+                soort: "formulier" as const,
+                naam: r.naam,
+                sub: `Versie ${r.versienummer}${r.rekenmodel ? " · met vaste berekening" : ""}`,
+                label: r.gearchiveerd ? "Gearchiveerd" : (r.vestigingNaam ?? "Algemeen"),
+                href: `/registraties/beheer/${r.id}`,
+                verborgen: r.verborgen,
+                magVerbergen: true,
+              })),
+            },
+          ]}
+          leeg="Er zijn nog geen formulieren."
+        />
         <NieuwFormulier bereiken={bereiken} />
       </Inhoudsvlak>
     </>

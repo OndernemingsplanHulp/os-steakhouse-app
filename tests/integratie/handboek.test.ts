@@ -19,6 +19,7 @@ import type { Opslag } from "@/kern/opslag";
 import { GeenToegangFout } from "@/kern/rechten";
 import {
   haalBestand,
+  handboekBeheer,
   herstel,
   hoofdstukken,
   hoofdstukMetPaginas,
@@ -38,7 +39,9 @@ import {
   wijzigHoofdstuk,
   wijzigPaginaInstellingen,
   zetHoofdstukGearchiveerd,
+  zetHoofdstukVerborgen,
   zetPaginaGearchiveerd,
+  zetPaginaVerborgen,
   zoek,
 } from "@/modules/handboek/service";
 import { maakBasis, type Basis } from "../helpers/database";
@@ -521,5 +524,74 @@ describe("manager wijzigt vestigingspagina's van de eigen vestiging (mag wel)", 
       tx.select().from(handboekPagina).where(eq(handboekPagina.id, hei)),
     );
     expect(rijen).toHaveLength(0);
+  });
+});
+
+describe("verbergen (SPEC §13.28)", () => {
+  it("verborgen pagina: manager vindt hem niet (direct, zoeken, zijbalk, lijst, versies); beheerder wel", async () => {
+    await zetPaginaVerborgen(b.beheerder, { ids: [paginaHhw], verborgen: true });
+    try {
+      expect(await paginaWeergave(b.managerHhw, paginaHhw)).toBeNull();
+      expect((await hoofdstukMetPaginas(b.managerHhw, hoofdstuk))!.paginas.map((p) => p.id)).not.toContain(paginaHhw);
+      expect((await zoek(b.managerHhw, "Sluitlijst"))!.map((r) => r.paginaId)).not.toContain(paginaHhw);
+      const nav = await navigatie(b.managerHhw);
+      expect(nav.secties.flatMap((s) => s.paginas.map((p) => p.id))).not.toContain(paginaHhw);
+      await expect(versies(b.managerHhw, paginaHhw)).rejects.toThrow(GeenToegangFout);
+      const w = await paginaWeergave(b.beheerder, paginaHhw);
+      expect(w!.pagina.verborgen).toBe(true);
+      // De manager ziet hem wel in Beheer, om terug te zetten.
+      const beheer = await handboekBeheer(b.managerHhw);
+      expect(beheer!.hoofdstukken.flatMap((h) => h.paginas).find((p) => p.id === paginaHhw)?.verborgen).toBe(true);
+    } finally {
+      await zetPaginaVerborgen(b.managerHhw, { ids: [paginaHhw], verborgen: false });
+    }
+    expect(await paginaWeergave(b.managerHhw, paginaHhw)).not.toBeNull();
+    expect((await zoek(b.managerHhw, "Sluitlijst"))!.map((r) => r.paginaId)).toContain(paginaHhw);
+  });
+
+  it("verborgen hoofdstuk verbergt al zijn pagina's voor managers; de pagina's houden hun eigen stand", async () => {
+    await zetHoofdstukVerborgen(b.beheerder, { ids: [hoofdstuk], verborgen: true });
+    try {
+      expect((await hoofdstukken(b.managerHhw)).hoofdstukken.map((h) => h.id)).not.toContain(hoofdstuk);
+      expect(await hoofdstukMetPaginas(b.managerHhw, hoofdstuk)).toBeNull();
+      expect(await paginaWeergave(b.managerHhw, algemeen)).toBeNull();
+      expect(await paginaWeergave(b.managerHhw, paginaHhw)).toBeNull();
+      expect(await zoek(b.managerHhw, "Huisregels")).toEqual([]);
+      expect((await navigatie(b.managerHhw)).secties.map((s) => s.id)).not.toContain(hoofdstuk);
+      expect(await handboekBeheer(b.managerHhw)).toMatchObject({ hoofdstukken: [] });
+      expect((await hoofdstukken(b.beheerder)).hoofdstukken.find((h) => h.id === hoofdstuk)?.verborgen).toBe(true);
+      expect(await paginaWeergave(b.beheerder, algemeen)).not.toBeNull();
+    } finally {
+      await zetHoofdstukVerborgen(b.beheerder, { ids: [hoofdstuk], verborgen: false });
+    }
+    expect(await paginaWeergave(b.managerHhw, algemeen)).not.toBeNull();
+  });
+
+  it("manager verbergt alleen pagina's van de eigen vestiging; nooit algemeen, andere vestiging of hoofdstukken (ook niet in SQL)", async () => {
+    await expect(zetPaginaVerborgen(b.managerHhw, { ids: [algemeen], verborgen: true })).rejects.toThrow(GeenToegangFout);
+    await expect(zetPaginaVerborgen(b.managerHhw, { ids: [paginaHei], verborgen: true })).rejects.toThrow(GeenToegangFout);
+    await expect(zetPaginaVerborgen(b.managerHhw, { ids: [paginaHhw, algemeen], verborgen: true })).rejects.toThrow(GeenToegangFout);
+    await expect(zetHoofdstukVerborgen(b.managerHhw, { ids: [hoofdstuk], verborgen: true })).rejects.toThrow(GeenToegangFout);
+    await expect(zetPaginaVerborgen(b.zonderRol, { ids: [paginaHhw], verborgen: true })).rejects.toThrow(GeenToegangFout);
+    const p = await withGebruiker(b.managerHhw, (tx) => tx.execute(sql`update handboek_pagina set verborgen = true where id in (${algemeen}, ${paginaHei})`));
+    expect(p.rowCount).toBe(0);
+    const h = await withGebruiker(b.managerHhw, (tx) => tx.execute(sql`update handboek_hoofdstuk set verborgen = true where id = ${hoofdstuk}`));
+    expect(h.rowCount).toBe(0);
+    expect(await paginaWeergave(b.managerHei, paginaHei)).not.toBeNull();
+    // Mag wel: de eigen vestigingspagina.
+    await zetPaginaVerborgen(b.managerHhw, { ids: [paginaHhw], verborgen: true });
+    expect(await paginaWeergave(b.managerHei, paginaHei)).not.toBeNull();
+    await zetPaginaVerborgen(b.managerHhw, { ids: [paginaHhw], verborgen: false });
+  });
+
+  it("beheeroverzicht: beheerder alles, manager alleen eigen vestigingspagina's, zonder rol niets", async () => {
+    const alles = (await handboekBeheer(b.beheerder))!.hoofdstukken.find((h) => h.id === hoofdstuk)!;
+    expect(alles.paginas.map((p) => p.id)).toEqual(expect.arrayContaining([algemeen, paginaHhw, paginaHei, concept]));
+    const eigen = (await handboekBeheer(b.managerHhw))!.hoofdstukken.flatMap((h) => h.paginas).map((p) => p.id);
+    expect(eigen).toContain(paginaHhw);
+    expect(eigen).not.toContain(algemeen);
+    expect(eigen).not.toContain(paginaHei);
+    expect(eigen).not.toContain(concept);
+    expect(await handboekBeheer(b.zonderRol)).toBeNull();
   });
 });
