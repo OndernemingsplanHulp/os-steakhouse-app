@@ -7,6 +7,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { actieGebruiker } from "@/kern/auth/sessie";
 import { foutMelding } from "@/kern/fouten";
+import { vereisOnderdeel } from "@/kern/tegels";
 import { zetHoofdstukVerborgen, zetPaginaVerborgen } from "@/modules/handboek/service";
 import { zetFormulierVerborgen } from "@/modules/registraties/service";
 import { zetLijstInstelling } from "@/modules/registraties/taken-service";
@@ -31,6 +32,8 @@ async function voerUit(fn: (gebruikerId: string) => Promise<unknown>): Promise<U
 export async function zetVerborgenActie(invoer: { soort: BeheerSoort; id: string }[], verborgen: boolean) {
   return voerUit(async (g) => {
     const lijst = items.parse(invoer);
+    const ONDERDEEL = { lijst: "taken", formulier: "registraties", hoofdstuk: "handboek", pagina: "handboek" } as const;
+    for (const o of new Set(lijst.map((x) => ONDERDEEL[x.soort]))) await vereisOnderdeel(g, o);
     const v = z.boolean().parse(verborgen);
     const zet = {
       lijst: zetLijstInstelling,
@@ -46,5 +49,8 @@ export async function zetVerborgenActie(invoer: { soort: BeheerSoort; id: string
 }
 
 export async function zetAfvinkenActie(lijstId: string, aan: boolean) {
-  return voerUit((g) => zetLijstInstelling(g, { ids: [String(lijstId)], afvinken: z.boolean().parse(aan) }));
+  return voerUit(async (g) => {
+    await vereisOnderdeel(g, "taken");
+    return zetLijstInstelling(g, { ids: [String(lijstId)], afvinken: z.boolean().parse(aan) });
+  });
 }

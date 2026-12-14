@@ -54,7 +54,7 @@ export function Startkaart({
 }
 
 /** Inklokken in Nostradamus (SPEC §10.4): zwart met gouden rand, opent een nieuw tabblad. Zonder href: "Binnenkort". */
-export function InklokKnop({ href }: { href?: string }) {
+export function InklokKnop({ href, vestiging }: { href?: string; vestiging?: string }) {
   const basis =
     "inline-flex h-12 w-full items-center justify-center gap-2.5 rounded-xl border-[1.5px] border-messing px-6 font-semibold text-messing sm:w-auto";
   const icoon = <Clock aria-hidden className="size-5" strokeWidth={2} />;
@@ -73,9 +73,9 @@ export function InklokKnop({ href }: { href?: string }) {
       data-testid="inklokken"
       className={cn(basis, "transition-colors hover:bg-messing/12", focus)}
     >
-      {icoon} Inklokken
+      {icoon} Inklokken{vestiging && ` ${vestiging}`}
       <ExternalLink aria-hidden className="size-4 opacity-80" strokeWidth={2} />
-      <span className="sr-only">(opent Nostradamus in een nieuw tabblad)</span>
+      <span className="sr-only"> (opent Nostradamus in een nieuw tabblad)</span>
     </a>
   );
 }

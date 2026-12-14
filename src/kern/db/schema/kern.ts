@@ -13,7 +13,19 @@ export const vestiging = pgTable("vestiging", {
   code: text().notNull().unique(),
   naam: text().notNull(),
   actief: boolean().notNull().default(true),
+  /** Inklokken: link naar Nostradamus van deze vestiging (alleen https; SPEC §13.17). */
+  nostradamusUrl: text(),
   aangemaaktOp: timestamp({ withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
+ * Tegels van het startscherm (SPEC §13.29): voor welke rollen een tegel verborgen is. Verborgen
+ * = ook het onderdeel zelf dicht voor die rol. De beheerder ziet altijd alles. Geen rij = zichtbaar.
+ */
+export const startschermTegel = pgTable("startscherm_tegel", {
+  sleutel: text().primaryKey(),
+  verborgenVoor: rolEnum().array().notNull().default(sql`'{}'`),
+  gewijzigdOp: timestamp({ withTimezone: true }).notNull().defaultNow(),
 });
 
 export const gebruikerRol = pgTable(

@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { BookOpen, ChevronRight, ClipboardList, ListChecks, type LucideIcon } from "lucide-react";
+import { BookOpen, ChevronRight, ClipboardList, LayoutGrid, ListChecks, type LucideIcon } from "lucide-react";
 import { vereisGebruiker } from "@/kern/auth/sessie";
 import { isBeheerder, magIetsBeheren } from "@/kern/rechten";
 import { mijnToewijzingen } from "@/kern/rechten/eigen";
+import { startscherm, tegelBeheer, TEGELS, type Tegel } from "@/kern/tegels";
 import { Inhoudsvlak, Paginakop } from "@/kern/ui/kop";
 import { NietGevonden } from "@/kern/ui/niet-gevonden";
 import { handboekBeheer } from "@/modules/handboek/service";
@@ -36,8 +37,10 @@ export default async function Beheer() {
   const actieveLijsten = lijsten.regels.filter((r) => !r.gearchiveerd);
   const actieveFormulieren = formulieren.regels.filter((r) => !r.gearchiveerd);
 
-  const kaarten: { href: string; icoon: LucideIcon; titel: string; uitleg: string; tellers: string[] }[] = [
+  const [{ tegels, inklokken }, tegelInst] = await Promise.all([startscherm(gebruiker.id), tegelBeheer(gebruiker.id)]);
+  const alleKaarten: { href: string; tegel?: Tegel; icoon: LucideIcon; titel: string; uitleg: string; tellers: string[] }[] = [
     {
+      tegel: "handboek",
       href: "/beheer/handboek",
       icoon: BookOpen,
       titel: "Handboek",
@@ -45,6 +48,7 @@ export default async function Beheer() {
       tellers: [beheerder ? `${handboek?.hoofdstukken.length ?? 0} hoofdstukken` : `${paginas.length} pagina's`, `${verborgenHandboek} verborgen`],
     },
     {
+      tegel: "taken",
       href: "/taken/beheer",
       icoon: ListChecks,
       titel: "Taken & checklists",
@@ -56,13 +60,30 @@ export default async function Beheer() {
       ],
     },
     {
+      tegel: "registraties",
       href: "/registraties/beheer",
       icoon: ClipboardList,
       titel: "Registraties",
       uitleg: "Velden en keuzelijsten van de formulieren; zichtbaarheid",
       tellers: [`${actieveFormulieren.length} formulieren`, `${actieveFormulieren.filter((r) => r.verborgen).length} verborgen`],
     },
+    ...(beheerder
+      ? [
+          {
+            href: "/beheer/startscherm",
+            icoon: LayoutGrid,
+            titel: "Startscherm",
+            uitleg: "Tegels per rol tonen of verbergen; link voor Inklokken per vestiging",
+            tellers: [
+              `${tegelInst?.tegels.filter((t) => t.verborgenVoor.length > 0).length ?? 0} van ${TEGELS.length} tegels verborgen voor een rol`,
+              `Inklokken: ${inklokken.length} ${inklokken.length === 1 ? "link" : "links"}`,
+            ],
+          },
+        ]
+      : []),
   ];
+  // Verborgen onderdelen (SPEC §13.29) staan hier ook niet.
+  const kaarten = alleKaarten.filter((k) => !k.tegel || tegels.has(k.tegel));
 
   return (
     <>

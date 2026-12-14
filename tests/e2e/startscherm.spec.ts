@@ -1,5 +1,5 @@
 /** Startscherm (SPEC §10.4, variant 3 in docs/ontwerp/startpagina-voorstel-2.html): begroeting, Inklokken, kaarten per rol, tandwiel. */
-import { expect, logIn, test, zijbalk } from "./fixtures";
+import { expect, logIn, logUit, test, zijbalk } from "./fixtures";
 
 const kaartTitels = (page: import("@playwright/test").Page) =>
   page.getByTestId("tegel").getByRole("heading").allTextContents();
@@ -57,7 +57,8 @@ test("beheerder: tandwiel rechtsboven opent Beheer met alle onderdelen", async (
   await tandwiel.click();
   await expect(page.getByRole("heading", { name: "Beheer", level: 1 })).toBeVisible();
   const lijst = page.getByRole("list", { name: "Beheeronderdelen" });
-  await expect(lijst.getByRole("link")).toHaveCount(3);
+  await expect(lijst.getByRole("link")).toHaveCount(4);
+  await expect(lijst.getByRole("link", { name: /Startscherm/ })).toBeVisible();
   await expect(page.getByText(/^Alle vestigingen\./)).toBeVisible();
   await lijst.getByRole("link", { name: /Handboek/ }).click();
   await expect(page.getByRole("heading", { name: "Handboek", level: 1 })).toBeVisible();
@@ -71,6 +72,7 @@ test("manager: tandwiel opent Beheer met alleen onderdelen van de eigen vestigin
   const lijst = page.getByRole("list", { name: "Beheeronderdelen" });
   await expect(lijst.getByRole("link")).toHaveCount(3);
   await expect(lijst.getByRole("link", { name: /Registraties/ })).toBeVisible();
+  await expect(lijst.getByRole("link", { name: /Startscherm/ })).toHaveCount(0);
   await expect(lijst.getByRole("link", { name: /Taken & checklists/ })).toBeVisible();
   await lijst.getByRole("link", { name: /Handboek/ }).click();
   await expect(page.getByRole("heading", { name: "Handboek", level: 1 })).toBeVisible();
@@ -79,6 +81,8 @@ test("manager: tandwiel opent Beheer met alleen onderdelen van de eigen vestigin
   // Mag niet: beheerdersschermen blijven dicht, ook via de URL.
   await page.goto("/handboek/hoofdstukken");
   await expect(page.getByRole("heading", { name: "Hoofdstukken", level: 1 })).toHaveCount(0);
+  await page.goto("/beheer/startscherm");
+  await expect(page.getByRole("heading", { name: "Pagina niet gevonden" })).toBeVisible();
 });
 
 test("Handboek-kaart opent het handboek; logo in de zijbalk gaat terug naar start", async ({ page }) => {
@@ -118,4 +122,33 @@ test("kaarten zijn groot genoeg voor tablet (≥ 48 px)", async ({ page }) => {
   for (const vak of await page.getByTestId("tegel").all()) {
     expect((await vak.boundingBox())!.height).toBeGreaterThanOrEqual(48);
   }
+});
+
+test("beheerder verbergt een tegel voor managers en zet de inkloklink; manager ziet het resultaat", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "Wijzigt gedeelde testgegevens; één keer is genoeg.");
+  await logIn(page, "beheerder");
+  await page.goto("/beheer");
+  await page.getByRole("link", { name: /Startscherm/ }).click();
+  await page.getByRole("button", { name: /^Taken & checklists voor managers: zichtbaar/ }).click();
+  await expect(page.getByRole("button", { name: /^Taken & checklists voor managers: verborgen/ })).toBeVisible();
+  await page.getByLabel("Heerhugowaard").fill("https://voorbeeld.test/inklokken-hhw");
+  await page.getByRole("button", { name: "Bewaren" }).click();
+  await expect(page.getByText("Links bewaard.")).toBeVisible();
+  await logUit(page);
+
+  await logIn(page, "managerHhw");
+  await expect(page.getByTestId("inklokken")).toHaveAttribute("href", "https://voorbeeld.test/inklokken-hhw");
+  await expect(page.getByTestId("tegel").filter({ hasText: "Taken & checklists" })).toHaveCount(0);
+  await page.goto("/taken");
+  await expect(page.getByRole("heading", { name: "Pagina niet gevonden" })).toBeVisible();
+  await logUit(page);
+
+  // Terugzetten.
+  await logIn(page, "beheerder");
+  await page.goto("/beheer/startscherm");
+  await page.getByRole("button", { name: /^Taken & checklists voor managers: verborgen/ }).click();
+  await expect(page.getByRole("button", { name: /^Taken & checklists voor managers: zichtbaar/ })).toBeVisible();
+  await page.getByLabel("Heerhugowaard").fill("");
+  await page.getByRole("button", { name: "Bewaren" }).click();
+  await expect(page.getByText("Links bewaard.")).toBeVisible();
 });

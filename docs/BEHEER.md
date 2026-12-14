@@ -69,6 +69,11 @@ Alleen via omgevingsvariabelen (lokaal: `.env.local`, nooit in Git). Overzicht i
 - Beheerder: alles. Manager: alleen onderdelen van de eigen vestiging (ook als de beheerder ze verborg); geen algemene onderdelen en geen hoofdstukken.
 - Afvinken uit (startstand van elke lijst): de lijst is een werkdocument zonder vinkjes, voortgang of Afronden; invulvelden (bestellen, voorraad) blijven en worden per dag bewaard.
 
+## Startscherm (Beheer)
+
+- Alleen beheerder: `Beheer → Startscherm`. Per tegel (Inklokken, Handboek, Taken & checklists, Registraties) per rol een oogje: verborgen = tegel weg én onderdeel dicht voor die rol. De beheerder ziet altijd alles.
+- Inklokken: vul per vestiging de Nostradamus-link in (begint met `https://`) en kies Bewaren. Leeg = knop "binnenkort". Iedereen ziet de link van de eigen vestiging.
+
 ## Deploy *(M5)*
 
 ## Back-up en herstel *(M5)*

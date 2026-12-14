@@ -3,6 +3,7 @@ import { vereisGebruiker } from "@/kern/auth/sessie";
 import { buttonVariants } from "@/kern/ui/button";
 import { Inhoudsvlak, Paginakop } from "@/kern/ui/kop";
 import { NietGevonden } from "@/kern/ui/niet-gevonden";
+import { magOnderdeel } from "@/kern/tegels";
 import { handboekBeheer } from "@/modules/handboek/service";
 import { Werkbalk } from "../../werkbalk";
 import { BeheerLijst, type BeheerGroep } from "../beheer-lijst";
@@ -13,7 +14,7 @@ import { BeheerLijst, type BeheerGroep } from "../beheer-lijst";
  */
 export default async function HandboekBeheer() {
   const gebruiker = await vereisGebruiker();
-  const data = await handboekBeheer(gebruiker.id);
+  const data = (await magOnderdeel(gebruiker.id, "handboek")) ? await handboekBeheer(gebruiker.id) : null;
   if (!data) {
     return (
       <>

@@ -6,6 +6,7 @@
  */
 import { revalidatePath } from "next/cache";
 import { actieGebruiker } from "@/kern/auth/sessie";
+import { vereisOnderdeel } from "@/kern/tegels";
 import { foutMelding } from "@/kern/fouten";
 import * as registraties from "@/modules/registraties/service";
 
@@ -15,6 +16,7 @@ async function voerUit<T>(fn: (gebruikerId: string) => Promise<T>): Promise<Uitk
   const gebruiker = await actieGebruiker();
   if (!gebruiker) return { ok: false, fout: "Geen toegang." };
   try {
+    await vereisOnderdeel(gebruiker.id, "registraties"); // verborgen onderdeel (SPEC §13.29)
     const data = await fn(gebruiker.id);
     revalidatePath("/registraties", "layout");
     return { ok: true, data };
