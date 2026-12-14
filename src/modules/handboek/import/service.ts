@@ -503,6 +503,13 @@ export async function bevestigImport(
       await tx.update(handboekPagina).set({ importSleutel: null }).where(eq(handboekPagina.id, id));
     }
 
+    // Volgorde vóór de import: nodig om pagina's die niet in Word staan op hun plek te houden.
+    const oud = await tx
+      .select({ id: handboekPagina.id, hoofdstukId: handboekPagina.hoofdstukId })
+      .from(handboekPagina)
+      .orderBy(asc(handboekPagina.volgorde), asc(handboekPagina.titel));
+    const inWord = new Set<string>();
+
     const volgordeIn = new Map<string, number>();
     for (const r of plan) {
       const hid = hoofdstukId.get(r.hoofdstuk)!;
@@ -522,6 +529,7 @@ export async function bevestigImport(
             importSleutel: r.sleutel,
           })
           .returning({ id: handboekPagina.id });
+        inWord.add(p!.id);
         const inhoud = geldigeInhoud(
           await bewaarAfbeeldingen(tx, gebruikerId, p!.id, bron.inhoud, word.afbeeldingen, opslag),
           r.titel,
@@ -539,6 +547,7 @@ export async function bevestigImport(
         continue;
       }
       const paginaId = r.paginaId!;
+      inWord.add(paginaId);
       const [p] = await tx.select().from(handboekPagina).where(eq(handboekPagina.id, paginaId));
       const plaats: Partial<typeof handboekPagina.$inferInsert> = {
         hoofdstukId: hid,
@@ -584,8 +593,35 @@ export async function bevestigImport(
       await tx.update(handboekPagina).set(plaats).where(eq(handboekPagina.id, paginaId));
     }
 
+    await houdLossePaginasOpHunPlek(tx, oud, inWord);
     return { importId, ...telling };
   });
+}
+
+/**
+ * Word bepaalt de volgorde (BESLUITEN 2026-12-14). Pagina's die niet in Word staan (zelf in de app
+ * gemaakt, verborgen of overgeslagen) blijven direct na de pagina die er vóór de import boven stond;
+ * zonder zo'n buur komen ze bovenaan. Daarna krijgt elk hoofdstuk weer de nummers 1, 2, 3…
+ */
+async function houdLossePaginasOpHunPlek(tx: Tx, oud: { id: string; hoofdstukId: string }[], inWord: Set<string>) {
+  const nu = await tx
+    .select({ id: handboekPagina.id, hoofdstukId: handboekPagina.hoofdstukId, volgorde: handboekPagina.volgorde })
+    .from(handboekPagina)
+    .orderBy(asc(handboekPagina.volgorde), asc(handboekPagina.titel));
+  for (const h of new Set(nu.map((p) => p.hoofdstukId))) {
+    const lijst = nu.filter((p) => p.hoofdstukId === h && inWord.has(p.id)).map((p) => p.id);
+    const vroeger = oud.filter((p) => p.hoofdstukId === h).map((p) => p.id);
+    for (const [i, id] of vroeger.entries()) {
+      if (inWord.has(id)) continue;
+      const buur = vroeger.slice(0, i).findLast((x) => lijst.includes(x));
+      lijst.splice(buur ? lijst.indexOf(buur) + 1 : 0, 0, id);
+    }
+    for (const [i, id] of lijst.entries()) {
+      if (nu.find((p) => p.id === id)!.volgorde !== i + 1) {
+        await tx.update(handboekPagina).set({ volgorde: i + 1 }).where(eq(handboekPagina.id, id));
+      }
+    }
+  }
 }
 
 // ---------------------------------------------------------------- publiceren en overzicht

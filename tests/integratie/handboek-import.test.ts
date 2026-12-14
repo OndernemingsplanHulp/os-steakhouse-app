@@ -438,6 +438,24 @@ describe("herimport", () => {
     const s2 = (await paginaWeergave(b.managerHhw, sluiten))!;
     expect(s2.isConcept).toBe(true);
     expect(JSON.stringify(s2.versie.inhoud)).toContain("Aangepast in de app.");
+
+    // Volgorde = Word; pagina's buiten Word (verdwenen, overgeslagen) blijven onder hun vorige buur.
+    const volgorde = await withGebruiker(b.beheerder, (tx) =>
+      tx
+        .select({ titel: handboekPagina.titel, volgorde: handboekPagina.volgorde })
+        .from(handboekPagina)
+        .where(eq(handboekPagina.hoofdstukId, balie.id))
+        .orderBy(handboekPagina.volgorde),
+    );
+    expect(volgorde.map((p) => p.titel)).toEqual([
+      "Testpagina sluiten Heerhugowaard",
+      "Testpagina Heiloo en Heerhugowaard",
+      "Testpagina verdwijnt later",
+      "Testpagina is hernoemd",
+      "Testpagina tabel",
+      "Testpagina nieuw",
+    ]);
+    expect(volgorde.map((p) => p.volgorde)).toEqual([1, 2, 3, 4, 5, 6]);
   });
 
   it("een volgende herimport herkent de hernoemde en verplaatste pagina's direct", async () => {
