@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { metNummer } from "@/modules/handboek/nummering";
 import { vereisGebruiker } from "@/kern/auth/sessie";
 import { buttonVariants } from "@/kern/ui/button";
 import { Inhoudsvlak, Paginakop } from "@/kern/ui/kop";
@@ -25,7 +26,7 @@ export default async function HandboekBeheer() {
   const pagina = (p: (typeof data.hoofdstukken)[number]["paginas"][number]) => ({
     id: p.id,
     soort: "pagina" as const,
-    naam: p.titel,
+    naam: metNummer(p.nummer, p.titel),
     label: p.vestigingNaam ?? "Algemeen",
     concept: p.status === "concept" ? "Concept" : p.status === "wijzigingen" ? "Wijzigingen niet gepubliceerd" : undefined,
     verborgen: p.verborgen,
@@ -39,7 +40,7 @@ export default async function HandboekBeheer() {
           rijen: data.hoofdstukken.map((h) => ({
             id: h.id,
             soort: "hoofdstuk" as const,
-            naam: h.naam,
+            naam: metNummer(h.nummer, h.naam),
             sub: `${h.paginas.length} ${h.paginas.length === 1 ? "pagina" : "pagina's"}`,
             verborgen: h.verborgen,
             magVerbergen: true,
@@ -48,7 +49,7 @@ export default async function HandboekBeheer() {
           })),
         },
       ]
-    : data.hoofdstukken.map((h) => ({ titel: h.naam, rijen: h.paginas.map(pagina) }));
+    : data.hoofdstukken.map((h) => ({ titel: metNummer(h.nummer, h.naam), rijen: h.paginas.map(pagina) }));
 
   return (
     <>

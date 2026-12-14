@@ -6,6 +6,7 @@
  * zijn append-only.
  */
 import "server-only";
+import { nummering } from "./nummering";
 import { randomUUID } from "node:crypto";
 import { and, asc, desc, eq, ilike, inArray, isNotNull, isNull, max, or, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
@@ -133,6 +134,7 @@ export type HoofdstukKaart = {
   icoon: string;
   gearchiveerd: boolean;
   verborgen: boolean;
+  nummer: string | null;
   aantalPaginas: number;
 };
 
@@ -158,6 +160,7 @@ export async function hoofdstukken(gebruikerId: string) {
       icoon: h.icoon,
       gearchiveerd: h.gearchiveerd,
       verborgen: h.verborgen,
+      nummer: h.nummer,
       aantalPaginas: telling.get(h.id) ?? 0,
     }));
     // Wie pagina's mag maken, ziet ook lege hoofdstukken (om er een pagina in te zetten).
@@ -168,6 +171,7 @@ export async function hoofdstukken(gebruikerId: string) {
 export type PaginaRegel = {
   id: string;
   titel: string;
+  nummer: string | null;
   vestigingId: string | null;
   vestigingNaam: string | null;
   gepubliceerd: boolean;
@@ -205,6 +209,7 @@ async function paginaLijst(tx: Tx, t: readonly RolToewijzing[], hoofdstukId: str
     .select({
       id: handboekPagina.id,
       titel: handboekPagina.titel,
+      nummer: handboekPagina.nummer,
       vestigingId: handboekPagina.vestigingId,
       vestigingNaam: vestiging.naam,
       gepubliceerdeVersieId: handboekPagina.gepubliceerdeVersieId,
@@ -224,6 +229,7 @@ async function paginaLijst(tx: Tx, t: readonly RolToewijzing[], hoofdstukId: str
     return {
       id: r.id,
       titel: r.titel,
+      nummer: r.nummer,
       vestigingId: r.vestigingId,
       vestigingNaam: r.vestigingNaam,
       gepubliceerd: r.gepubliceerdeVersieId !== null,
@@ -238,8 +244,9 @@ async function paginaLijst(tx: Tx, t: readonly RolToewijzing[], hoofdstukId: str
 export type NavigatieSectie = {
   id: string;
   naam: string;
+  nummer: string | null;
   icoon: string;
-  paginas: { id: string; titel: string; vestigingCode: string | null; concept: boolean }[];
+  paginas: { id: string; titel: string; nummer: string | null; vestigingCode: string | null; concept: boolean }[];
 };
 
 /**
@@ -253,6 +260,7 @@ export async function navigatie(gebruikerId: string) {
       .select({
         id: handboekHoofdstuk.id,
         naam: handboekHoofdstuk.naam,
+        nummer: handboekHoofdstuk.nummer,
         icoon: handboekHoofdstuk.icoon,
       })
       .from(handboekHoofdstuk)
@@ -272,6 +280,7 @@ export async function navigatie(gebruikerId: string) {
         id: handboekPagina.id,
         hoofdstukId: handboekPagina.hoofdstukId,
         titel: handboekPagina.titel,
+        nummer: handboekPagina.nummer,
         vestigingId: handboekPagina.vestigingId,
         vestigingCode: vestiging.code,
         laatsteNr: laatste.nr,
@@ -289,6 +298,7 @@ export async function navigatie(gebruikerId: string) {
       lijst.push({
         id: p.id,
         titel: p.titel,
+        nummer: p.nummer,
         vestigingCode: p.vestigingCode,
         concept: magWijzigen(t, p.vestigingId) && (p.gepubliceerdNr === null || (p.laatsteNr ?? 0) > p.gepubliceerdNr),
       });
@@ -307,6 +317,7 @@ const zoekSchema = z.string().trim().min(2).max(100);
 export type Zoekresultaat = {
   paginaId: string;
   titel: string;
+  nummer: string | null;
   hoofdstukNaam: string;
   vestigingNaam: string | null;
   fragment: string;
@@ -355,6 +366,7 @@ export async function zoek(gebruikerId: string, term: string): Promise<Zoekresul
       .select({
         paginaId: handboekPagina.id,
         titel: handboekVersie.titel,
+        nummer: handboekPagina.nummer,
         hoofdstukNaam: handboekHoofdstuk.naam,
         vestigingNaam: vestiging.naam,
         teksten,
@@ -380,6 +392,7 @@ export async function zoek(gebruikerId: string, term: string): Promise<Zoekresul
     return rijen.map((r) => ({
       paginaId: r.paginaId,
       titel: r.titel,
+      nummer: r.nummer,
       hoofdstukNaam: r.hoofdstukNaam,
       vestigingNaam: r.vestigingNaam,
       fragment: fragmentRond(platteTekst(r.teksten), q),
@@ -435,6 +448,7 @@ export async function paginaWeergave(gebruikerId: string, paginaId: string) {
       pagina: {
         id: p.pagina.id,
         titel: p.pagina.titel,
+        nummer: p.pagina.nummer,
         hoofdstukId: p.pagina.hoofdstukId,
         hoofdstukNaam: p.hoofdstukNaam,
         vestigingId: p.pagina.vestigingId,
@@ -555,6 +569,7 @@ export async function maakHoofdstuk(gebruikerId: string, invoer: HoofdstukInvoer
       .insert(handboekHoofdstuk)
       .values({ ...data, volgorde: (hoogste ?? 0) + 1 })
       .returning({ id: handboekHoofdstuk.id });
+    await hernummer(tx, gebruikerId);
     return h!;
   });
 }
@@ -566,6 +581,7 @@ export async function wijzigHoofdstuk(gebruikerId: string, hoofdstukId: string, 
     vereisRecht(await rolToewijzingen(tx, gebruikerId), "algemeen.bewerken", null);
     const r = await tx.update(handboekHoofdstuk).set(data).where(eq(handboekHoofdstuk.id, hid)).returning();
     if (r.length === 0) throw new GeenToegangFout();
+    await hernummer(tx, gebruikerId);
   });
 }
 
@@ -580,6 +596,7 @@ export async function verplaatsHoofdstuk(gebruikerId: string, hoofdstukId: strin
     await herorden(lijst.map((r) => r.id), hid, richting, (rid, volgorde) =>
       tx.update(handboekHoofdstuk).set({ volgorde }).where(eq(handboekHoofdstuk.id, rid)),
     );
+    await hernummer(tx, gebruikerId);
   });
 }
 
@@ -596,6 +613,7 @@ export async function zetHoofdstukGearchiveerd(gebruikerId: string, hoofdstukId:
       if (aantal > 0) throw new GebruikersFout("Dit hoofdstuk heeft nog pagina's. Archiveer of verplaats die eerst.");
     }
     await tx.update(handboekHoofdstuk).set({ gearchiveerd }).where(eq(handboekHoofdstuk.id, hid));
+    await hernummer(tx, gebruikerId);
   });
 }
 
@@ -611,6 +629,42 @@ async function herorden(
   if (j < 0 || j >= ids.length) return;
   [ids[i], ids[j]] = [ids[j]!, ids[i]!];
   for (const [volgorde, rid] of ids.entries()) await zet(rid, volgorde + 1);
+}
+
+// ---------------------------------------------------------------- sectienummering
+
+/**
+ * Sectienummers opnieuw bepalen (nummering.ts) en opslaan. Alleen als beheerder: die ziet de hele
+ * structuur. Wijzigt een manager iets aan de structuur, dan volgt het nummer bij de volgende
+ * wijziging door een beheerder.
+ */
+export async function hernummer(tx: Tx, gebruikerId: string) {
+  if (!isBeheerder(await rolToewijzingen(tx, gebruikerId))) return;
+  const hfd = await tx
+    .select({ id: handboekHoofdstuk.id, naam: handboekHoofdstuk.naam, nummer: handboekHoofdstuk.nummer, telt: sql<boolean>`not (${handboekHoofdstuk.gearchiveerd} or ${handboekHoofdstuk.verborgen})` })
+    .from(handboekHoofdstuk)
+    .orderBy(asc(handboekHoofdstuk.volgorde), asc(handboekHoofdstuk.naam));
+  const pag = await tx
+    .select({
+      id: handboekPagina.id,
+      hoofdstukId: handboekPagina.hoofdstukId,
+      titel: handboekPagina.titel,
+      vestigingNaam: vestiging.naam,
+      nummer: handboekPagina.nummer,
+      telt: sql<boolean>`not (${handboekPagina.gearchiveerd} or ${handboekPagina.verborgen})`,
+    })
+    .from(handboekPagina)
+    .leftJoin(vestiging, eq(vestiging.id, handboekPagina.vestigingId))
+    .orderBy(asc(handboekPagina.volgorde), asc(handboekPagina.titel));
+  const nummers = nummering(hfd.filter((h) => h.telt), pag.filter((p) => p.telt));
+  for (const h of hfd) {
+    const n = nummers.get(h.id) ?? null;
+    if (n !== h.nummer) await tx.update(handboekHoofdstuk).set({ nummer: n }).where(eq(handboekHoofdstuk.id, h.id));
+  }
+  for (const p of pag) {
+    const n = nummers.get(p.id) ?? null;
+    if (n !== p.nummer) await tx.update(handboekPagina).set({ nummer: n }).where(eq(handboekPagina.id, p.id));
+  }
 }
 
 // ---------------------------------------------------------------- pagina's beheren
@@ -640,6 +694,7 @@ export async function maakPagina(gebruikerId: string, invoer: z.input<typeof nie
       inhoud: LEGE_INHOUD,
       gewijzigdDoor: gebruikerId,
     });
+    await hernummer(tx, gebruikerId);
     return p!;
   });
 }
@@ -675,6 +730,7 @@ export async function slaPaginaOp(gebruikerId: string, paginaId: string, invoer:
       .returning({ id: handboekVersie.id, versienummer: handboekVersie.versienummer });
     if (!p.gepubliceerdeVersieId) {
       await tx.update(handboekPagina).set({ titel: data.titel }).where(eq(handboekPagina.id, p.id));
+      await hernummer(tx, gebruikerId);
     }
     return v!;
   });
@@ -697,6 +753,7 @@ export async function publiceer(gebruikerId: string, paginaId: string, versieId:
       .set({ gepubliceerdeVersieId: v.id, titel: v.titel })
       .where(eq(handboekPagina.id, p.id));
     await tx.insert(handboekPublicatie).values({ paginaId: p.id, versieId: v.id, actie: "gepubliceerd", door: gebruikerId });
+    await hernummer(tx, gebruikerId);
   });
 }
 
@@ -757,6 +814,7 @@ export async function wijzigPaginaInstellingen(
     vereisRecht(t, bewerkRecht(p.vestigingId), p.vestigingId);
     vereisRecht(t, bewerkRecht(data.vestigingId), data.vestigingId);
     await tx.update(handboekPagina).set(data).where(eq(handboekPagina.id, p.id));
+    await hernummer(tx, gebruikerId);
   });
 }
 
@@ -773,6 +831,7 @@ export async function verplaatsPagina(gebruikerId: string, paginaId: string, ric
     await herorden(lijst.map((r) => r.id), p.id, richting, (rid, volgorde) =>
       tx.update(handboekPagina).set({ volgorde }).where(eq(handboekPagina.id, rid)),
     );
+    await hernummer(tx, gebruikerId);
   });
 }
 
@@ -783,6 +842,7 @@ export async function zetPaginaGearchiveerd(gebruikerId: string, paginaId: strin
     vereisRecht(await rolToewijzingen(tx, gebruikerId), "algemeen.bewerken", null);
     const p = await paginaOfFout(tx, paginaId);
     await tx.update(handboekPagina).set({ gearchiveerd }).where(eq(handboekPagina.id, p.id));
+    await hernummer(tx, gebruikerId);
   });
 }
 
@@ -803,6 +863,7 @@ export async function verwijder(gebruikerId: string, invoer: { paginas?: string[
       await tx.update(handboekPagina).set({ gearchiveerd: true }).where(inArray(handboekPagina.hoofdstukId, i.hoofdstukken));
       await tx.update(handboekHoofdstuk).set({ gearchiveerd: true }).where(inArray(handboekHoofdstuk.id, i.hoofdstukken));
     }
+    await hernummer(tx, gebruikerId);
     return null;
   });
 }
@@ -817,6 +878,7 @@ export async function zetHoofdstukVerborgen(gebruikerId: string, invoer: z.input
   return withGebruiker(gebruikerId, async (tx) => {
     vereisRecht(await rolToewijzingen(tx, gebruikerId), "algemeen.bewerken", null);
     await tx.update(handboekHoofdstuk).set({ verborgen: i.verborgen }).where(inArray(handboekHoofdstuk.id, i.ids));
+    await hernummer(tx, gebruikerId);
     return null;
   });
 }
@@ -829,6 +891,7 @@ export async function zetPaginaVerborgen(gebruikerId: string, invoer: z.input<ty
     const rijen = await tx.select().from(handboekPagina).where(inArray(handboekPagina.id, i.ids));
     if (rijen.length !== new Set(i.ids).size || rijen.some((p) => !magWijzigen(t, p.vestigingId))) throw new GeenToegangFout();
     await tx.update(handboekPagina).set({ verborgen: i.verborgen }).where(inArray(handboekPagina.id, i.ids));
+    await hernummer(tx, gebruikerId);
     return null;
   });
 }
@@ -836,8 +899,9 @@ export async function zetPaginaVerborgen(gebruikerId: string, invoer: z.input<ty
 export type BeheerHoofdstuk = {
   id: string;
   naam: string;
+  nummer: string | null;
   verborgen: boolean;
-  paginas: { id: string; titel: string; vestigingNaam: string | null; verborgen: boolean; status: PaginaStatus }[];
+  paginas: { id: string; titel: string; nummer: string | null; vestigingNaam: string | null; verborgen: boolean; status: PaginaStatus }[];
 };
 /** concept = nooit gepubliceerd; wijzigingen = gepubliceerd met een nieuwer concept. */
 export type PaginaStatus = "concept" | "wijzigingen" | "gepubliceerd";
@@ -866,6 +930,7 @@ export async function handboekBeheer(gebruikerId: string) {
         id: handboekPagina.id,
         hoofdstukId: handboekPagina.hoofdstukId,
         titel: handboekPagina.titel,
+        nummer: handboekPagina.nummer,
         vestigingNaam: vestiging.naam,
         verborgen: handboekPagina.verborgen,
         laatsteNr: laatste.nr,
@@ -881,12 +946,14 @@ export async function handboekBeheer(gebruikerId: string) {
       .map((h) => ({
         id: h.id,
         naam: h.naam,
+        nummer: h.nummer,
         verborgen: h.verborgen,
         paginas: paginas
           .filter((p) => p.hoofdstukId === h.id)
           .map((p) => ({
             id: p.id,
             titel: p.titel,
+            nummer: p.nummer,
             vestigingNaam: p.vestigingNaam,
             verborgen: p.verborgen,
             status: (p.gepubliceerdNr === null ? "concept" : (p.laatsteNr ?? 0) > p.gepubliceerdNr ? "wijzigingen" : "gepubliceerd") as PaginaStatus,

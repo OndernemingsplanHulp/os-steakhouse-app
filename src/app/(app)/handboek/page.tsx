@@ -3,6 +3,7 @@ import { Settings2 } from "lucide-react";
 import { vereisGebruiker } from "@/kern/auth/sessie";
 import { buttonVariants } from "@/kern/ui/button";
 import { Inhoudsvlak, Paginakop } from "@/kern/ui/kop";
+import { metNummer } from "@/modules/handboek/nummering";
 import { hoofdstukken } from "@/modules/handboek/service";
 import { Tegel, Tegels } from "../tegel";
 import { HandboekWerkbalk } from "./handboek-werkbalk";
@@ -47,7 +48,7 @@ export default async function Handboek() {
             {lijst.map((h) => (
               <li key={h.id} className={h.gearchiveerd || h.verborgen ? "opacity-50" : undefined}>
                 <Tegel
-                  titel={h.gearchiveerd ? `${h.naam} (gearchiveerd)` : h.verborgen ? `${h.naam} (verborgen)` : h.naam}
+                  titel={`${metNummer(h.nummer, h.naam)}${h.gearchiveerd ? " (gearchiveerd)" : h.verborgen ? " (verborgen)" : ""}`}
                   icoon={<HoofdstukIcoon naam={h.icoon} />}
                   href={`/handboek/${h.id}`}
                 />

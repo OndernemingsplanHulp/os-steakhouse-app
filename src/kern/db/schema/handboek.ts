@@ -33,6 +33,8 @@ export const handboekHoofdstuk = pgTable("handboek_hoofdstuk", {
   volgorde: integer().notNull().default(0),
   gearchiveerd: boolean().notNull().default(false),
   verborgen: boolean().notNull().default(false),
+  // Sectienummer ("3"), bijgewerkt bij elke structuurwijziging door een beheerder (nummering.ts).
+  nummer: text(),
   aangemaaktOp: tijd().notNull().defaultNow(),
 });
 
@@ -50,6 +52,8 @@ export const handboekPagina = pgTable(
     gepubliceerdeVersieId: uuid().references((): AnyPgColumn => handboekVersie.id),
     gearchiveerd: boolean().notNull().default(false),
     verborgen: boolean().notNull().default(false),
+    // Sectienummer ("3.1.2"), bijgewerkt bij elke structuurwijziging door een beheerder (nummering.ts).
+    nummer: text(),
     aangemaaktDoor: text()
       .notNull()
       .references(() => gebruiker.id),

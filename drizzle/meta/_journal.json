@@ -120,6 +120,13 @@
       "when": 1797247825609,
       "tag": "0016_verwijderen_alleen_beheerder",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797248166932,
+      "tag": "0017_sectienummer",
+      "breakpoints": true
     }
   ]
 }

@@ -23,6 +23,7 @@ import {
   herstel,
   hoofdstukken,
   hoofdstukMetPaginas,
+  hernummer,
   maakHoofdstuk,
   maakPagina,
   navigatie,
@@ -639,6 +640,25 @@ describe("verwijderen (alleen beheerder)", () => {
     } finally {
       await zetHoofdstukGearchiveerd(b.beheerder, h.id, false);
       for (const p of h.paginas) await zetPaginaGearchiveerd(b.beheerder, p.id, false);
+    }
+  });
+});
+
+describe("sectienummering", () => {
+  it("beheerder: nummers worden bijgewerkt na een wijziging; manager ziet dezelfde nummers", async () => {
+    const h = await maakHoofdstuk(b.beheerder, { naam: "Testnummering", icoon: "boek" });
+    try {
+      const p = await maakPagina(b.beheerder, { hoofdstukId: h.id, vestigingId: null, titel: "Testonderwerp" });
+      const nav = await navigatie(b.beheerder);
+      const s = nav.secties.find((x) => x.id === h.id)!;
+      expect(s.nummer).toMatch(/^\d+$/);
+      expect(s.paginas.find((x) => x.id === p.id)!.nummer).toBe(`${s.nummer}.1`);
+      // Een gewone gebruiker kan de nummering niet zelf bijwerken (geen beheerder): verandert niets.
+      await withGebruiker(b.managerHhw, (tx) => hernummer(tx, b.managerHhw));
+      const na = await navigatie(b.beheerder);
+      expect(na.secties.find((x) => x.id === h.id)!.nummer).toBe(s.nummer);
+    } finally {
+      await verwijder(b.beheerder, { hoofdstukken: [h.id] });
     }
   });
 });

@@ -47,3 +47,4 @@ Eén regel per afgeronde taak. Nieuwste onderaan.
 | 2026-12-14 | M1 | Handboekimport: pagina's buiten Word blijven onder hun vorige buur en hoofdstukken worden doorgenummerd (test); volgorde na import van 14-12 lokaal rechtgezet, 46 pagina's zonder placeholder gepubliceerd, 17 oude pagina's verborgen |
 | 2026-12-14 | M1 | Verwijzingen naar Taken & checklists (lijst of takenoverzicht), knop Verwijderen voor beheerder (pagina, hoofdstuk, selectie), import stelt voor vervangen algemene pagina's weg te halen; 14 vervangen pagina's lokaal opgeruimd; tests |
 | 2026-12-14 | M1 | Verwijderen en terugzetten van handboekpagina's alleen door beheerder (code + databasetrigger), verwijderde pagina's onzichtbaar voor anderen; tests |
+| 2026-12-14 | M1 | Sectienummering in het handboek (1, 3.1, 3.1.1 per vestiging; Leeswijzer zonder nummer), testhoofdstuk verwijderd; tests |

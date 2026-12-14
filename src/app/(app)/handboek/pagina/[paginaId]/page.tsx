@@ -6,6 +6,7 @@ import { buttonVariants } from "@/kern/ui/button";
 import { datumTijd } from "@/kern/ui/datum";
 import { Inhoudsvlak } from "@/kern/ui/kop";
 import { BereikLabel, StatusLabel } from "@/kern/ui/labels";
+import { metNummer } from "@/modules/handboek/nummering";
 import { hoofdstukken, paginaWeergave, vestigingenVoorBereik } from "@/modules/handboek/service";
 import { registratieVerwijzingen } from "@/modules/registraties/service";
 import { withGebruiker } from "@/kern/db/withGebruiker";
@@ -81,7 +82,7 @@ export default async function Pagina({ params }: PageProps<"/handboek/pagina/[pa
               {pagina.verborgen && <StatusLabel status="verborgen" />}
             </span>
             <h1 className="text-[28px] leading-tight sm:text-[34px] font-bold tracking-tight">
-              {versie.titel}
+              {metNummer(pagina.nummer, versie.titel)}
             </h1>
             <p className="text-sm text-muted-foreground">
               Bijgewerkt op {datumTijd(versie.gewijzigdOp)}
@@ -100,7 +101,7 @@ export default async function Pagina({ params }: PageProps<"/handboek/pagina/[pa
               href={`/handboek/pagina/${vorige.id}`}
               className="flex min-h-12 min-w-0 items-center rounded-lg px-1 text-messing hover:underline"
             >
-              <span className="truncate">‹ {vorige.titel}</span>
+              <span className="truncate">‹ {metNummer(vorige.nummer, vorige.titel)}</span>
             </Link>
           ) : (
             <span />
@@ -110,7 +111,7 @@ export default async function Pagina({ params }: PageProps<"/handboek/pagina/[pa
               href={`/handboek/pagina/${volgende.id}`}
               className="flex min-h-12 min-w-0 items-center rounded-lg px-1 text-right text-messing hover:underline"
             >
-              <span className="truncate">{volgende.titel} ›</span>
+              <span className="truncate">{metNummer(volgende.nummer, volgende.titel)} ›</span>
             </Link>
           )}
         </nav>

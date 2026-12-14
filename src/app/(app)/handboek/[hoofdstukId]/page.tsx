@@ -5,6 +5,7 @@ import { vereisGebruiker } from "@/kern/auth/sessie";
 import { Inhoudsvlak, Paginakop } from "@/kern/ui/kop";
 import { BereikLabel, StatusLabel } from "@/kern/ui/labels";
 import { cn } from "@/kern/ui/utils";
+import { metNummer } from "@/modules/handboek/nummering";
 import { hoofdstukMetPaginas, vestigingenVoorBereik } from "@/modules/handboek/service";
 import { ActieKnop } from "../actie-knop";
 import { terugUitArchiefPaginaActie, verplaatsPaginaActie } from "../acties";
@@ -30,7 +31,7 @@ export default async function Hoofdstuk({ params }: PageProps<"/handboek/[hoofds
       <HandboekWerkbalk terug="/handboek" titel="Sectie beheren" acties={beheerder && <ImportKnop />} />
       <Inhoudsvlak>
         <Paginakop
-          titel={hoofdstuk.naam}
+          titel={metNummer(hoofdstuk.nummer, hoofdstuk.naam)}
           onder={
             <div className="flex items-center gap-2 text-muted-foreground">
               <HoofdstukIcoon naam={hoofdstuk.icoon} className="size-5 text-messing" />
@@ -52,7 +53,7 @@ export default async function Hoofdstuk({ params }: PageProps<"/handboek/[hoofds
                   className="flex min-h-16 flex-1 items-center justify-between gap-3 rounded-xl bg-card px-4 py-3 transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/60"
                 >
                   <span className="flex min-w-0 flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-3">
-                    <span className="font-medium">{p.titel}</span>
+                    <span className="font-medium">{metNummer(p.nummer, p.titel)}</span>
                     <span className="flex flex-wrap gap-2">
                       <BereikLabel vestigingNaam={p.vestigingNaam} />
                       {p.heeftConcept && <StatusLabel status="concept" />}

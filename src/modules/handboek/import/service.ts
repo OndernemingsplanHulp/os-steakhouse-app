@@ -23,6 +23,7 @@ import { standaardOpslag, type Opslag } from "@/kern/opslag";
 import { GeenToegangFout, isBeheerder } from "@/kern/rechten";
 import { rolToewijzingen } from "@/kern/rechten/toewijzingen";
 import { inhoudSchema, type InhoudNode } from "../inhoud";
+import { hernummer } from "../service";
 import {
   AFBEELDING_PREFIX,
   leesWord,
@@ -601,6 +602,7 @@ export async function bevestigImport(
     const weg = voorbeeld.verdwenen.filter((v) => v.weghalen).map((v) => v.id);
     if (weg.length) await tx.update(handboekPagina).set({ gearchiveerd: true }).where(inArray(handboekPagina.id, weg));
     await houdLossePaginasOpHunPlek(tx, oud, inWord);
+    await hernummer(tx, gebruikerId);
     return { importId, ...telling };
   });
 }

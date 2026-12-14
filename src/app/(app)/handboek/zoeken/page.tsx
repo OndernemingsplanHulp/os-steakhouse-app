@@ -4,6 +4,7 @@ import { z } from "zod";
 import { vereisGebruiker } from "@/kern/auth/sessie";
 import { Inhoudsvlak, Paginakop } from "@/kern/ui/kop";
 import { BereikLabel } from "@/kern/ui/labels";
+import { metNummer } from "@/modules/handboek/nummering";
 import { zoek } from "@/modules/handboek/service";
 import { HandboekWerkbalk } from "../handboek-werkbalk";
 
@@ -70,7 +71,7 @@ export default async function Zoeken({ searchParams }: PageProps<"/handboek/zoek
                 >
                   <span className="flex flex-wrap items-center gap-2.5 text-[17px] font-semibold">
                     <span>
-                      <Markeer tekst={r.titel} term={term} />
+                      <Markeer tekst={metNummer(r.nummer, r.titel)} term={term} />
                     </span>
                     <BereikLabel vestigingNaam={r.vestigingNaam} />
                   </span>

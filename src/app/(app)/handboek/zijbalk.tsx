@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { ChevronRight, LayoutGrid, Search } from "lucide-react";
 import { cn } from "@/kern/ui/utils";
+import { metNummer } from "@/modules/handboek/nummering";
 import type { NavigatieSectie } from "@/modules/handboek/service";
 import { HoofdstukIcoon } from "./icoon";
 
@@ -97,8 +98,8 @@ export function Zijbalk({ secties }: { secties: NavigatieSectie[] }) {
                     )}
                   >
                     <HoofdstukIcoon naam={s.icoon} className="size-5.5 shrink-0 text-messing" />
-                    <span className="truncate" title={s.naam}>
-                      {s.naam}
+                    <span className="truncate" title={metNummer(s.nummer, s.naam)}>
+                      {metNummer(s.nummer, s.naam)}
                     </span>
                   </Link>
                   {s.paginas.length > 0 && (
@@ -132,8 +133,8 @@ export function Zijbalk({ secties }: { secties: NavigatieSectie[] }) {
                                 "bg-secondary font-medium text-foreground before:absolute before:inset-y-3 before:left-6 before:w-0.75 before:rounded-full before:bg-messing",
                             )}
                           >
-                            <span className="min-w-0 flex-1 truncate" title={p.titel}>
-                              {p.titel}
+                            <span className="min-w-0 flex-1 truncate" title={metNummer(p.nummer, p.titel)}>
+                              {metNummer(p.nummer, p.titel)}
                             </span>
                             {p.vestigingCode && (
                               <span className="shrink-0 rounded-full border border-border px-1.5 text-[11px] text-muted-foreground">
