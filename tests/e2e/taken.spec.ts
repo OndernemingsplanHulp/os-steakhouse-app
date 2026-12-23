@@ -62,8 +62,9 @@ test("C: beheerder verbergt een lijst; de manager ziet hem niet meer, ook niet v
   await logIn(page, "beheerder");
   await page.goto("/beheer");
   await page.getByRole("link", { name: /Taken & checklists/ }).click();
-  await page.getByRole("link", { name: "Heiloo" }).click();
-  await expect(page.getByRole("link", { name: "Heiloo" })).toHaveAttribute("aria-current", "page");
+  await expect(page).toHaveURL(/\/beheer\/taken/);
+  await page.getByRole("link", { name: "Heiloo", exact: true }).click();
+  await expect(page.getByRole("link", { name: "Heiloo", exact: true })).toHaveAttribute("aria-current", "page");
   const oog = page.getByRole("button", { name: /^Test sluitlijst: zichtbaar/ });
   await oog.click();
   await expect(page.getByText('"Test sluitlijst" is verborgen voor managers.')).toBeVisible();

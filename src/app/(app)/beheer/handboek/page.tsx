@@ -59,10 +59,10 @@ export default async function HandboekBeheer() {
         acties={
           data.beheerder && (
             <>
-              <Link href="/beheer/handboek/hoofdstukken" className={buttonVariants({ variant: "tekst" })}>
+              <Link href="/beheer/handboek/hoofdstukken" className={buttonVariants({ variant: "tekst", className: "max-sm:px-2" })}>
                 Hoofdstukken
               </Link>
-              <Link href="/beheer/handboek/importeren" className={buttonVariants({ variant: "tekst" })}>
+              <Link href="/beheer/handboek/importeren" className={buttonVariants({ variant: "tekst", className: "max-sm:px-2" })}>
                 Importeren
               </Link>
             </>

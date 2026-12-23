@@ -109,7 +109,7 @@ test("C: manager past het eigen formulier aan; andere vestiging is niet bereikba
   // Alleen formulieren van de eigen vestiging.
   await expect(page.getByRole("link", { name: /Heiloo/ })).toHaveCount(0);
   await page.getByRole("link", { name: /FOH-logboek/ }).click();
-  await expect(page).toHaveURL(/\/registraties\/beheer\/[0-9a-f-]{36}$/);
+  await expect(page).toHaveURL(/\/beheer\/registraties\/[0-9a-f-]{36}$/);
   await page.getByLabel("Voertuigen (één per regel)").fill(auto);
   await page.getByRole("button", { name: "Publiceren", exact: true }).click();
   await page.getByRole("button", { name: "Ja, publiceren" }).click();

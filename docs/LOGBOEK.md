@@ -48,3 +48,4 @@ Eén regel per afgeronde taak. Nieuwste onderaan.
 | 2026-12-14 | M1 | Verwijzingen naar Taken & checklists (lijst of takenoverzicht), knop Verwijderen voor beheerder (pagina, hoofdstuk, selectie), import stelt voor vervangen algemene pagina's weg te halen; 14 vervangen pagina's lokaal opgeruimd; tests |
 | 2026-12-14 | M1 | Verwijderen en terugzetten van handboekpagina's alleen door beheerder (code + databasetrigger), verwijderde pagina's onzichtbaar voor anderen; tests |
 | 2026-12-14 | M1 | Sectienummering in het handboek (1, 3.1, 3.1.1 per vestiging; Leeswijzer zonder nummer), testhoofdstuk verwijderd; tests |
+| 2026-12-23 | M3 | E2e desktop nagelopen: twee verouderde tests hersteld, importscherm en startscherm groen; Beheer op de telefoon nagekeken, te brede werkbalk bij Handboek hersteld |
