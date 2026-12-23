@@ -160,7 +160,7 @@ export default async function TakenOverzicht({ params, searchParams }: Props) {
                         <ul className="overflow-hidden rounded-2xl bg-card" aria-label="Bestellen">
                           {bestel.map((b) => (
                             <li key={b.id} className="border-t border-border first:border-t-0">
-                              <LijstRegel l={b} href={lijstUrl(b)} dag={DAGNAMEN[dagIndex(data.datum)]} morgen={morgen} groep />
+                              <LijstRegel l={b} href={lijstUrl(b)} morgen={morgen} groep />
                             </li>
                           ))}
                         </ul>
@@ -169,7 +169,7 @@ export default async function TakenOverzicht({ params, searchParams }: Props) {
                   }
                   return (
                     <li key={l.id}>
-                      <LijstRegel l={l} href={lijstUrl(l)} dag={DAGNAMEN[dagIndex(data.datum)]} morgen={morgen} />
+                      <LijstRegel l={l} href={lijstUrl(l)} morgen={morgen} />
                     </li>
                   );
                 })}
@@ -208,10 +208,10 @@ export default async function TakenOverzicht({ params, searchParams }: Props) {
   );
 }
 
-function LijstRegel({ l, href, dag, morgen, groep }: { l: LijstStand; href: string; dag: string | undefined; morgen: string | undefined; groep?: boolean }) {
+function LijstRegel({ l, href, morgen, groep }: { l: LijstStand; href: string; morgen: string | undefined; groep?: boolean }) {
   const onder = !l.afvinken
     ? l.type === "dagkaart"
-      ? `Dagkaart van ${dag}`
+      ? l.groepen.join(", ")
       : TYPE_NAAM[l.type]
     : l.stand === "bezig" && l.laatst
       ? `Bijgewerkt ${tijd(l.laatst.op)} door ${l.laatst.naam}`

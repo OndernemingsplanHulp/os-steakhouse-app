@@ -55,3 +55,4 @@ Eén regel per afgeronde taak. Nieuwste onderaan.
 | 2026-12-23 | M3 | Taken & checklists: groepen in lijsten; bestellijsten keuken Heiloo samengevoegd tot één lijst zoals op papier (scherm, print, beheer); alle 7 dagen gelijk aan het Word-bestand |
 | 2026-12-23 | M3 | Dagkaart keuken Heiloo (2 bladen) en Heerhugowaard (1 blad) op scherm, print en in beheer; 908 regels over 7 dagen gelijk aan Word; handboeklink "Dagkaarten keuken" opent de kaart |
 | 2026-12-23 | M3 | Dagkaart Heiloo gesplitst in keuken en bestellen; opnieuw gelijk aan Word |
+| 2026-12-23 | M3 | Dagkaart hernoemd naar "Dagkaart MEP en taken"; overzicht toont de onderdelen van een dagkaart |

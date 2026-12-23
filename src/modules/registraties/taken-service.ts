@@ -21,6 +21,7 @@ import {
   MOMENTEN,
   normMelding,
   passendeTaakWaarden,
+  perGroep,
   regelInvoerSchema,
   regelsVoorDag,
   regelType,
@@ -93,6 +94,8 @@ export type LijstStand = {
   id: string;
   naam: string;
   type: Lijst["type"];
+  /** Namen van de groepen die op deze dag op de lijst staan. */
+  groepen: string[];
   afdeling: Lijst["afdeling"];
   moment: Lijst["moment"];
   voorMorgen: boolean;
@@ -157,6 +160,7 @@ export async function takenOverzicht(gebruikerId: string, code: string, datum?: 
         id: f.id,
         naam: f.naam,
         type: def.data.type,
+        groepen: perGroep(def.data, regelsVoorDag(def.data, d)).flatMap((g) => g.naam || []),
         afdeling: def.data.afdeling,
         moment: def.data.moment,
         voorMorgen: def.data.voorMorgen,
