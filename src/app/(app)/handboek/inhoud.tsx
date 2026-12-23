@@ -5,12 +5,12 @@ import { koppelVerwijzingen, type Verwijzing } from "./verwijzingen";
 
 /**
  * Toont handboekinhoud server-side als React-elementen (geen ruwe HTML): alleen de bekende
- * extensies worden weergegeven en React escapet alle tekst.
+ * extensies worden weergegeven en React escapet alle tekst. Zonder `verwijzingen`: de tekst zoals opgeslagen.
  */
-export function Inhoud({ inhoud, verwijzingen = [] }: { inhoud: InhoudNode; verwijzingen?: readonly Verwijzing[] }) {
+export function Inhoud({ inhoud, verwijzingen, toonOnbekend }: { inhoud: InhoudNode; verwijzingen?: readonly Verwijzing[]; toonOnbekend?: boolean }) {
   return (
     <div className="handboek-inhoud" data-testid="pagina-inhoud">
-      {renderToReactElement({ content: koppelVerwijzingen(inhoud, verwijzingen), extensions: handboekExtensies })}
+      {renderToReactElement({ content: verwijzingen ? koppelVerwijzingen(inhoud, verwijzingen, toonOnbekend) : inhoud, extensions: handboekExtensies })}
     </div>
   );
 }

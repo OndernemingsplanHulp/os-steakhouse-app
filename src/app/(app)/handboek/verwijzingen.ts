@@ -2,7 +2,8 @@
  * Verwijzingen vanuit het handboek naar registraties en werklijsten. Een alinea volgens de
  * afgesproken schrijfwijze "Verwijzing: Registraties → Naam (Vestiging)" of "Verwijzing: Taken &
  * checklists → Naam (Vestiging)" wordt bij het tonen een link naar dat formulier of die lijst van
- * die vestiging. Bestaat er geen werklijst met die naam, dan gaat de link naar het takenoverzicht
+ * die vestiging. Zonder "(Vestiging)" opent de regel de lijst van de eigen vestiging van de lezer; zo
+ * werkt een algemene pagina ook voor een nieuwe vestiging. Met vestiging geldt: bestaat er geen werklijst met die naam, dan gaat de link naar het takenoverzicht
  * van de vestiging. De opgeslagen pagina verandert niet; oude namen blijven werken. Zonder toegang
  * (of zonder treffer) blijft het gewone tekst.
  *
@@ -12,7 +13,7 @@ import type { InhoudNode } from "@/modules/handboek/inhoud";
 
 export type Verwijzing = { onderdeel: "registraties" | "taken"; namen: string[]; vestigingNamen: string[]; url: string };
 
-const PATROON = /^\s*Verwijzing:\s*(Registraties|Taken\s*(?:&|en)\s*checklists)\s*(?:→|->|>)\s*(.+?)\s*\(([^()]+)\)\s*\.?\s*$/i;
+const PATROON = /^\s*Verwijzing:\s*(Registraties|Taken\s*(?:&|en)\s*checklists)\s*(?:→|->|>)\s*(.+?)\s*(?:\(([^()]+)\))?\s*\.?\s*$/i;
 
 /** Vergelijkbaar maken: kleine letters, alle streepjes gelijk, enkele spaties. */
 export function normaliseer(s: string): string {
@@ -40,28 +41,46 @@ export function zoekVerwijzing(onderdeel: Verwijzing["onderdeel"], naam: string,
   return hier.find((x) => x.namen.some((y) => normaliseer(y) === n)) ?? hier.find((x) => x.namen.length === 0) ?? null;
 }
 
-/** Geeft een kopie van de inhoud met registratieverwijzingen als links. */
-export function koppelVerwijzingen(inhoud: InhoudNode, lijst: readonly Verwijzing[]): InhoudNode {
-  if (lijst.length === 0) return inhoud;
-  const loop = (n: InhoudNode): InhoudNode => {
+/**
+ * Zonder vestiging in de regel: de lijsten met die naam van elke vestiging van de lezer. De vestiging
+ * staat er alleen bij als de lezer er meer heeft; de echte naam alleen als één naam voor meer lijsten
+ * staat (bijv. "Openlijst front of house" voor voorkant en koude kant).
+ */
+function eigenVerwijzingen(onderdeel: Verwijzing["onderdeel"], naam: string, lijst: readonly Verwijzing[]): { tekst: string; url: string }[] {
+  const n = normaliseer(naam);
+  const vestigingen = [...new Set(lijst.map((x) => x.vestigingNamen[0]!))].sort((a, b) => a.localeCompare(b, "nl"));
+  return vestigingen.flatMap((v) => {
+    const hier = lijst.filter((x) => x.onderdeel === onderdeel && x.vestigingNamen[0] === v && x.namen.some((y) => normaliseer(y) === n));
+    return hier.map((x) => ({ tekst: (hier.length > 1 ? x.namen[0]! : naam) + (vestigingen.length > 1 ? ` (${v})` : ""), url: x.url }));
+  });
+}
+
+/**
+ * Geeft een kopie van de inhoud met verwijzingen als links. Een regel zonder vestiging verdwijnt als
+ * de lezer zo'n lijst niet heeft; met `toonOnbekend` (wie de pagina beheert) blijft hij als tekst staan.
+ */
+export function koppelVerwijzingen(inhoud: InhoudNode, lijst: readonly Verwijzing[], toonOnbekend = false): InhoudNode {
+  const loop = (n: InhoudNode): InhoudNode[] => {
     if (n.type === "paragraph") {
       const m = PATROON.exec(tekstVan(n));
-      const onderdeel = m && /^taken/i.test(m[1]!) ? "taken" : "registraties";
-      const doel = m ? zoekVerwijzing(onderdeel, m[2]!, m[3]!, lijst) : null;
-      if (!m || !doel) return n;
-      return {
+      if (!m) return [n];
+      const onderdeel = /^taken/i.test(m[1]!) ? "taken" : "registraties";
+      const [naam, vestiging] = [m[2]!, m[3]];
+      const doel = vestiging ? zoekVerwijzing(onderdeel, naam, vestiging, lijst) : null;
+      const links = vestiging ? (doel ? [{ tekst: `${naam} (${vestiging})`, url: doel.url }] : []) : eigenVerwijzingen(onderdeel, naam, lijst);
+      if (links.length === 0) return vestiging || toonOnbekend ? [n] : [];
+      return links.map((l) => ({
         ...n,
         content: [
           { type: "text", text: `Verwijzing: ${onderdeel === "taken" ? "Taken & checklists" : "Registraties"} → ` },
-          {
-            type: "text",
-            text: `${m[2]} (${m[3]})`,
-            marks: [{ type: "link", attrs: { href: doel.url, target: "_self", rel: null } }],
-          },
+          { type: "text", text: l.tekst, marks: [{ type: "link", attrs: { href: l.url, target: "_self", rel: null } }] },
         ],
-      };
+      }));
     }
-    return n.content ? { ...n, content: n.content.map(loop) } : n;
+    if (!n.content) return [n];
+    const content = n.content.flatMap(loop);
+    // Geen leeg opsommingsteken overhouden.
+    return content.length === 0 && n.content.length > 0 && /^(listItem|bulletList|orderedList)$/.test(n.type) ? [] : [{ ...n, content }];
   };
-  return loop(inhoud);
+  return loop(inhoud)[0]!;
 }

@@ -614,7 +614,7 @@ Excel-import valt buiten deze stap (eerst alleen het Word-handboek).
 > - Invullen: managers en beheerders (§13.18). Bewaren: voorlopig onbeperkt (§13.11).
 > - **Formulieren aanpassen** in de app: beheerder alles, vestigingsmanager de formulieren van de eigen vestiging (velden en secties toevoegen, wijzigen, verplaatsen, lijsten zoals voertuigen bijhouden, nieuw formulier zonder berekening). Velden die in een berekening zitten zijn vergrendeld. Publiceren = nieuwe formulierversie; eerdere registraties houden hun versie.
 > - Berekeningen per rekenmodel in code met tests (`src/modules/registraties/rekenen.ts`).
-> - Verwijzingen in het handboek naar een registratie (op naam, ook oude namen) worden bij het tonen gekoppeld aan het formulier van de vestiging van de lezer.
+> - Verwijzingen in het handboek naar een registratie (op naam, ook oude namen) worden bij het tonen gekoppeld aan het formulier van de vestiging van de lezer (ook naar Taken & checklists). **Op algemene pagina's staat geen vestiging in de regel** ("Verwijzing: Taken & checklists → Dagkaarten keuken"): de app opent de lijst van de eigen vestiging, bij meer vestigingen één regel per vestiging. Heeft de lezer die lijst niet (of is hij verborgen), dan verschijnt de regel niet; wie de pagina mag wijzigen ziet hem als gewone tekst. Eén naam mag voor meer lijsten staan (alias); dan staan de echte lijstnamen er.
 > - Nog niet gebouwd: Word-import van formulieren (fase 2), `managers_mogen_raadplegen`, foto, datum/tijd-velden, medewerkers als keuzelijst (§13.25).
 
 Doel: de twee concrete registraties van Os betrouwbaar vastleggen, terugvinden en herleidbaar corrigeren. Uitbreiden naar meer soorten (bijv. HACCP, schoonmaak) moet later kunnen **zonder herbouw**, maar wordt nu niet gebouwd.

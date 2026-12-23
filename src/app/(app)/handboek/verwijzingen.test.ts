@@ -49,4 +49,41 @@ describe("koppelVerwijzingen", () => {
     // Een registratienaam wordt geen werklijst en andersom.
     expect(link(koppelVerwijzingen(doc("Verwijzing: Registraties → Sluitlijst front of house (Heiloo)"), lijst))).toBeUndefined();
   });
+
+  describe("zonder vestiging in de regel", () => {
+    const hhw: Verwijzing[] = [
+      { onderdeel: "taken", namen: ["Openlijst voorkant", "Openlijst front of house"], vestigingNamen: ["Heerhugowaard", "HHW"], url: "/taken/hhw/5" },
+      { onderdeel: "taken", namen: ["Openlijst koude kant", "Openlijst front of house"], vestigingNamen: ["Heerhugowaard", "HHW"], url: "/taken/hhw/6" },
+      { onderdeel: "taken", namen: [], vestigingNamen: ["Heerhugowaard", "HHW"], url: "/taken/hhw" },
+      lijst[2]!,
+    ];
+    const hei = lijst.filter((v) => v.vestigingNamen.includes("HEI"));
+    const regels = (n: InhoudNode) => (n.content ?? []).map((p) => [p.content?.map((t) => t.text).join(""), p.content?.[1]?.marks?.[0]?.attrs?.href]);
+    const kas = doc("Verwijzing: Registraties → Kastellingsformulier");
+
+    it("opent de lijst van de eigen vestiging", () => {
+      expect(regels(koppelVerwijzingen(kas, hei))).toEqual([["Verwijzing: Registraties → Kastellingsformulier", "/registraties/hei/2"]]);
+      expect(regels(koppelVerwijzingen(kas, hhw))).toEqual([["Verwijzing: Registraties → Kastellingsformulier", "/registraties/hhw/3"]]);
+    });
+    it("toont bij meer vestigingen één regel per vestiging", () => {
+      expect(regels(koppelVerwijzingen(kas, [...hei, ...hhw]))).toEqual([
+        ["Verwijzing: Registraties → Kastellingsformulier (Heerhugowaard)", "/registraties/hhw/3"],
+        ["Verwijzing: Registraties → Kastellingsformulier (Heiloo)", "/registraties/hei/2"],
+      ]);
+    });
+    it("noemt de echte namen als één naam voor meer lijsten staat", () => {
+      expect(regels(koppelVerwijzingen(doc("Verwijzing: Taken & checklists → Openlijst front of house"), hhw))).toEqual([
+        ["Verwijzing: Taken & checklists → Openlijst voorkant", "/taken/hhw/5"],
+        ["Verwijzing: Taken & checklists → Openlijst koude kant", "/taken/hhw/6"],
+      ]);
+    });
+    it("laat de regel weg als de lezer die lijst niet heeft; wie beheert blijft hem zien", () => {
+      const d = doc("Uitleg", "Verwijzing: Taken & checklists → Sluitlijst front of house");
+      expect(koppelVerwijzingen(d, hhw)).toEqual(doc("Uitleg"));
+      expect(koppelVerwijzingen(d, [])).toEqual(doc("Uitleg"));
+      expect(koppelVerwijzingen(d, hhw, true)).toEqual(d);
+      const opsomming: InhoudNode = { type: "doc", content: [{ type: "bulletList", content: [{ type: "listItem", content: [d.content![1]!] }] }] };
+      expect(koppelVerwijzingen(opsomming, hhw)).toEqual({ type: "doc", content: [] });
+    });
+  });
 });

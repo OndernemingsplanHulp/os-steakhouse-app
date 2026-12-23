@@ -89,7 +89,7 @@ export default async function Pagina({ params }: PageProps<"/handboek/pagina/[pa
               {magWijzigen && ` door ${versie.gewijzigdDoor}`}
             </p>
           </header>
-          <Inhoud inhoud={versie.inhoud} verwijzingen={verwijzingen} />
+          <Inhoud inhoud={versie.inhoud} verwijzingen={verwijzingen} toonOnbekend={magWijzigen} />
         </article>
 
         <nav

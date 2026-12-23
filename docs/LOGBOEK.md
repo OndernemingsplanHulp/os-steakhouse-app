@@ -57,3 +57,4 @@ Eén regel per afgeronde taak. Nieuwste onderaan.
 | 2026-12-23 | M3 | Dagkaart Heiloo gesplitst in keuken en bestellen; opnieuw gelijk aan Word |
 | 2026-12-23 | M3 | Dagkaart hernoemd naar "Dagkaart MEP en taken"; overzicht toont de onderdelen van een dagkaart |
 | 2026-12-23 | M3 | Twee sluitlijsten keuken Heiloo samengevoegd tot "Sluitlijst keuken"; 23 regels gelijk aan Word |
+| 2026-12-23 | M1 | Handboekverwijzingen volgen de vestiging van de lezer; 15 algemene pagina's aangepast (7 gepubliceerd, 8 blijven concept) |
