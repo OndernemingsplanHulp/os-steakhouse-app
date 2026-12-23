@@ -1,4 +1,4 @@
-/** Startscherm (SPEC §10.4, variant 3 in docs/ontwerp/startpagina-voorstel-2.html): begroeting, Inklokken, kaarten per rol, tandwiel. */
+/** Startscherm (SPEC §10.4, variant 3 in docs/ontwerp/startpagina-voorstel-2.html): begroeting, Inklokken, kaarten per rol, Beheer. */
 import { expect, logIn, logUit, test, zijbalk } from "./fixtures";
 
 const kaartTitels = (page: import("@playwright/test").Page) =>
@@ -49,12 +49,13 @@ test("logo, persoonlijke begroeting, Inklokken en 'Wat wil je doen?' boven de ka
   expect(kop.y).toBeLessThan((await page.getByTestId("tegel").first().boundingBox())!.y);
 });
 
-test("beheerder: tandwiel rechtsboven opent Beheer met alle onderdelen", async ({ page }) => {
+test("beheerder: Beheer rechtsboven opent Beheer met alle onderdelen", async ({ page }) => {
   await logIn(page, "beheerder");
-  const tandwiel = page.getByRole("banner").getByRole("link", { name: "Beheer" });
+  const beheer = page.getByRole("banner").getByRole("link", { name: "Beheer" });
   const account = page.getByRole("button", { name: "Account" });
-  expect((await tandwiel.boundingBox())!.x).toBeLessThan((await account.boundingBox())!.x);
-  await tandwiel.click();
+  expect((await beheer.boundingBox())!.x).toBeLessThan((await account.boundingBox())!.x);
+  await expect(beheer).toHaveText("Beheer");
+  await beheer.click();
   await expect(page.getByRole("heading", { name: "Beheer", level: 1 })).toBeVisible();
   const lijst = page.getByRole("list", { name: "Beheeronderdelen" });
   await expect(lijst.getByRole("link")).toHaveCount(4);
@@ -66,7 +67,21 @@ test("beheerder: tandwiel rechtsboven opent Beheer met alle onderdelen", async (
   await expect(page.getByRole("heading", { name: "Hoofdstukken", level: 1 })).toBeVisible();
 });
 
-test("manager: tandwiel opent Beheer met alleen onderdelen van de eigen vestiging", async ({ page }) => {
+test("Beheer staat op elk overzicht als dezelfde tekstknop en opent dat onderdeel", async ({ page }) => {
+  const knop = page.getByRole("banner").getByRole("link", { name: "Beheer", exact: true });
+  await logIn(page, "beheerder");
+  for (const [url, doel] of [["/handboek", "/beheer/handboek"], ["/taken", "/beheer/taken"], ["/registraties", "/beheer/registraties"]] as const) {
+    await page.goto(url);
+    await expect(knop).toHaveText("Beheer");
+    await expect(knop).toHaveAttribute("href", doel);
+  }
+  await logUit(page);
+  await logIn(page, "managerHhw");
+  await page.goto("/handboek");
+  await expect(knop).toHaveAttribute("href", "/beheer/handboek");
+});
+
+test("manager: Beheer opent met alleen onderdelen van de eigen vestiging", async ({ page }) => {
   await logIn(page, "managerHhw");
   await page.getByRole("banner").getByRole("link", { name: "Beheer" }).click();
   const lijst = page.getByRole("list", { name: "Beheeronderdelen" });

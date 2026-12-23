@@ -3,6 +3,7 @@ import { Store } from "lucide-react";
 import { vereisGebruiker } from "@/kern/auth/sessie";
 import { NietGevonden } from "@/kern/ui/niet-gevonden";
 import { registratieVestigingen } from "@/modules/registraties/service";
+import { BeheerKnop } from "../beheer-knop";
 import { Tegel, Tegels } from "../tegel";
 import { Werkbalk } from "../werkbalk";
 
@@ -24,7 +25,7 @@ export default async function Registraties() {
   }
   return (
     <>
-      <Werkbalk terug="/" titel="Registraties" />
+      <Werkbalk terug="/" titel="Registraties" acties={<BeheerKnop href="/beheer/registraties" />} />
       <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col justify-center px-4 pt-6 pb-22 sm:px-12">
         <h1 className="mb-4 ml-1 text-sm font-medium text-muted-foreground">Kies een vestiging</h1>
         <Tegels label="Vestigingen">

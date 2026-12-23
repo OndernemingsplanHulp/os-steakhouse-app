@@ -1,13 +1,12 @@
 import Image from "next/image";
-import Link from "next/link";
-import { BarChart3, BookOpen, ClipboardList, ListChecks, Settings } from "lucide-react";
+import { BarChart3, BookOpen, ClipboardList, ListChecks } from "lucide-react";
 import { vereisGebruiker } from "@/kern/auth/sessie";
-import { isBeheerder, magIetsBeheren } from "@/kern/rechten";
+import { isBeheerder } from "@/kern/rechten";
 import { mijnToewijzingen } from "@/kern/rechten/eigen";
-import { buttonVariants } from "@/kern/ui/button";
 import { begroeting } from "@/kern/ui/datum";
 import { startscherm } from "@/kern/tegels";
 import { cn } from "@/kern/ui/utils";
+import { BeheerKnop } from "./beheer-knop";
 import { InklokKnop, Startkaart } from "./startkaart";
 import { Werkbalk } from "./werkbalk";
 
@@ -16,7 +15,7 @@ const lijn = { strokeWidth: 1.75 } as const;
 /**
  * Startscherm (SPEC §10.4, variant 3 in docs/ontwerp/startpagina-voorstel-2.html): op één middenas
  * logo, begroeting, Inklokken, "Wat wil je doen?" en de hoofdonderdelen 2×2 (manager: drie, de
- * laatste over de volle breedte). Beheer als tandwiel rechtsboven. Niet-gebouwd: "Binnenkort".
+ * laatste over de volle breedte). Beheer staat rechtsboven. Niet-gebouwd: "Binnenkort".
  */
 export default async function Startscherm() {
   const gebruiker = await vereisGebruiker();
@@ -33,20 +32,7 @@ export default async function Startscherm() {
 
   return (
     <>
-      <Werkbalk
-        acties={
-          magIetsBeheren(toewijzingen) && (
-            <Link
-              href="/beheer"
-              aria-label="Beheer"
-              title="Beheer"
-              className={cn(buttonVariants({ variant: "werkbalk", size: "icon" }), "text-muted-foreground")}
-            >
-              <Settings aria-hidden className="size-6" {...lijn} />
-            </Link>
-          )
-        }
-      />
+      <Werkbalk acties={<BeheerKnop />} />
       {/* Op tablet en desktop midden op het scherm (pb compenseert de werkbalk), op de telefoon bovenaan. */}
       <main className="flex w-full flex-1 flex-col px-4 pb-6 sm:justify-center sm:px-12 sm:pb-16">
         <div data-testid="startvak" className="mx-auto flex w-full max-w-[820px] flex-col">

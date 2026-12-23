@@ -1,9 +1,8 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Banknote, ClipboardList, NotebookPen } from "lucide-react";
 import { vereisGebruiker } from "@/kern/auth/sessie";
-import { buttonVariants } from "@/kern/ui/button";
 import { registratieVestigingen, vestigingFormulieren } from "@/modules/registraties/service";
+import { BeheerKnop } from "../../beheer-knop";
 import { Tegel, Tegels } from "../../tegel";
 import { Werkbalk } from "../../werkbalk";
 
@@ -33,13 +32,7 @@ export default async function VestigingRegistraties({ params }: PageProps<"/regi
       <Werkbalk
         terug={vestigingen.length > 1 ? "/registraties" : "/"}
         titel={`Registraties · ${data.vestiging.naam}`}
-        acties={
-          data.magBeheren && (
-            <Link href={`/beheer/registraties?vestiging=${code}`} className={buttonVariants({ variant: "tekst" })}>
-              Beheer
-            </Link>
-          )
-        }
+        acties={data.magBeheren && <BeheerKnop href={`/beheer/registraties?vestiging=${code}`} />}
       />
       <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col justify-center px-4 pt-6 pb-22 sm:px-12">
         <h1 className="sr-only">Registraties {data.vestiging.naam}</h1>

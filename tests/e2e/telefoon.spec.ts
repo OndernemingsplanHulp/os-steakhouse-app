@@ -22,7 +22,7 @@ test("handboek op de telefoon: zijbalk openen, pagina kiezen, zijbalk sluit", as
   ).toBeLessThanOrEqual(0);
 });
 
-test("startscherm op de telefoon: 2×2, tandwiel zichtbaar, alles in beeld zonder scrollen", async ({ page }) => {
+test("startscherm op de telefoon: 2×2, Beheer zichtbaar, alles in beeld zonder scrollen", async ({ page }) => {
   await logIn(page, "beheerder");
   await expect(page.getByRole("banner").getByRole("link", { name: "Beheer" })).toBeVisible();
   const vakken = await Promise.all(

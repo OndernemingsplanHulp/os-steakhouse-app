@@ -21,14 +21,14 @@ export function Tegel({
   extern?: boolean;
 }) {
   const basis =
-    "flex h-22 items-center gap-4 rounded-2xl bg-card px-6 text-left text-[17px] font-semibold transition-colors";
+    "flex h-full min-h-22 items-center gap-4 rounded-2xl bg-card px-6 py-3 text-left text-[17px] font-semibold transition-colors";
   const inhoud = (
     <>
       <span className="text-messing [&_svg]:size-7" aria-hidden>
         {icoon}
       </span>
       <span className="flex min-w-0 flex-col">
-        <h2 className="min-w-0 truncate">{titel}</h2>
+        <h2 className="line-clamp-2 min-w-0 leading-snug">{titel}</h2>
         {onder && <span className="truncate text-sm font-normal text-muted-foreground">{onder}</span>}
       </span>
     </>
@@ -65,7 +65,7 @@ export function Tegel({
 export function Tegels({ label, children }: { label: string; children: ReactNode }) {
   return (
     <nav aria-label={label}>
-      <ul className="grid grid-cols-[repeat(auto-fit,minmax(14rem,1fr))] gap-3.5">{children}</ul>
+      <ul className="grid grid-cols-[repeat(auto-fit,minmax(15.5rem,1fr))] gap-3.5">{children}</ul>
     </nav>
   );
 }

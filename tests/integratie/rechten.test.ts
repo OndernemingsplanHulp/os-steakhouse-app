@@ -65,7 +65,7 @@ describe("isBeheerder", () => {
   });
 });
 
-describe("magIetsBeheren (tandwiel op het startscherm)", () => {
+describe("magIetsBeheren (knop Beheer rechtsboven)", () => {
   it("beheerder en manager wel; medewerker en zonder rol niet", async () => {
     const { magIetsBeheren } = await import("@/kern/rechten");
     expect(magIetsBeheren(beheerder)).toBe(true);

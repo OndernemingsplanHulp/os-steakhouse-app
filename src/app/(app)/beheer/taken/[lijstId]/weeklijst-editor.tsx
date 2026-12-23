@@ -38,7 +38,7 @@ const veld = "h-12 w-full rounded-lg border border-input bg-background px-3 text
 
 function DagKnoppen({ dagen, zet, label }: { dagen: boolean[]; zet: (d: boolean[]) => void; label: string }) {
   return (
-    <div role="group" aria-label={label} className="flex flex-wrap gap-1.5">
+    <div role="group" aria-label={label} className="flex gap-1.5">
       {DAGEN.map((d, i) => (
         <button
           key={d}
@@ -47,7 +47,7 @@ function DagKnoppen({ dagen, zet, label }: { dagen: boolean[]; zet: (d: boolean[
           aria-label={DAGNAMEN[i]}
           onClick={() => zet(dagen.map((x, j) => (j === i ? !x : x)))}
           className={cn(
-            "h-12 w-12 rounded-lg border text-sm",
+            "h-12 min-w-0 max-w-12 flex-1 rounded-lg border text-sm",
             dagen[i] ? "border-messing bg-messing/15 font-semibold text-foreground" : "border-border text-muted-foreground",
           )}
         >
@@ -264,7 +264,7 @@ export function WeeklijstEditor(p: Props) {
         </p>
       )}
 
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
         {/* De weeklijst */}
         <section aria-labelledby="regels" className="flex flex-col gap-2">
           <h2 id="regels" className="sr-only">Regels</h2>
@@ -290,15 +290,16 @@ export function WeeklijstEditor(p: Props) {
                       <tr
                         key={r.id}
                         onClick={() => setGekozen(r.id)}
-                        className={cn("cursor-pointer border-t border-border hover:bg-secondary", r.id === gekozen && "bg-secondary")}
+                        className={cn("cursor-pointer border-t border-border hover:bg-secondary", r.id === gekozen ? "bg-secondary" : "bg-card")}
                       >
-                        <td className="p-2">
+                        {/* Naam blijft staan als de dagen zijwaarts schuiven. */}
+                        <td className="sticky left-0 min-w-32 bg-inherit p-2">
                           <button type="button" className="min-h-10 text-left text-[15px] font-medium" aria-pressed={r.id === gekozen} onClick={() => setGekozen(r.id)}>
                             {r.tekst}
                           </button>
                         </td>
                         {DAGEN.map((d, i) => (
-                          <td key={d} className={cn("p-2 whitespace-nowrap", !l.dagen[i] && "opacity-40")}>
+                          <td key={d} className={cn("p-2", metNorm(r) && "min-w-20", !l.dagen[i] && "opacity-40")}>
                             {!r.dagen[i] ? (
                               <span className="text-muted-foreground/50" title="Niet op deze dag">–</span>
                             ) : metNorm(r) ? (
@@ -323,8 +324,8 @@ export function WeeklijstEditor(p: Props) {
           </p>
         </section>
 
-        {/* Regel bewerken */}
-        <aside aria-label="Regel bewerken" className="rounded-2xl bg-card p-5 lg:sticky lg:top-20">
+        {/* Regel bewerken: naast de tabel, of op een staande tablet onderin beeld (boven de publiceerbalk). */}
+        <aside aria-label="Regel bewerken" className="rounded-2xl bg-card p-5 max-lg:sticky max-lg:bottom-20 max-lg:z-10 max-lg:max-h-[45dvh] max-lg:overflow-y-auto max-lg:border max-lg:border-border max-lg:shadow-2xl lg:sticky lg:top-20 lg:max-h-[calc(100dvh-10.5rem)] lg:overflow-y-auto">
           {!regel ? (
             <p className="text-muted-foreground">Kies een regel in de tabel om hem te bewerken.</p>
           ) : (
@@ -351,7 +352,7 @@ export function WeeklijstEditor(p: Props) {
               <div>
                 <p className="mb-1.5">{metNorm(regel) ? `${l.kolom || "Norm"} per dagkaart` : "Op de lijst op"}</p>
                 {metNorm(regel) ? (
-                  <div className="flex flex-col gap-2">
+                  <div className="grid gap-2 sm:max-lg:grid-cols-2 sm:max-lg:gap-x-6">
                     {DAGEN.map((d, i) => (
                       <div key={d} className="grid grid-cols-[2.5rem_1fr_3rem] items-center gap-2">
                         <span className="text-muted-foreground">{d}</span>

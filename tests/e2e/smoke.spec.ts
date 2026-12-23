@@ -26,6 +26,23 @@ test("startscherm en handboek zonder horizontaal scrollen", async ({ page }) => 
   expect(await breedte()).toBeLessThanOrEqual(0);
 });
 
+test("schermen passen zonder horizontaal scrollen, ook met een gekantelde tablet", async ({ page }, info) => {
+  test.skip(info.project.name === "telefoon", "Alleen tablet, iPad en desktop.");
+  await logIn(page, "beheerder");
+  await page.goto("/beheer/taken");
+  const lijst = await page.locator('main a[href^="/beheer/taken/"]').first().getAttribute("href");
+  const { width, height } = page.viewportSize()!;
+  const formaten = info.project.name === "desktop" ? [{ width, height }] : [{ width, height }, { width: height, height: width }];
+  for (const url of ["/", "/handboek", "/taken", "/taken/hei?afd=keuken", "/registraties/hei", "/beheer", "/beheer/handboek", "/beheer/taken", lijst!, "/beheer/registraties"]) {
+    await page.goto(url);
+    await expect(page.getByRole("main")).toBeVisible();
+    for (const f of formaten) {
+      await page.setViewportSize(f);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), `${url} op ${f.width}×${f.height}`).toBeLessThanOrEqual(0);
+    }
+  }
+});
+
 test("beveiligingsheaders aanwezig", async ({ request }) => {
   const res = await request.get("/inloggen");
   const h = res.headers();

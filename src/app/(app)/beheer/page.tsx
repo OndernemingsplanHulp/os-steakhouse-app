@@ -12,7 +12,7 @@ import { beheerbareLijsten } from "@/modules/registraties/taken-service";
 import { Werkbalk } from "../werkbalk";
 
 /**
- * Beheer (tandwiel op het startscherm): één ingang per onderdeel, met per onderdeel hoeveel er
+ * Beheer (knop rechtsboven op het startscherm): één ingang per onderdeel, met per onderdeel hoeveel er
  * verborgen is (ontwerp beheer-voorstel.html). De schermen zelf controleren hun rechten opnieuw.
  */
 export default async function Beheer() {

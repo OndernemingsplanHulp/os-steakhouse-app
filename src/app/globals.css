@@ -101,7 +101,7 @@
 .handboek-inhoud img { max-width: 100%; height: auto; border-radius: 0.5rem; }
 .handboek-inhoud img.ProseMirror-selectednode { outline: 3px solid var(--messing); }
 .handboek-inhoud table { width: 100%; border-collapse: collapse; font-size: 0.95rem; display: block; overflow-x: auto; }
-.handboek-inhoud th, .handboek-inhoud td { border: 1px solid var(--border); padding: 0.5em 0.75em; text-align: left; vertical-align: top; min-width: 6em; }
+.handboek-inhoud th, .handboek-inhoud td { border: 1px solid var(--border); padding: 0.5em 0.75em; text-align: left; vertical-align: top; min-width: 6em; overflow-wrap: break-word; }
 .handboek-inhoud th { background: var(--card); font-weight: 600; }
 .handboek-inhoud td > p, .handboek-inhoud th > p { margin: 0; }
 .handboek-inhoud .selectedCell { background: color-mix(in srgb, var(--messing) 20%, transparent); }

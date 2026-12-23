@@ -117,7 +117,7 @@ function VeldInvoer({ veld: v, waarden, zet, uitkomsten, meldingen, namen }: Vel
             aria-checked={w === true}
             onClick={() => set(!(w === true))}
             className={cn(
-              "relative h-8 w-13 shrink-0 rounded-full border transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
+              "relative h-8 w-13 shrink-0 rounded-full border after:absolute after:-inset-2 transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
               w === true ? "border-messing bg-messing" : "border-border bg-secondary",
             )}
           >

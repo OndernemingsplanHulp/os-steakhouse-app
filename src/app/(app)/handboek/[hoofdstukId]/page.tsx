@@ -7,6 +7,7 @@ import { BereikLabel, StatusLabel } from "@/kern/ui/labels";
 import { cn } from "@/kern/ui/utils";
 import { metNummer } from "@/modules/handboek/nummering";
 import { hoofdstukMetPaginas, vestigingenVoorBereik } from "@/modules/handboek/service";
+import { BeheerKnop } from "../../beheer-knop";
 import { ActieKnop } from "../actie-knop";
 import { terugUitArchiefPaginaActie, verplaatsPaginaActie } from "../acties";
 import { HandboekWerkbalk } from "../handboek-werkbalk";
@@ -28,7 +29,16 @@ export default async function Hoofdstuk({ params }: PageProps<"/handboek/[hoofds
 
   return (
     <>
-      <HandboekWerkbalk terug="/handboek" titel="Sectie beheren" acties={beheerder && <ImportKnop />} />
+      <HandboekWerkbalk
+        terug="/handboek"
+        titel="Sectie beheren"
+        acties={
+          <>
+            {beheerder && <ImportKnop />}
+            <BeheerKnop href="/beheer/handboek" />
+          </>
+        }
+      />
       <Inhoudsvlak>
         <Paginakop
           titel={metNummer(hoofdstuk.nummer, hoofdstuk.naam)}

@@ -3,6 +3,7 @@ import { Store } from "lucide-react";
 import { vereisGebruiker } from "@/kern/auth/sessie";
 import { NietGevonden } from "@/kern/ui/niet-gevonden";
 import { takenOverzicht, takenVestigingen } from "@/modules/registraties/taken-service";
+import { BeheerKnop } from "../beheer-knop";
 import { Tegel, Tegels } from "../tegel";
 import { Werkbalk } from "../werkbalk";
 
@@ -22,7 +23,7 @@ export default async function Taken() {
   const standen = await Promise.all(vestigingen.map((v) => takenOverzicht(gebruiker.id, v.code)));
   return (
     <>
-      <Werkbalk terug="/" titel="Taken & checklists" />
+      <Werkbalk terug="/" titel="Taken & checklists" acties={<BeheerKnop href="/beheer/taken" />} />
       <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col justify-center px-4 pt-6 pb-22 sm:px-12">
         <h1 className="mb-3 ml-1 text-sm font-medium text-muted-foreground">Kies een vestiging</h1>
         <Tegels label="Vestigingen">

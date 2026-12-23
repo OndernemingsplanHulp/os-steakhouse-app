@@ -64,14 +64,14 @@ Alleen via omgevingsvariabelen (lokaal: `.env.local`, nooit in Git). Overzicht i
 
 ## Zichtbaarheid en afvinken (Beheer)
 
-- `Startscherm → tandwiel (Beheer)`: per onderdeel (Handboek, Taken & checklists, Registraties) een overzicht met per regel een **oogje** (Zichtbaar/Verborgen) en bij werklijsten de schakelaar **Afvinken**. Geldt meteen; "Ongedaan maken" staat kort onderin. Met **Selecteren** meerdere tegelijk verbergen of tonen.
+- `Startscherm → Beheer`: per onderdeel (Handboek, Taken & checklists, Registraties) een overzicht met per regel een **oogje** (Zichtbaar/Verborgen) en bij werklijsten de schakelaar **Afvinken**. Geldt meteen; "Ongedaan maken" staat kort onderin. Met **Selecteren** meerdere tegelijk verbergen of tonen.
 - Verborgen = verborgen voor managers (later ook medewerkers): niet in lijsten, zoeken, zijbalk, directe links of printen. De beheerder ziet het gedimd met het label "Verborgen". Een verborgen hoofdstuk verbergt al zijn pagina's. Niets wordt verwijderd.
 - Beheerder: alles. Manager: alleen onderdelen van de eigen vestiging (ook als de beheerder ze verborg); geen algemene onderdelen en geen hoofdstukken.
 - Afvinken uit (startstand van elke lijst): de lijst is een werkdocument zonder vinkjes, voortgang of Afronden; invulvelden (bestellen, voorraad) blijven en worden per dag bewaard.
 
 ## Beheer: overzicht
 
-- Alles staat onder `Beheer` (tandwiel): Handboek, Taken & checklists, Registraties, Startscherm (beheerder). Bovenaan staat wat aandacht nodig heeft (concepten, lijsten zonder normen, ontbrekende inkloklinks).
+- Alles staat onder `Beheer` (rechtsboven): Handboek, Taken & checklists, Registraties, Startscherm (beheerder). Bovenaan staat wat aandacht nodig heeft (concepten, lijsten zonder normen, ontbrekende inkloklinks).
 - Weghalen = **verbergen** (oogje) of **uitzetten**; archiveren bestaat niet meer. Handboek beheer heeft zoeken, een filter Concepten en alles openklappen. Werklijsten: Selecteren (verbergen, afvinken aan/uit) en Volgorde.
 
 ## Startscherm (Beheer)

@@ -1,10 +1,8 @@
-import Link from "next/link";
-import { Settings2 } from "lucide-react";
 import { vereisGebruiker } from "@/kern/auth/sessie";
-import { buttonVariants } from "@/kern/ui/button";
 import { Inhoudsvlak, Paginakop } from "@/kern/ui/kop";
 import { metNummer } from "@/modules/handboek/nummering";
 import { hoofdstukken } from "@/modules/handboek/service";
+import { BeheerKnop } from "../beheer-knop";
 import { Tegel, Tegels } from "../tegel";
 import { HandboekWerkbalk } from "./handboek-werkbalk";
 import { HoofdstukIcoon } from "./icoon";
@@ -20,19 +18,10 @@ export default async function Handboek() {
       <HandboekWerkbalk
         terug="/"
         acties={
-          beheerder && (
-            <>
-              <ImportKnop />
-              <Link
-                href="/beheer/handboek/hoofdstukken"
-                aria-label="Hoofdstukken beheren"
-                title="Hoofdstukken beheren"
-                className={buttonVariants({ variant: "werkbalk", size: "icon" })}
-              >
-                <Settings2 aria-hidden className="size-6" strokeWidth={1.75} />
-              </Link>
-            </>
-          )
+          <>
+            {beheerder && <ImportKnop />}
+            <BeheerKnop href="/beheer/handboek" />
+          </>
         }
       />
       <Inhoudsvlak>
@@ -40,7 +29,7 @@ export default async function Handboek() {
         {lijst.length === 0 ? (
           <p className="rounded-2xl bg-card p-8 text-center text-muted-foreground">
             {beheerder
-              ? "Er zijn nog geen hoofdstukken. Maak ze aan via het tandwiel rechtsboven."
+              ? "Er zijn nog geen hoofdstukken. Maak ze aan via Beheer rechtsboven."
               : "Het handboek wordt nog gevuld."}
           </p>
         ) : (

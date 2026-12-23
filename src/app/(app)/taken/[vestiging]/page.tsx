@@ -8,6 +8,7 @@ import { cn } from "@/kern/ui/utils";
 import { AFDELING_NAAM, AFDELINGEN, DAGEN, DAGNAMEN, dagIndex, MOMENT_NAAM, MOMENTEN, TYPE_NAAM, verschuif, type Afdeling } from "@/modules/registraties/taken";
 import { takenOverzicht, takenVestigingen, type LijstStand } from "@/modules/registraties/taken-service";
 import { dagNaam, tijd } from "../../registraties/weergave";
+import { BeheerKnop } from "../../beheer-knop";
 import { Werkbalk } from "../../werkbalk";
 import { DatumKiezer } from "../datum-kiezer";
 import { Ring } from "../ring";
@@ -61,13 +62,7 @@ export default async function TakenOverzicht({ params, searchParams }: Props) {
       <Werkbalk
         terug={meerVestigingen ? "/taken" : "/"}
         titel={`Taken & checklists · ${data.vestiging.naam}`}
-        acties={
-          data.magBeheren && (
-            <Link href={`/beheer/taken?vestiging=${code.toLowerCase()}`} className={buttonVariants({ variant: "tekst" })}>
-              Beheer
-            </Link>
-          )
-        }
+        acties={data.magBeheren && <BeheerKnop href={`/beheer/taken?vestiging=${code.toLowerCase()}`} />}
       />
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-5 pt-1 pb-16 sm:px-10">
         {/* Datum: tik voor de kalender; de weekbalk voor de dagen eromheen (‹ › per week). */}
