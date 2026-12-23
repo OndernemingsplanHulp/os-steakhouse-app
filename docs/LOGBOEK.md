@@ -51,3 +51,4 @@ Eén regel per afgeronde taak. Nieuwste onderaan.
 | 2026-12-23 | M3 | E2e desktop nagelopen: twee verouderde tests hersteld, importscherm en startscherm groen; Beheer op de telefoon nagekeken, te brede werkbalk bij Handboek hersteld |
 | 2026-12-23 | M1 | Gluten- en lactoseprotocol van Os ingevoegd op handboekpagina Allergenen (concept, lokaal) |
 | 2026-12-23 | M1 | Verkeerde paragraafnummers in 12 handboekpagina's hersteld, met paginatitel erachter (6 gepubliceerd, 6 concept; lokaal) |
+| 2026-12-23 | M1 | 12 handboekpagina's met alleen een link verwijderd (links staan op de uitlegpagina's; terug te zetten), nummers en verwijzingen bijgewerkt en gecontroleerd (lokaal) |

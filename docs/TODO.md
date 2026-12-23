@@ -7,3 +7,4 @@ Openstaande punten die nog moeten gebeuren. Afgevinkt = weghalen en een regel in
 - [ ] **"Bekijk als manager"** in Beheer: alleen-lezen voorbeeld van wat een manager van een vestiging ziet (geen prioriteit).
 - [ ] **Gebruikers en vestigingen beheren** in de app (volgende grote stap).
 - [ ] **Allergenenprotocollen bevestigen** (Os): actualiteit, kruisbesmetting en het onderscheid allergie, coeliakie en intolerantie; daarna de pagina Allergenen publiceren.
+- [ ] **Laatste 10 losse linkpagina's verwijderen** (Klachten registreren, Klantfeedback registreren, Derving registreren, Kastellingsformulier, Schoonmaak en schoonmaakschema's; elk Heiloo + Heerhugowaard): pas nadat de concepten van "Klachten aannemen en oplossen", "Reviews en klantfeedback", "Derving registreren", "Financiële dagsluiting" en "Schoonmaak en schoonmaakschema's" zijn gepubliceerd; daarna verwijzingsnummers nalopen. Alle 22 linkpagina's ook uit Word halen.
