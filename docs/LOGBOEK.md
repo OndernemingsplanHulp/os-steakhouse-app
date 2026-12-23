@@ -54,3 +54,4 @@ Eén regel per afgeronde taak. Nieuwste onderaan.
 | 2026-12-23 | M1 | 12 handboekpagina's met alleen een link verwijderd (links staan op de uitlegpagina's; terug te zetten), nummers en verwijzingen bijgewerkt en gecontroleerd (lokaal) |
 | 2026-12-23 | M3 | Taken & checklists: groepen in lijsten; bestellijsten keuken Heiloo samengevoegd tot één lijst zoals op papier (scherm, print, beheer); alle 7 dagen gelijk aan het Word-bestand |
 | 2026-12-23 | M3 | Dagkaart keuken Heiloo (2 bladen) en Heerhugowaard (1 blad) op scherm, print en in beheer; 908 regels over 7 dagen gelijk aan Word; handboeklink "Dagkaarten keuken" opent de kaart |
+| 2026-12-23 | M3 | Dagkaart Heiloo gesplitst in keuken en bestellen; opnieuw gelijk aan Word |
