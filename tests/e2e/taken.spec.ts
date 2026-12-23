@@ -38,6 +38,8 @@ test("A: manager vinkt af, bestelt en rondt af", async ({ page }, info) => {
   await expect(page.getByText(/Voor morgen/).first()).toBeVisible();
   await page.getByRole("textbox", { name: "Bestel Test product A" }).fill("2 dozen");
   await expect(page.getByRole("region", { name: /Te bestellen \(1\)/ })).toContainText("Test product A: 2 dozen");
+  await expect(page.getByRole("region", { name: "Test leverancier B" })).toContainText("Test product B");
+  await expect(page.getByRole("button", { name: "Kopieer lijst Test leverancier A" })).toBeEnabled();
   await expect(page.getByText(/Automatisch bewaard om/)).toBeVisible();
 });
 

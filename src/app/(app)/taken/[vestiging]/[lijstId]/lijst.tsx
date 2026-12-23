@@ -15,6 +15,7 @@ import { cn } from "@/kern/ui/utils";
 import {
   getal,
   numeriekeNorm,
+  perGroep,
   regelKlaar,
   tePompen,
   type DagRegel,
@@ -224,10 +225,15 @@ export function LijstInvullen(p: Props) {
     w?.op ? `${voornaam(w.door === p.ik.id ? p.ik.naam : p.namen[w.door ?? ""])} · ${tijd(new Date(w.op))}` : "";
 
   const kopregel = p.lijst.voorMorgen ? `Voor morgen (${p.morgen}) · dagkaart van ${p.dagkaart}` : `Dagkaart van ${p.dagkaart}`;
+  const gegroepeerd = !!p.lijst.groepen?.length;
+  // Hele dagkaart leeg: de melding bovenaan is genoeg, niet bij elke regel "norm ontbreekt".
+  const dagLeeg = p.regels.every((r) => !r.norm);
   const bestelRegels = isBestel ? p.regels.filter((r) => regels[r.id]?.bestel) : [];
 
+  const bestelTekst = (naam: string, r: DagRegel[]) => `${naam} voor ${p.morgen}\n${r.map((x) => `- ${x.tekst}: ${regels[x.id]!.bestel}`).join("\n")}`;
+
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-5 pb-32 sm:px-10">
+    <main className={cn("mx-auto flex w-full flex-1 flex-col px-5 pb-32 sm:px-10", gegroepeerd ? "max-w-6xl" : "max-w-3xl")}>
       <div className="sticky top-16 z-10 -mx-5 bg-background/95 px-5 pt-1 pb-3 backdrop-blur sm:-mx-10 sm:px-10">
         <h1 className="text-[22px] leading-tight font-bold">{p.lijst.naam}</h1>
         <div className="flex flex-wrap items-center gap-x-4">
@@ -286,23 +292,34 @@ export function LijstInvullen(p: Props) {
       ) : (
         <fieldset disabled={!klaarVoorGebruik || !bewerk} className="contents">
           <legend className="sr-only">{p.lijst.naam}</legend>
-          <div className="rounded-2xl bg-card p-1.5">
-            {p.lijst.type !== "checklist" && <Kolommen lijst={p.lijst} afvinken={afv} />}
-            {zichtbaar.map((r, i) => (
-              <Rij
-                key={r.id}
-                lijst={p.lijst}
-                regel={r}
-                nr={p.regels.indexOf(r) + 1}
-                eerste={i === 0}
-                w={regels[r.id]}
-                wie={wie(regels[r.id])}
-                zet={zet}
-                bewerk={bewerk}
-                afvinken={afv}
-              />
+          {/* Met groepen: twee kolommen, zoals de papieren lijst. */}
+          <div className={cn(gegroepeerd && "gap-3 lg:columns-2")}>
+            {perGroep(p.lijst, zichtbaar).map((g) => (
+              <section key={g.id} aria-label={g.naam || undefined} className={cn("rounded-2xl bg-card p-1.5", gegroepeerd && "mb-3 break-inside-avoid")}>
+                {(g.naam || p.lijst.type !== "checklist") && <Kolommen lijst={p.lijst} afvinken={afv} groep={g.naam} smal={gegroepeerd} />}
+                {g.regels.map((r, i) => (
+                  <Rij
+                    key={r.id}
+                    lijst={p.lijst}
+                    regel={r}
+                    nr={gegroepeerd ? null : p.regels.indexOf(r) + 1}
+                    eerste={i === 0}
+                    w={regels[r.id]}
+                    wie={wie(regels[r.id])}
+                    zet={zet}
+                    bewerk={bewerk}
+                    afvinken={afv}
+                    dagLeeg={dagLeeg}
+                  />
+                ))}
+                {g.notitie && (
+                  <p className="border-t border-border px-3.5 py-3 whitespace-pre-line text-muted-foreground">
+                    <MetLinks tekst={g.notitie} />
+                  </p>
+                )}
+              </section>
             ))}
-            {alleenOpen && zichtbaar.length === 0 && <p className="px-4 py-5 text-muted-foreground">Alles is klaar.</p>}
+            {alleenOpen && zichtbaar.length === 0 && <p className="rounded-2xl bg-card px-4 py-5 text-muted-foreground">Alles is klaar.</p>}
           </div>
         </fieldset>
       )}
@@ -313,22 +330,23 @@ export function LijstInvullen(p: Props) {
             <h2 id="te-bestellen" className="flex-1 font-semibold">
               Te bestellen ({bestelRegels.length})
             </h2>
-            <KopieerKnop
-              tekst={`${p.lijst.naam} voor ${p.morgen}\n${bestelRegels.map((r) => `- ${r.tekst}: ${regels[r.id]!.bestel}`).join("\n")}`}
-              uit={bestelRegels.length === 0}
-            />
+            {!gegroepeerd && <KopieerKnop tekst={bestelTekst(p.lijst.naam, bestelRegels)} uit={bestelRegels.length === 0} />}
           </div>
-          <p className="mt-2 text-muted-foreground">
-            {bestelRegels.length ? (
-              bestelRegels.map((r) => (
-                <span key={r.id} className="block">
-                  {r.tekst}: <span className="text-foreground">{regels[r.id]!.bestel}</span>
-                </span>
-              ))
-            ) : (
-              "Vul hierboven bij Bestel in wat je bestelt."
-            )}
-          </p>
+          {bestelRegels.length === 0 && <p className="mt-2 text-muted-foreground">Vul hierboven bij Bestel in wat je bestelt.</p>}
+          {/* Per leverancier een eigen kopieerknop: elke bestelling gaat apart de deur uit. */}
+          {perGroep(p.lijst, bestelRegels).map((g) => (
+            <div key={g.id} className="mt-2 flex items-start gap-3 text-muted-foreground">
+              <div className="min-w-0 flex-1">
+                {g.naam && <h3 className="font-semibold text-foreground">{g.naam}</h3>}
+                {g.regels.map((r) => (
+                  <p key={r.id}>
+                    {r.tekst}: <span className="text-foreground">{regels[r.id]!.bestel}</span>
+                  </p>
+                ))}
+              </div>
+              {gegroepeerd && <KopieerKnop tekst={bestelTekst(g.naam || p.lijst.naam, g.regels)} label={g.naam} uit={false} />}
+            </div>
+          ))}
         </section>
       )}
 
@@ -456,23 +474,24 @@ export function LijstInvullen(p: Props) {
 }
 
 /** Volgnummer zoals op de papieren lijst. */
-function Nr({ nr }: { nr: number }) {
+function Nr({ nr }: { nr: number | null }) {
+  if (nr === null) return null;
   return <span className="w-6 shrink-0 text-right text-sm text-muted-foreground tabular-nums">{nr}</span>;
 }
 
-function Kolommen({ lijst, afvinken }: { lijst: Lijst; afvinken: boolean }) {
+function Kolommen({ lijst, afvinken, groep, smal }: { lijst: Lijst; afvinken: boolean; groep: string; smal: boolean }) {
   return (
     <div className="flex gap-3 px-3.5 pt-2.5 pb-1 text-xs tracking-wider text-muted-foreground uppercase" aria-hidden>
-      <span className="w-6 shrink-0 text-right">#</span>
-      <span className="flex-1">Product</span>
-      <span className="w-32 sm:w-44">{lijst.kolom || "Norm"}</span>
+      {!smal && <span className="w-6 shrink-0 text-right">#</span>}
+      <span className={cn("min-w-0 flex-1", groep && "text-sm font-semibold text-foreground")}>{groep || "Product"}</span>
+      {lijst.type !== "checklist" && <span className={smal ? "w-22 shrink-0 sm:w-28" : "w-32 sm:w-44"}>{lijst.kolom || "Norm"}</span>}
       {lijst.type === "hoeveelheden" ? (
         <>
           <span className="hidden w-24 sm:block" />
           {afvinken && <span className="w-8 text-center">Klaar</span>}
         </>
-      ) : lijst.type === "bestel" ? (
-        <span className="w-28 sm:w-32">Bestel</span>
+      ) : lijst.type === "checklist" ? null : lijst.type === "bestel" ? (
+        <span className={smal ? "w-20 shrink-0 sm:w-24" : "w-28 sm:w-32"}>Bestel</span>
       ) : (
         <>
           <span className="w-24">Voorraad</span>
@@ -504,7 +523,8 @@ function Vinkje({ aan, bewerk = true }: { aan: boolean; bewerk?: boolean }) {
   );
 }
 
-function Norm({ norm, groot }: { norm: string; groot?: boolean }) {
+function Norm({ norm, groot, dagLeeg }: { norm: string; groot?: boolean; dagLeeg?: boolean }) {
+  if (!norm && dagLeeg) return null;
   if (!norm) return <span className="text-sm text-waarschuwing">norm ontbreekt</span>;
   return <span className={cn(groot && "text-[17px] font-semibold")}>{norm}</span>;
 }
@@ -519,17 +539,20 @@ function Rij({
   zet,
   bewerk,
   afvinken,
+  dagLeeg,
 }: {
   lijst: Lijst;
   regel: DagRegel;
-  nr: number;
+  nr: number | null;
   eerste: boolean;
   w: RegelWaarde | undefined;
   wie: string;
   zet: (id: string, invoer: RegelInvoer, uitstel?: boolean) => void;
   bewerk: boolean;
   afvinken: boolean;
+  dagLeeg: boolean;
 }) {
+  const smal = nr === null;
   const rand = cn(!eerste && "border-t border-border");
   if (!afvinken && (lijst.type === "checklist" || lijst.type === "hoeveelheden")) {
     return (
@@ -538,7 +561,7 @@ function Rij({
         <span className="min-w-0 flex-1">{regel.tekst}</span>
         {lijst.type === "hoeveelheden" && (
           <span className="w-32 shrink-0 sm:w-44">
-            <Norm norm={regel.norm} groot />
+            <Norm norm={regel.norm} groot dagLeeg={dagLeeg} />
           </span>
         )}
       </div>
@@ -562,7 +585,7 @@ function Rij({
         <span className={cn("min-w-0 flex-1", aan && "text-muted-foreground")}>{regel.tekst}</span>
         {lijst.type === "hoeveelheden" && (
           <span className={cn("w-32 shrink-0 sm:w-44", aan && "text-muted-foreground")}>
-            <Norm norm={regel.norm} groot />
+            <Norm norm={regel.norm} groot dagLeeg={dagLeeg} />
           </span>
         )}
         <span className="hidden w-24 shrink-0 text-right text-xs text-muted-foreground sm:block">{aan ? wie : ""}</span>
@@ -575,15 +598,15 @@ function Rij({
       <div className={cn("flex min-h-15 items-center gap-3 px-3.5 py-1.5", rand)}>
         <Nr nr={nr} />
         <span className="min-w-0 flex-1">{regel.tekst}</span>
-        <span className="w-32 sm:w-44">
-          <Norm norm={regel.norm} groot />
+        <span className={smal ? "w-22 shrink-0 wrap-anywhere sm:w-28" : "w-32 sm:w-44"}>
+          <Norm norm={regel.norm} groot dagLeeg={dagLeeg} />
         </span>
         <input
           aria-label={`Bestel ${regel.tekst}`}
           value={w?.bestel ?? ""}
           maxLength={100}
           onChange={(e) => zet(regel.id, { bestel: e.target.value }, true)}
-          className={cn("h-12 w-28 rounded-xl border border-input bg-background px-3 text-base sm:w-32", w?.bestel && "border-messing/60")}
+          className={cn("h-12 rounded-xl border border-input bg-background px-3 text-base", smal ? "w-20 shrink-0 sm:w-24" : "w-28 sm:w-32", w?.bestel && "border-messing/60")}
         />
       </div>
     );
@@ -597,7 +620,7 @@ function Rij({
       <Nr nr={nr} />
       <span className="min-w-0 flex-1">{regel.tekst}</span>
       <span className="w-32 sm:w-44">
-        <Norm norm={regel.norm} />
+        <Norm norm={regel.norm} dagLeeg={dagLeeg} />
       </span>
       <GetalVeld label={`Voorraad ${regel.tekst}`} waarde={w?.voorraad} zet={(n) => zet(regel.id, { voorraad: n }, true)} />
       {handmatig ? (
@@ -639,13 +662,14 @@ function GetalVeld({ label, waarde, zet }: { label: string; waarde: number | und
   );
 }
 
-function KopieerKnop({ tekst, uit }: { tekst: string; uit: boolean }) {
+function KopieerKnop({ tekst, uit, label }: { tekst: string; uit: boolean; label?: string }) {
   const [gekopieerd, setGekopieerd] = useState(false);
   return (
     <Button
       type="button"
       variant="outline"
       disabled={uit}
+      aria-label={label ? `Kopieer lijst ${label}` : undefined}
       onClick={async () => {
         await navigator.clipboard.writeText(tekst);
         setGekopieerd(true);

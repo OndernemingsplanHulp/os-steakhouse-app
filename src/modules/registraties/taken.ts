@@ -35,6 +35,15 @@ export const regelSchema = z.object({
   dagen: week(z.boolean()),
   /** Bron-ID's uit het Word-document (Lijst-ID/Regel-ID), voor een latere herimport. */
   bron: z.array(z.string().max(80)).max(14).default([]),
+  /** Sleutel van de groep waar de regel in staat; leeg = zonder groep. */
+  groep: z.string().max(40).optional(),
+});
+
+/** Blok regels met een eigen kop (bijv. een leverancier) en een vaste tekst eronder. */
+export const groepSchema = z.object({
+  id: z.string().regex(/^[A-Za-z0-9_-]{1,40}$/, "Ongeldige groepsleutel."),
+  naam: z.string().trim().min(1, "Een groep heeft een naam nodig.").max(80),
+  notitie: z.string().trim().max(500).default(""),
 });
 
 export const lijstSchema = z
@@ -51,6 +60,8 @@ export const lijstSchema = z
     dagen: week(z.boolean()),
     /** Dagkaart bewust leeg ("Leeg is juist"): dan geen melding meer. */
     leegJuist: week(z.boolean()).default([false, false, false, false, false, false, false]),
+    /** Groepen op volgorde; de lijst staat dan in twee kolommen, zoals op papier. */
+    groepen: z.array(groepSchema).max(12).optional(),
     regels: z.array(regelSchema).min(1, "Een lijst heeft minstens één regel.").max(200),
   })
   .superRefine((l, ctx) => {
@@ -63,6 +74,7 @@ export const lijstSchema = z
 
 export type Lijst = z.infer<typeof lijstSchema>;
 export type Regel = z.infer<typeof regelSchema>;
+export type Groep = z.infer<typeof groepSchema>;
 
 export const heeftNormen = (type: Lijsttype) => type !== "checklist";
 
@@ -82,9 +94,16 @@ export function verschuif(datum: string, dagen: number): string {
 
 /** De regels die op deze dag op de lijst staan, met de norm van die dagkaart. */
 export function regelsVoorDag(l: Lijst, dag: number) {
-  return l.regels.filter((r) => r.dagen[dag]).map((r) => ({ id: r.id, tekst: r.tekst, norm: heeftNormen(l.type) ? r.normen[dag]! : "" }));
+  return l.regels.filter((r) => r.dagen[dag]).map((r) => ({ id: r.id, tekst: r.tekst, norm: heeftNormen(l.type) ? r.normen[dag]! : "", ...(r.groep ? { groep: r.groep } : {}) }));
 }
 export type DagRegel = ReturnType<typeof regelsVoorDag>[number];
+
+/** Regels per groep, in de volgorde van de groepen; regels zonder (bekende) groep eerst. Lege groepen vallen weg. */
+export function perGroep<R extends { groep?: string }>(l: Pick<Lijst, "groepen">, regels: readonly R[]) {
+  const groepen = l.groepen ?? [];
+  const los = { id: "", naam: "", notitie: "", regels: regels.filter((r) => !groepen.some((g) => g.id === r.groep)) };
+  return [los, ...groepen.map((g) => ({ ...g, regels: regels.filter((r) => r.groep === g.id) }))].filter((g) => g.regels.length > 0);
+}
 
 /** Melding voor managers en beheerders: dagkaart helemaal leeg, of een aantal normen ontbreekt. */
 export function normMelding(l: Lijst, dag: number): { soort: "leeg" } | { soort: "ontbreekt"; aantal: number } | null {

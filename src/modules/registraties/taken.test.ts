@@ -5,6 +5,7 @@ import {
   normMelding,
   numeriekeNorm,
   passendeTaakWaarden,
+  perGroep,
   regelsVoorDag,
   schoonInvoer,
   tePompen,
@@ -95,5 +96,25 @@ describe("invoer", () => {
     const b = lijst({ type: "bestel", regels: [r, { ...r, id: "R002" }] });
     expect(voortgang(b, 0, { regels: { R001: { bestel: "3" } } }).klaar).toBe(1);
     expect(voortgang({ ...b, type: "checklist" }, 0, { regels: { R001: { klaar: true }, R002: {} } })).toMatchObject({ klaar: 1, totaal: 2 });
+  });
+});
+
+describe("groepen", () => {
+  const r = (id: string, groep?: string) => ({ id, tekst: id, normen: ["1", "1", "1", "1", "1", "1", "1"], dagen: alle, bron: [], ...(groep ? { groep } : {}) });
+  const l = lijst({
+    type: "bestel",
+    groepen: [{ id: "G1", naam: "Test leverancier A", notitie: "Test notitie" }, { id: "G2", naam: "Test leverancier B", notitie: "" }],
+    regels: [r("R001", "G2"), r("R002", "G1"), r("R003"), r("R004", "G9")],
+  });
+  it("volgorde van de groepen; regels zonder of met onbekende groep staan eerst en gaan niet verloren", () => {
+    expect(perGroep(l, regelsVoorDag(l, 0)).map((g) => [g.naam, g.regels.map((x) => x.id)])).toEqual([
+      ["", ["R003", "R004"]],
+      ["Test leverancier A", ["R002"]],
+      ["Test leverancier B", ["R001"]],
+    ]);
+  });
+  it("een lijst zonder groepen blijft één blok; lege groepen vallen weg", () => {
+    expect(perGroep({}, l.regels)).toHaveLength(1);
+    expect(perGroep(l, [r("R001", "G2")]).map((g) => g.id)).toEqual(["G2"]);
   });
 });

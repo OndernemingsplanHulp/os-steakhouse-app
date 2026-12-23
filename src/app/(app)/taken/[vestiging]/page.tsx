@@ -151,8 +151,9 @@ export default async function TakenOverzicht({ params, searchParams }: Props) {
               </h2>
               <ul className="flex flex-col gap-2">
                 {hier.map((l, i) => {
+                  // Meerdere bestellijsten staan samen; één gezamenlijke lijst staat er gewoon tussen.
                   if (l.type === "bestel" && i !== eersteBestel) return null;
-                  if (l.type === "bestel") {
+                  if (l.type === "bestel" && bestel.length > 1) {
                     return (
                       <li key="bestel">
                         <p className="mt-1 mb-1.5 ml-1 text-sm text-muted-foreground">Bestellen</p>

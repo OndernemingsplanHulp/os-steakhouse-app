@@ -6,7 +6,7 @@
  * pas zichtbaar na Publiceren (nieuwe versie); eerder ingevulde lijsten blijven ongewijzigd.
  */
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { Fragment, useEffect, useState, useTransition } from "react";
 import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
 import { BevestigKnop } from "@/kern/ui/bevestig-knop";
 import { Button } from "@/kern/ui/button";
@@ -22,6 +22,8 @@ import {
   MOMENT_NAAM,
   MOMENTEN,
   normMelding,
+  perGroep,
+  type Groep,
   type Lijst,
   type Regel,
 } from "@/modules/registraties/taken";
@@ -81,18 +83,24 @@ export function WeeklijstEditor(p: Props) {
     wijzig({ regels: l.regels.map((r) => (r.id === id ? { ...r, ...nieuw } : r)) });
 
   const regel = l.regels.find((r) => r.id === gekozen) ?? null;
-  const index = regel ? l.regels.indexOf(regel) : -1;
+  // Verplaatsen gebeurt binnen de groep van de regel.
+  const buren = regel ? l.regels.filter((r) => (r.groep ?? "") === (regel.groep ?? "")) : [];
+  const index = regel ? buren.indexOf(regel) : -1;
   const verplaats = (stap: number) => {
-    const doel = index + stap;
-    if (index < 0 || doel < 0 || doel >= l.regels.length) return;
-    const r = [...l.regels];
-    [r[index], r[doel]] = [r[doel]!, r[index]!];
-    wijzig({ regels: r });
+    const doel = buren[index + stap];
+    if (!regel || !doel) return;
+    wijzig({ regels: l.regels.map((r) => (r === regel ? doel : r === doel ? regel : r)) });
+  };
+  const groepen = l.groepen ?? [];
+  const wijzigGroep = (id: string, nieuw: Partial<Groep>) => wijzig({ groepen: groepen.map((g) => (g.id === id ? { ...g, ...nieuw } : g)) });
+  const nieuweGroep = () => {
+    const n = Math.max(0, ...groepen.map((g) => Number(/^G(\d+)$/.exec(g.id)?.[1] ?? 0))) + 1;
+    wijzig({ groepen: [...groepen, { id: `G${n}`, naam: "Nieuwe groep", notitie: "" }] });
   };
   const nieuweRegel = () => {
     const nummers = l.regels.map((r) => Number(/^R(\d+)$/.exec(r.id)?.[1] ?? 0));
     const id = `R${String(Math.max(0, ...nummers) + 1).padStart(3, "0")}`;
-    wijzig({ regels: [...l.regels, { id, tekst: "Nieuwe regel", normen: ["", "", "", "", "", "", ""], dagen: [...l.dagen], bron: [] }] });
+    wijzig({ regels: [...l.regels, { id, tekst: "Nieuwe regel", normen: ["", "", "", "", "", "", ""], dagen: [...l.dagen], bron: [], groep: regel?.groep ?? groepen.at(-1)?.id }] });
     setGekozen(id);
   };
 
@@ -156,6 +164,35 @@ export function WeeklijstEditor(p: Props) {
           <label htmlFor="instructie" className="mb-1.5 block">Instructie (optioneel)</label>
           <textarea id="instructie" value={l.instructie} maxLength={4000} onChange={(e) => wijzig({ instructie: e.target.value })} className="min-h-20 w-full rounded-lg border border-input bg-background px-3 py-2.5 text-base" />
         </div>
+        <div className="flex flex-col gap-2 md:col-span-2">
+          <p>Groepen (optioneel, bijv. per leverancier)</p>
+          {groepen.map((g) => (
+            <div key={g.id} className="grid grid-cols-[1fr_auto] gap-2 sm:grid-cols-[1fr_1fr_auto]">
+              <Input aria-label="Naam van de groep" value={g.naam} maxLength={80} onChange={(e) => wijzigGroep(g.id, { naam: e.target.value })} />
+              <Input
+                aria-label={`Tekst onder ${g.naam}`}
+                placeholder="Tekst eronder, bijv. Mail naar: …"
+                value={g.notitie}
+                maxLength={500}
+                onChange={(e) => wijzigGroep(g.id, { notitie: e.target.value })}
+                className="max-sm:order-last max-sm:col-span-2"
+              />
+              <BevestigKnop
+                vraag="Groep weghalen? De regels blijven staan."
+                bevestigLabel="Ja, weghalen"
+                variant="ghost"
+                onBevestig={() =>
+                  wijzig({ groepen: groepen.filter((x) => x.id !== g.id), regels: l.regels.map((r) => (r.groep === g.id ? { ...r, groep: undefined } : r)) })
+                }
+              >
+                <Trash2 aria-label={`Groep ${g.naam} weghalen`} className="size-5" />
+              </BevestigKnop>
+            </div>
+          ))}
+          <Button type="button" variant="outline" className="self-start border-dashed text-muted-foreground" disabled={groepen.length >= 12} onClick={nieuweGroep}>
+            + Groep toevoegen
+          </Button>
+        </div>
       </section>
 
       {normen && leegOp.length > 0 && (
@@ -189,29 +226,38 @@ export function WeeklijstEditor(p: Props) {
                 </tr>
               </thead>
               <tbody>
-                {l.regels.map((r) => (
-                  <tr
-                    key={r.id}
-                    onClick={() => setGekozen(r.id)}
-                    className={cn("cursor-pointer border-t border-border hover:bg-secondary", r.id === gekozen && "bg-secondary")}
-                  >
-                    <td className="p-2">
-                      <button type="button" className="min-h-10 text-left text-[15px] font-medium" aria-pressed={r.id === gekozen} onClick={() => setGekozen(r.id)}>
-                        {r.tekst}
-                      </button>
-                    </td>
-                    {DAGEN.map((d, i) => (
-                      <td key={d} className={cn("p-2 whitespace-nowrap", !l.dagen[i] && "opacity-40")}>
-                        {!r.dagen[i] ? (
-                          <span className="text-muted-foreground/50" title="Niet op deze dag">–</span>
-                        ) : normen ? (
-                          r.normen[i] || <span className="text-waarschuwing">leeg</span>
-                        ) : (
-                          <span className="text-succes" title="Op deze dag">●</span>
-                        )}
-                      </td>
+                {perGroep(l, l.regels).map((g) => (
+                  <Fragment key={g.id}>
+                    {g.naam && (
+                      <tr className="border-t border-border">
+                        <th colSpan={8} scope="rowgroup" className="p-2 pt-4 text-left text-sm font-semibold text-messing">{g.naam}</th>
+                      </tr>
+                    )}
+                    {g.regels.map((r) => (
+                      <tr
+                        key={r.id}
+                        onClick={() => setGekozen(r.id)}
+                        className={cn("cursor-pointer border-t border-border hover:bg-secondary", r.id === gekozen && "bg-secondary")}
+                      >
+                        <td className="p-2">
+                          <button type="button" className="min-h-10 text-left text-[15px] font-medium" aria-pressed={r.id === gekozen} onClick={() => setGekozen(r.id)}>
+                            {r.tekst}
+                          </button>
+                        </td>
+                        {DAGEN.map((d, i) => (
+                          <td key={d} className={cn("p-2 whitespace-nowrap", !l.dagen[i] && "opacity-40")}>
+                            {!r.dagen[i] ? (
+                              <span className="text-muted-foreground/50" title="Niet op deze dag">–</span>
+                            ) : normen ? (
+                              r.normen[i] || <span className="text-waarschuwing">leeg</span>
+                            ) : (
+                              <span className="text-succes" title="Op deze dag">●</span>
+                            )}
+                          </td>
+                        ))}
+                      </tr>
                     ))}
-                  </tr>
+                  </Fragment>
                 ))}
               </tbody>
             </table>
@@ -240,6 +286,15 @@ export function WeeklijstEditor(p: Props) {
                   className="min-h-16 w-full rounded-lg border border-input bg-background px-3 py-2.5 text-base"
                 />
               </div>
+              {groepen.length > 0 && (
+                <div>
+                  <label htmlFor="regel-groep" className="mb-1.5 block">Groep</label>
+                  <select id="regel-groep" value={regel.groep ?? ""} onChange={(e) => wijzigRegel(regel.id, { groep: e.target.value || undefined })} className={veld}>
+                    <option value="">Zonder groep</option>
+                    {groepen.map((g) => <option key={g.id} value={g.id}>{g.naam}</option>)}
+                  </select>
+                </div>
+              )}
               <div>
                 <p className="mb-1.5">{normen ? `${l.kolom || "Norm"} per dagkaart` : "Op de lijst op"}</p>
                 {normen ? (
@@ -290,7 +345,7 @@ export function WeeklijstEditor(p: Props) {
                 <Button type="button" variant="outline" size="icon" aria-label="Regel omhoog" disabled={index === 0} onClick={() => verplaats(-1)}>
                   <ArrowUp aria-hidden className="size-5" />
                 </Button>
-                <Button type="button" variant="outline" size="icon" aria-label="Regel omlaag" disabled={index === l.regels.length - 1} onClick={() => verplaats(1)}>
+                <Button type="button" variant="outline" size="icon" aria-label="Regel omlaag" disabled={index === buren.length - 1} onClick={() => verplaats(1)}>
                   <ArrowDown aria-hidden className="size-5" />
                 </Button>
                 <span className="flex-1" />

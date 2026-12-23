@@ -4,7 +4,7 @@ import { vereisGebruiker } from "@/kern/auth/sessie";
 import { buttonVariants } from "@/kern/ui/button";
 import { NietGevonden } from "@/kern/ui/niet-gevonden";
 import { cn } from "@/kern/ui/utils";
-import { DAGNAMEN, dagIndex, getal, tePompen } from "@/modules/registraties/taken";
+import { DAGNAMEN, dagIndex, getal, perGroep, tePompen } from "@/modules/registraties/taken";
 import { takenLijst } from "@/modules/registraties/taken-service";
 import { dagNaam, tijd } from "../../../../registraties/weergave";
 import { PrintKnop } from "./print-knop";
@@ -30,6 +30,7 @@ export default async function PrintLijst({ params, searchParams }: Props) {
   const basis = `/taken/${code.toLowerCase()}/${data.lijst.id}`;
   const q = (m: string) => `?${new URLSearchParams({ ...(datum ? { datum } : {}), modus: m })}`;
   const t = data.lijst.type;
+  const gegroepeerd = !!data.lijst.groepen?.length;
   const hok = (aan: boolean) => <span className="inline-block size-3.5 border-[1.5px] border-black text-center text-[10px] leading-3">{aan ? "✓" : ""}</span>;
   const door = data.afgerond ? `${data.afgerond.door}, ${tijd(data.afgerond.op)}` : data.concept ? `${data.concept.door} (niet afgerond)` : "";
 
@@ -73,44 +74,52 @@ export default async function PrintLijst({ params, searchParams }: Props) {
           </p>
         </header>
         {data.lijst.instructie && <p className="mb-3 font-semibold whitespace-pre-line">{data.lijst.instructie}</p>}
-        <table className="w-full border-collapse">
-          <thead>
-            <tr className="border-b border-black text-left text-[10px] uppercase">
-              <th className="w-7 p-1">#</th>
-              <th className="p-1">{t === "checklist" ? "Taak" : "Product"}</th>
-              {t !== "checklist" && <th className="p-1">{data.lijst.kolom || "Norm"}</th>}
-              {t === "bestel" && <th className="w-28 p-1">Bestel</th>}
-              {t === "inventaris" && (
-                <>
-                  <th className="w-20 p-1">Voorraad</th>
-                  <th className="w-20 p-1">Te pompen</th>
-                </>
-              )}
-              {t !== "bestel" && <th className="w-14 p-1">{t === "inventaris" ? "Gedaan" : "Klaar"}</th>}
-            </tr>
-          </thead>
-          <tbody>
-            {data.regels.map((r, i) => {
-              const x = w.regels[r.id];
-              const pomp = tePompen(r.norm, x?.voorraad) ?? x?.tePompen;
-              return (
-                <tr key={r.id} className="border-b border-neutral-400 align-top">
-                  <td className="p-1">{i + 1}.</td>
-                  <td className="p-1">{r.tekst}</td>
-                  {t !== "checklist" && <td className="p-1">{r.norm}</td>}
-                  {t === "bestel" && <td className="p-1">{x?.bestel ?? ""}</td>}
-                  {t === "inventaris" && (
-                    <>
-                      <td className="p-1">{x?.voorraad !== undefined ? getal(x.voorraad) : ""}</td>
-                      <td className="p-1">{pomp !== undefined && x ? getal(pomp) : ""}</td>
-                    </>
-                  )}
-                  {t !== "bestel" && <td className="p-1">{hok(x?.klaar === true)}</td>}
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+        {/* Met groepen: twee kolommen, zoals de oorspronkelijke papieren lijst. */}
+        <div className={cn(gegroepeerd && "columns-2 gap-[6mm]")}>
+          {perGroep(data.lijst, data.regels).map((g) => (
+            <div key={g.id} className={cn(gegroepeerd && "mb-4 break-inside-avoid")}>
+              <table className="w-full border-collapse">
+                <thead>
+                  <tr className="border-b border-black text-left text-[10px] uppercase">
+                    {!gegroepeerd && <th className="w-7 p-1">#</th>}
+                    <th className="p-1">{g.naam || (t === "checklist" ? "Taak" : "Product")}</th>
+                    {t !== "checklist" && <th className="p-1">{data.lijst.kolom || "Norm"}</th>}
+                    {t === "bestel" && <th className={cn("p-1", gegroepeerd ? "w-16" : "w-28")}>Bestel</th>}
+                    {t === "inventaris" && (
+                      <>
+                        <th className="w-20 p-1">Voorraad</th>
+                        <th className="w-20 p-1">Te pompen</th>
+                      </>
+                    )}
+                    {t !== "bestel" && <th className="w-14 p-1">{t === "inventaris" ? "Gedaan" : "Klaar"}</th>}
+                  </tr>
+                </thead>
+                <tbody>
+                  {g.regels.map((r, i) => {
+                    const x = w.regels[r.id];
+                    const pomp = tePompen(r.norm, x?.voorraad) ?? x?.tePompen;
+                    return (
+                      <tr key={r.id} className="border-b border-neutral-400 align-top">
+                        {!gegroepeerd && <td className="p-1">{i + 1}.</td>}
+                        <td className="p-1">{r.tekst}</td>
+                        {t !== "checklist" && <td className="p-1">{r.norm}</td>}
+                        {t === "bestel" && <td className="p-1">{x?.bestel ?? ""}</td>}
+                        {t === "inventaris" && (
+                          <>
+                            <td className="p-1">{x?.voorraad !== undefined ? getal(x.voorraad) : ""}</td>
+                            <td className="p-1">{pomp !== undefined && x ? getal(pomp) : ""}</td>
+                          </>
+                        )}
+                        {t !== "bestel" && <td className="p-1">{hok(x?.klaar === true)}</td>}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+              {g.notitie && <p className="p-1 font-semibold whitespace-pre-line">{g.notitie}</p>}
+            </div>
+          ))}
+        </div>
         <section className="mt-4">
           <p className="font-bold">Toelichting</p>
           {ingevuld && w.toelichting ? (
