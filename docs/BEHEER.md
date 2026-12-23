@@ -71,7 +71,7 @@ Alleen via omgevingsvariabelen (lokaal: `.env.local`, nooit in Git). Overzicht i
 
 ## Beheer: overzicht
 
-- Alles staat onder `Beheer` (rechtsboven): Handboek, Taken & checklists, Registraties, Startscherm (beheerder). Bovenaan staat wat aandacht nodig heeft (concepten, lijsten zonder normen, ontbrekende inkloklinks).
+- Alles staat onder `Beheer` (rechtsboven): Handboek, Taken & checklists, Registraties, Startscherm (beheerder). Bovenaan staat wat aandacht nodig heeft (zichtbare lijsten zonder normen, ontbrekende inkloklinks); concepten staan als telling bij Handboek.
 - Weghalen = **verbergen** (oogje) of **uitzetten**; archiveren bestaat niet meer. Handboek beheer heeft zoeken, een filter Concepten en alles openklappen. Werklijsten: Selecteren (verbergen, afvinken aan/uit) en Volgorde.
 
 ## Startscherm (Beheer)

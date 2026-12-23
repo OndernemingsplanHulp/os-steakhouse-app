@@ -2,7 +2,7 @@
 
 Openstaande punten die nog moeten gebeuren. Afgevinkt = weghalen en een regel in `LOGBOEK.md`.
 
-- [ ] **Knop "Alles publiceren"** in Beheer → Handboek: alle concepten (of een selectie) in één keer publiceren, met de gebruikelijke rechtencontrole. Let op: onder Beheer → Handboek → Importeren bestaat al "Publiceer de import" (alle niet-lege import-concepten, óók met placeholders); bekijken of die kan opgaan in de nieuwe knop, eventueel met de keuze "pagina's met <<…>> overslaan".
+- [ ] **Knop "Alles publiceren"** in Beheer → Handboek: alle concepten (of een selectie) in één keer publiceren, met de gebruikelijke rechtencontrole. Let op: onder Beheer → Handboek → Importeren bestaat al "Publiceer de import" (niet-lege import-concepten; pagina's met <<…>> worden sinds 2026-12-23 overgeslagen); bekijken of die kan opgaan in de nieuwe knop.
 - [ ] **Verwijzingen zonder lijst** (eigenaar kiest): "Telefonische aannamelijst" en "Klusjeslijst front of house" staan in het handboek en in Word, maar niet als lijst in de app. Managers zien die regels niet op algemene pagina's. Alsnog als lijst toevoegen, of de regel weghalen. In Word nog aanpassen: "(Heiloo)"/"(Heerhugowaard)" uit de verwijzingen op algemene pagina's, en de paragraafnummers (in de app hersteld op 2026-12-23).
 - [ ] **"Bekijk als manager"** in Beheer: alleen-lezen voorbeeld van wat een manager van een vestiging ziet (geen prioriteit).
 - [ ] **Gebruikers en vestigingen beheren** in de app (volgende grote stap). Bij een nieuwe vestiging: registraties klaarzetten en lijsten kopiëren van een bestaande vestiging (hoeveelheden leeg, namen én aliassen mee, dan werken de handboekverwijzingen meteen). Handboek via Word-sjabloon met koppen; geen AI nodig.

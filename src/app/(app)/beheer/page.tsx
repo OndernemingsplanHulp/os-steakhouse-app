@@ -33,6 +33,8 @@ export default async function Beheer() {
     beheerbareFormulieren(gebruiker.id),
   ]);
   const paginas = handboek?.hoofdstukken.flatMap((h) => h.paginas) ?? [];
+  const meervoud = (n: number, een: string, meer: string) => `${n} ${n === 1 ? een : meer}`;
+  const concepten = paginas.filter((p) => p.status !== "gepubliceerd").length;
   const verborgenHandboek = (handboek?.hoofdstukken.filter((h) => beheerder && h.verborgen).length ?? 0) + paginas.filter((p) => p.verborgen).length;
   const actieveLijsten = lijsten.regels.filter((r) => !r.gearchiveerd);
   const actieveFormulieren = formulieren.regels.filter((r) => !r.gearchiveerd);
@@ -45,7 +47,7 @@ export default async function Beheer() {
       icoon: BookOpen,
       titel: "Handboek",
       uitleg: beheerder ? "Hoofdstukken, pagina's en zichtbaarheid; importeren uit Word" : "Pagina's van je vestiging en hun zichtbaarheid",
-      tellers: [beheerder ? `${handboek?.hoofdstukken.length ?? 0} hoofdstukken` : `${paginas.length} pagina's`, `${verborgenHandboek} verborgen`],
+      tellers: [beheerder ? `${handboek?.hoofdstukken.length ?? 0} hoofdstukken` : `${paginas.length} pagina's`, `${verborgenHandboek} verborgen`, ...(concepten > 0 ? [meervoud(concepten, "concept", "concepten")] : [])],
     },
     {
       tegel: "taken",
@@ -85,15 +87,18 @@ export default async function Beheer() {
   // Verborgen onderdelen (SPEC §13.29) staan hier ook niet.
   const kaarten = alleKaarten.filter((k) => !k.tegel || tegels.has(k.tegel));
 
-  // Wat aandacht nodig heeft, met een directe link.
-  const meervoud = (n: number, een: string, meer: string) => `${n} ${n === 1 ? een : meer}`;
-  const concepten = paginas.filter((p) => p.status !== "gepubliceerd").length;
-  const zonderNormen = actieveLijsten.filter((r) => r.meldingOp.length > 0).length;
+  // Wat aandacht nodig heeft, met een directe link naar precies die onderdelen. Concepten en verborgen
+  // lijsten zijn een bewuste keuze en staan er daarom niet bij.
+  const zonderNormen = lijsten.vestigingen
+    .map((v) => ({ ...v, aantal: actieveLijsten.filter((r) => r.vestigingId === v.id && !r.verborgen && r.meldingOp.length > 0).length }))
+    .filter((v) => tegels.has("taken") && v.aantal > 0);
   const zonderLink = tegelInst?.vestigingen.filter((v) => !v.nostradamusUrl).map((v) => v.naam) ?? [];
   const aandacht = [
-    tegels.has("handboek") && concepten > 0 && { tekst: `${meervoud(concepten, "handboekpagina wacht", "handboekpagina's wachten")} op publiceren`, href: "/beheer/handboek" },
-    tegels.has("taken") && zonderNormen > 0 && { tekst: `${meervoud(zonderNormen, "lijst mist", "lijsten missen")} normen op een of meer dagen`, href: "/beheer/taken" },
-    zonderLink.length > 0 && { tekst: `Inklokken: nog geen link voor ${zonderLink.join(" en ")}`, href: "/beheer/startscherm" },
+    ...zonderNormen.map((v) => ({
+      tekst: `${v.naam}: ${meervoud(v.aantal, "lijst mist", "lijsten missen")} normen op een of meer dagen`,
+      href: `/beheer/taken?vestiging=${v.code.toLowerCase()}&toon=aandacht`,
+    })),
+    zonderLink.length > 0 && { tekst: `Inklokken: nog geen link voor ${zonderLink.join(" en ")}`, href: "/beheer/startscherm#inklokken" },
   ].filter((a) => !!a);
 
   return (

@@ -33,8 +33,8 @@ export default async function Importeren() {
           }
         />
 
-        {overzicht.klaarOmTePubliceren > 0 && (
-          <PubliceerImport aantal={overzicht.klaarOmTePubliceren} />
+        {overzicht.publiceren.length + overzicht.overslaan.length > 0 && (
+          <PubliceerImport publiceren={overzicht.publiceren} overslaan={overzicht.overslaan} />
         )}
 
         <ImportScherm />

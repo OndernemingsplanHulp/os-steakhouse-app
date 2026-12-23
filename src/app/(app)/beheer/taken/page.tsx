@@ -12,7 +12,8 @@ import { NieuweLijst } from "./nieuwe-lijst";
 /** Beheer van Taken & checklists: beheerder alle vestigingen, manager alleen de eigen. */
 export default async function TakenBeheer({ searchParams }: PageProps<"/beheer/taken">) {
   const gebruiker = await vereisGebruiker();
-  const { vestiging } = await searchParams;
+  const { vestiging, toon: gevraagd } = await searchParams;
+  const toon = typeof gevraagd === "string" ? gevraagd : undefined;
   const data = await beheerbareLijsten(gebruiker.id);
   if (data.vestigingen.length === 0) {
     return (
@@ -34,12 +35,12 @@ export default async function TakenBeheer({ searchParams }: PageProps<"/beheer/t
         soort: "lijst" as const,
         naam: r.naam,
         sub: `${r.type ? TYPE_NAAM[r.type] : ""}${r.moment ? ` · ${MOMENT_NAAM[r.moment]}` : ""} · versie ${r.versienummer}`,
-        label: r.gearchiveerd ? "Gearchiveerd" : undefined,
-        waarschuwing: r.meldingOp.length ? `Normen ontbreken op ${r.meldingOp.map((d) => DAGEN[d]).join(", ")}` : undefined,
+        gearchiveerd: r.gearchiveerd,
+        waarschuwing: !r.gearchiveerd && r.meldingOp.length ? `Normen ontbreken op ${r.meldingOp.map((d) => DAGEN[d]).join(", ")}` : undefined,
         href: `/beheer/taken/${r.id}`,
         verborgen: r.verborgen,
-        afvinken: r.afvinken,
-        magVerbergen: true,
+        afvinken: r.gearchiveerd ? undefined : r.afvinken,
+        magVerbergen: !r.gearchiveerd,
       })),
   }));
   return (
@@ -71,8 +72,9 @@ export default async function TakenBeheer({ searchParams }: PageProps<"/beheer/t
             ))}
           </nav>
         )}
-        <BeheerLijst key={keuze.id} groepen={groepen} volgorde leeg="Er zijn nog geen lijsten voor deze vestiging." />
-        <NieuweLijst vestigingen={data.vestigingen} />
+        <BeheerLijst key={`${keuze.id}:${toon}`} toon={toon} groepen={groepen} volgorde leeg="Er zijn nog geen lijsten voor deze vestiging." />
+        {/* De vestiging die je bekijkt staat voorgekozen. */}
+        <NieuweLijst key={keuze.id} vestigingen={[keuze, ...data.vestigingen.filter((v) => v.id !== keuze.id)]} />
       </Inhoudsvlak>
     </>
   );

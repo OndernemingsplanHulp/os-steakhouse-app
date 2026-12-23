@@ -59,3 +59,5 @@ Eén regel per afgeronde taak. Nieuwste onderaan.
 | 2026-12-23 | M3 | Twee sluitlijsten keuken Heiloo samengevoegd tot "Sluitlijst keuken"; 23 regels gelijk aan Word |
 | 2026-12-23 | M1 | Handboekverwijzingen volgen de vestiging van de lezer; 15 algemene pagina's aangepast (7 gepubliceerd, 8 blijven concept) |
 | 2026-12-23 | M3 | Schermen nagelopen op iPad (liggend/staand), iPad mini en desktop: weeklijst-editor past op staande iPad, hoofdstuktitels niet meer afgekapt, grotere aanraakvlakken; Taken ook in de tablet- en iPad-tests; knop Beheer overal gelijk |
+| 2026-12-23 | M3 | Beheer: aandachtspunten openen op het juiste filter, archief apart, dubbel label Verborgen weg, import publiceren toont en slaat onzekere pagina's over, nieuwe lijst staat op de gekozen vestiging |
+| 2026-12-23 | M1 | Verwijderde hoofdstukken staan niet meer in het handboek van de beheerder, alleen onder Verwijderd bij Hoofdstukken beheren |

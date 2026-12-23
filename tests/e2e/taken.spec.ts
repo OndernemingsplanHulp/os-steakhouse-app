@@ -94,6 +94,20 @@ test("C: beheerder verbergt een lijst; de manager ziet hem niet meer, ook niet v
   await expect(page.getByRole("link", { name: /Test sluitlijst/ })).toBeVisible();
 });
 
+test("E: Beheer opent met het gevraagde filter; een nieuwe lijst staat op de gekozen vestiging", async ({ page }) => {
+  await logIn(page, "beheerder");
+  await page.goto("/beheer/taken?vestiging=hei&toon=verborgen");
+  await expect(page.getByRole("button", { name: /^Verborgen \d/ })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByLabel("Vestiging", { exact: true }).locator("option:checked")).toHaveText("Heiloo");
+  // Onbekend filter: gewoon alles.
+  await page.goto("/beheer/taken?vestiging=hei&toon=onzin");
+  await expect(page.getByRole("button", { name: /^Alle \d/ })).toHaveAttribute("aria-pressed", "true");
+  // Concepten zijn een bewuste keuze en staan niet als waarschuwing op Beheer.
+  await page.goto("/beheer");
+  await expect(page.getByRole("list", { name: "Beheeronderdelen" })).toBeVisible();
+  await expect(page.getByText(/op publiceren/)).toHaveCount(0);
+});
+
 test("D: werkdocument zonder afvinken: geen vinkjes of Afronden", async ({ page }) => {
   await logIn(page, "managerHhw");
   await page.goto("/taken/hhw?afd=foh");

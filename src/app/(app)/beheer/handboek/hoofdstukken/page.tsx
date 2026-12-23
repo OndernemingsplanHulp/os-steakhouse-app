@@ -11,6 +11,7 @@ export default async function HoofdstukkenBeheren() {
   const { beheerder, hoofdstukken: lijst } = await hoofdstukken(gebruiker.id);
   if (!beheerder) notFound();
   const actief = lijst.filter((h) => !h.gearchiveerd);
+  const verwijderd = lijst.filter((h) => h.gearchiveerd);
 
   return (
     <>
@@ -24,9 +25,9 @@ export default async function HoofdstukkenBeheren() {
             </p>
           }
         />
-        {lijst.length > 0 && (
+        {actief.length > 0 && (
           <ul className="flex flex-col gap-2" aria-label="Hoofdstukken">
-            {lijst.map((h) => (
+            {actief.map((h) => (
               <HoofdstukRegel
                 key={h.id}
                 h={h}
@@ -40,6 +41,16 @@ export default async function HoofdstukkenBeheren() {
           <h2 className="text-lg font-semibold">Nieuw hoofdstuk</h2>
           <HoofdstukFormulier />
         </section>
+        {verwijderd.length > 0 && (
+          <section className="flex flex-col gap-2">
+            <h2 className="ml-1 text-sm font-semibold text-muted-foreground">Verwijderd</h2>
+            <ul className="flex flex-col gap-2" aria-label="Verwijderde hoofdstukken">
+              {verwijderd.map((h) => (
+                <HoofdstukRegel key={h.id} h={h} eerste={false} laatste={false} />
+              ))}
+            </ul>
+          </section>
+        )}
       </Inhoudsvlak>
     </>
   );

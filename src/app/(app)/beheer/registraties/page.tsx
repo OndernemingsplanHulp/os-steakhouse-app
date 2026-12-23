@@ -43,10 +43,11 @@ export default async function RegistratieBeheer() {
                 soort: "formulier" as const,
                 naam: r.naam,
                 sub: `Versie ${r.versienummer}${r.rekenmodel ? " · met vaste berekening" : ""}`,
-                label: r.gearchiveerd ? "Gearchiveerd" : (r.vestigingNaam ?? "Algemeen"),
+                label: r.vestigingNaam ?? "Algemeen",
+                gearchiveerd: r.gearchiveerd,
                 href: `/beheer/registraties/${r.id}`,
                 verborgen: r.verborgen,
-                magVerbergen: true,
+                magVerbergen: !r.gearchiveerd,
               })),
             },
           ]}

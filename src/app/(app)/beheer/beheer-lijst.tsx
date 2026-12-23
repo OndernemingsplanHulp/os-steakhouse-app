@@ -32,16 +32,19 @@ export type BeheerRij = {
   afvinken?: boolean;
   /** Mag deze gebruiker de zichtbaarheid wijzigen? (anders alleen lezen) */
   magVerbergen: boolean;
+  /** Oude lijst of formulier: alleen onder het filter Archief, zonder knoppen (openen kan nog, om terug te zetten). */
+  gearchiveerd?: boolean;
   kinderen?: BeheerRij[];
 };
 export type BeheerGroep = { titel?: string; rijen: BeheerRij[] };
 
-type Filter = "alle" | "zichtbaar" | "verborgen" | "concept";
+const FILTERS = ["alle", "zichtbaar", "verborgen", "concept", "aandacht", "archief"] as const;
+type Filter = (typeof FILTERS)[number];
 type Melding = { tekst: string; terug?: () => Promise<unknown> };
 type Wijziging = { r: BeheerRij; was: boolean };
 
 const sleutel = (r: Pick<BeheerRij, "soort" | "id">) => `${r.soort}:${r.id}`;
-const FILTER_NAAM: Record<Filter, string> = { alle: "Alle", zichtbaar: "Zichtbaar", verborgen: "Verborgen", concept: "Concepten" };
+const FILTER_NAAM: Record<Filter, string> = { alle: "Alle", zichtbaar: "Zichtbaar", verborgen: "Verborgen", concept: "Concepten", aandacht: "Aandacht nodig", archief: "Archief" };
 
 export function BeheerLijst({
   groepen,
@@ -49,6 +52,7 @@ export function BeheerLijst({
   zoeken = false,
   volgorde = false,
   verwijderen = false,
+  toon: beginFilter,
 }: {
   groepen: BeheerGroep[];
   leeg?: string;
@@ -58,11 +62,13 @@ export function BeheerLijst({
   volgorde?: boolean;
   /** Handboek (beheerder): geselecteerde pagina's en hoofdstukken verwijderen. */
   verwijderen?: boolean;
+  /** Filter waarmee de lijst opent (uit de url, bijv. "aandacht"); onbekend of leeg = Alle. */
+  toon?: string;
 }) {
   const router = useRouter();
   const [stand, setStand] = useState<Record<string, { verborgen?: boolean; afvinken?: boolean }>>({});
   const [orde, setOrde] = useState<Record<number, string[]>>({});
-  const [filter, setFilter] = useState<Filter>("alle");
+  const [gekozenFilter, setFilter] = useState<string | undefined>(beginFilter);
   const [zoek, setZoek] = useState("");
   const [modus, setModus] = useState<"gewoon" | "selecteren" | "volgorde">("gewoon");
   const [gekozen, setGekozen] = useState<Set<string>>(new Set());
@@ -82,9 +88,19 @@ export function BeheerLijst({
   const afvinken = (r: BeheerRij) => stand[sleutel(r)]?.afvinken ?? r.afvinken;
   const alleRijen = groepen.flatMap((g) => g.rijen.flatMap((r) => [r, ...(r.kinderen ?? [])]));
   const term = zoek.trim().toLowerCase();
+  const inFilter: Record<Filter, (r: BeheerRij) => boolean> = {
+    alle: () => true,
+    zichtbaar: (r) => !verborgen(r),
+    verborgen,
+    concept: (r) => !!r.concept,
+    aandacht: (r) => !!r.waarschuwing && !verborgen(r),
+    archief: () => true,
+  };
   const past = (f: Filter, r: BeheerRij) =>
-    (f === "alle" || (f === "concept" ? !!r.concept : (f === "verborgen") === verborgen(r))) && (!term || r.naam.toLowerCase().includes(term));
-  const filters: Filter[] = alleRijen.some((r) => r.concept) ? ["alle", "zichtbaar", "verborgen", "concept"] : ["alle", "zichtbaar", "verborgen"];
+    (f === "archief") === !!r.gearchiveerd && inFilter[f](r) && (!term || r.naam.toLowerCase().includes(term));
+  // De laatste drie alleen als er iets in staat.
+  const filters = FILTERS.filter((f, i) => i < 3 || alleRijen.some((r) => !!r.gearchiveerd === (f === "archief") && inFilter[f](r)));
+  const filter = filters.find((f) => f === gekozenFilter) ?? "alle";
   const metKinderen = alleRijen.filter((r) => r.kinderen?.length);
   const allesOpen = metKinderen.length > 0 && metKinderen.every((r) => open.has(sleutel(r)));
   const selecteren = modus === "selecteren";
@@ -163,7 +179,7 @@ export function BeheerLijst({
     });
   const selectie = alleRijen.filter((r) => gekozen.has(sleutel(r)));
   const lijstSelectie = selectie.filter((r) => r.afvinken !== undefined);
-  const kanSelecteren = alleRijen.some((r) => r.magVerbergen);
+  const kanSelecteren = filter !== "archief" && alleRijen.some((r) => r.magVerbergen);
   const naSelectie = (p: Promise<unknown>) => p.then(() => setGekozen(new Set()));
 
   function rij(r: BeheerRij, ouderVerborgen = false, kind = false, plek?: { gi: number; rijen: BeheerRij[]; i: number }) {
@@ -172,6 +188,8 @@ export function BeheerLijst({
     const heeftKinderen = (r.kinderen?.length ?? 0) > 0;
     const kinderen = (r.kinderen ?? []).filter((k) => past(filter, k));
     // Bij zoeken klappen hoofdstukken met treffers vanzelf open.
+    // De knop zegt al "Verborgen"; het label alleen waar die knop er niet is of iets anders zegt.
+    const toonVerborgen = !r.gearchiveerd && (v || ouderVerborgen) && (ouderVerborgen || modus !== "gewoon" || !r.magVerbergen);
     const isOpen = open.has(sleutel(r)) || (!!term && kinderen.length > 0);
     return (
       <li key={sleutel(r)} className="border-t border-border first:border-t-0">
@@ -206,14 +224,14 @@ export function BeheerLijst({
               <ChevronRight aria-hidden className={cn("size-5 transition-transform", isOpen && "rotate-90")} />
             </button>
           )}
-          <span className={cn("flex min-w-0 flex-1 basis-56 flex-col gap-1", (v || ouderVerborgen) && "opacity-60")}>
+          <span className={cn("flex min-w-0 flex-1 basis-56 flex-col gap-1", (v || ouderVerborgen || r.gearchiveerd) && "opacity-60")}>
             <span className="font-semibold">{r.naam}</span>
             {r.sub && <span className="text-sm text-muted-foreground">{r.sub}</span>}
-            {(r.label || r.concept || r.waarschuwing || v || ouderVerborgen) && (
+            {(r.label || r.concept || r.waarschuwing || toonVerborgen) && (
               <span className="flex flex-wrap gap-1.5">
                 {r.label && <span className="rounded-md border border-border px-2 py-0.5 text-xs text-muted-foreground">{r.label}</span>}
                 {r.concept && <span className="rounded-md border border-messing/60 px-2 py-0.5 text-xs text-messing">{r.concept}</span>}
-                {(v || ouderVerborgen) && (
+                {toonVerborgen && (
                   <span className="rounded-md border border-dashed border-muted-foreground px-2 py-0.5 text-xs">
                     {ouderVerborgen && !v ? "Verborgen via hoofdstuk" : "Verborgen voor managers"}
                   </span>
@@ -302,7 +320,7 @@ export function BeheerLijst({
       const volgens = orde[gi];
       const rijen = volgens ? volgens.flatMap((id) => g.rijen.filter((r) => r.id === id)) : g.rijen;
       // In de volgordemodus altijd de hele groep, anders klopt de volgorde niet.
-      return { ...g, gi, rijen: modus === "volgorde" ? rijen : rijen.filter((r) => past(filter, r) || (r.kinderen ?? []).some((k) => past(filter, k))) };
+      return { ...g, gi, rijen: modus === "volgorde" ? rijen.filter((r) => !r.gearchiveerd) : rijen.filter((r) => past(filter, r) || (r.kinderen ?? []).some((k) => past(filter, k))) };
     })
     .filter((g) => g.rijen.length > 0);
   const wissel = (m: "selecteren" | "volgorde") => {
@@ -327,7 +345,11 @@ export function BeheerLijst({
                 key={f}
                 type="button"
                 aria-pressed={filter === f}
-                onClick={() => setFilter(f)}
+                onClick={() => {
+                  setFilter(f);
+                  // Concepten zijn pagina's: hoofdstukken meteen openklappen.
+                  if (f === "concept") setOpen(new Set(metKinderen.map(sleutel)));
+                }}
                 className={cn(
                   "flex min-h-11 items-center gap-1.5 rounded-xl px-3.5 text-[15px] text-muted-foreground",
                   filter === f && "bg-secondary font-semibold text-foreground shadow-[inset_0_-2px_0_var(--messing)]",
@@ -345,7 +367,7 @@ export function BeheerLijst({
               {allesOpen ? "Alles dichtklappen" : "Alles openklappen"}
             </Button>
           )}
-          {volgorde && !selecteren && (
+          {volgorde && !selecteren && filter !== "archief" && (
             <Button type="button" variant="outline" onClick={() => wissel("volgorde")}>
               {modus === "volgorde" ? "Klaar" : "Volgorde"}
             </Button>

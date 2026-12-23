@@ -653,15 +653,20 @@ async function klaarVoorPublicatie(tx: Tx) {
       bron: handboekVersie.bron,
       gepubliceerd: handboekPagina.gepubliceerdeVersieId,
       gearchiveerd: handboekPagina.gearchiveerd,
+      nummer: handboekPagina.nummer,
     })
     .from(handboekVersie)
     .innerJoin(handboekPagina, eq(handboekPagina.id, handboekVersie.paginaId))
     .orderBy(handboekVersie.paginaId, desc(handboekVersie.versienummer));
-  return laatste.filter((v) => {
+  const klaar = laatste.filter((v) => {
     if (v.bron !== "import" || v.gearchiveerd || v.gepubliceerd === v.versieId) return false;
     const inhoud = v.inhoud as InhoudNode;
     return platteTekst(inhoud) !== "" || heeftAfbeelding(inhoud);
   });
+  klaar.sort((a, b) => (a.nummer ?? "").localeCompare(b.nummer ?? "", "nl", { numeric: true }) || a.titel.localeCompare(b.titel, "nl"));
+  // Een redactienotitie (<<nog vast te stellen>>) betekent: nog niet zeker, dus niet publiceren.
+  const onzeker = (v: (typeof klaar)[number]) => platteTekst(v.inhoud as InhoudNode).includes("<<");
+  return { publiceren: klaar.filter((v) => !onzeker(v)), overslaan: klaar.filter(onzeker) };
 }
 
 export async function importOverzicht(gebruikerId: string) {
@@ -676,23 +681,26 @@ export async function importOverzicht(gebruikerId: string) {
       .from(handboekImport)
       .orderBy(desc(handboekImport.op))
       .limit(5);
+    const { publiceren, overslaan } = await klaarVoorPublicatie(tx);
+    const kort = (v: (typeof publiceren)[number]) => ({ id: v.paginaId, titel: v.titel, nummer: v.nummer });
     return {
       importen: laatste.map((i) => ({
         ...i,
         samenvatting: i.samenvatting as Partial<ImportResultaat>,
       })),
-      klaarOmTePubliceren: (await klaarVoorPublicatie(tx)).length,
+      publiceren: publiceren.map(kort),
+      overslaan: overslaan.map(kort),
     };
   });
 }
 
-/** "Publiceer de import": alle geïmporteerde, niet-lege concepten in één keer (besluit 2026-12-07). */
+/** "Publiceer de import": alle geïmporteerde, niet-lege concepten zonder redactienotitie in één keer (besluiten 2026-12-07 en 2026-12-23). */
 export async function publiceerImport(gebruikerId: string, goedgekeurd: boolean): Promise<number> {
   if (goedgekeurd !== true)
     throw new GebruikersFout("Bevestig dat de tekst is goedgekeurd door Os.");
   return withGebruiker(gebruikerId, async (tx) => {
     await vereisBeheerder(tx, gebruikerId);
-    const lijst = await klaarVoorPublicatie(tx);
+    const { publiceren: lijst } = await klaarVoorPublicatie(tx);
     for (const v of lijst) {
       await tx
         .update(handboekPagina)

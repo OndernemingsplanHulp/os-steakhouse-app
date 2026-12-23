@@ -65,7 +65,9 @@ test("beheerder importeert een Word-handboek; manager ziet alleen zijn bereik", 
     4,
   );
 
-  // Publiceren in één keer.
+  // Publiceren in één keer; eerst is te zien welke pagina's live gaan.
+  await page.getByText(/^Wordt gepubliceerd \(/).click();
+  await expect(page.getByRole("link", { name: new RegExp(`E2E testpagina algemeen ${p}`) })).toBeVisible();
   await page.getByLabel(/deze teksten zijn goedgekeurd/).check();
   await page.getByRole("button", { name: "Publiceer de import" }).click();
   await expect(page.getByText(/pagina's gepubliceerd/)).toBeVisible();

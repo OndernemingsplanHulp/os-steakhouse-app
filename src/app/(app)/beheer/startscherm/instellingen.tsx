@@ -109,7 +109,7 @@ export function InklokLinks({ vestigingen }: { vestigingen: { id: string; naam: 
         });
       }}
     >
-      <h2 id="inklokken" className="ml-1 text-[13px] font-semibold tracking-wider text-muted-foreground uppercase">
+      <h2 id="inklokken" className="ml-1 scroll-mt-20 text-[13px] font-semibold tracking-wider text-muted-foreground uppercase">
         Inklokken: link naar Nostradamus
       </h2>
       <div className="flex flex-col gap-4 rounded-2xl bg-card p-4">

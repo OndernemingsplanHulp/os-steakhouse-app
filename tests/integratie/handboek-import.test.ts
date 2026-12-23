@@ -279,16 +279,19 @@ describe("eerste import", () => {
     const voor = await hoofdstukMetPaginas(b.managerHhw, keuken.id);
     expect(voor!.paginas.every((p) => p.vestigingId === b.hhw && !p.gepubliceerd)).toBe(true);
 
-    expect((await importOverzicht(b.beheerder)).klaarOmTePubliceren).toBe(8); // lege pagina niet
+    const overzicht = await importOverzicht(b.beheerder);
+    expect(overzicht.publiceren).toHaveLength(7); // lege pagina niet
+    // Redactienotitie <<…>>: nog niet zeker, blijft concept.
+    expect(overzicht.overslaan.map((p) => p.titel)).toEqual(["Testpagina tabel"]);
     await expect(publiceerImport(b.beheerder, false)).rejects.toThrow(GebruikersFout);
-    expect(await publiceerImport(b.beheerder, true)).toBe(8);
+    expect(await publiceerImport(b.beheerder, true)).toBe(7);
+    expect((await paginaOpTitel("Testpagina tabel"))!.gepubliceerdeVersieId).toBeNull();
     expect((await paginaOpTitel("Testpagina leeg"))!.gepubliceerdeVersieId).toBeNull();
 
     const hhw = await hoofdstukMetPaginas(b.managerHhw, keuken.id);
     expect(hhw!.paginas.map((p) => p.titel)).toEqual([
       "Testhoofdstuk keuken",
       "Testpagina bakken",
-      "Testpagina tabel",
     ]);
     const hei = await hoofdstukMetPaginas(b.managerHei, keuken.id);
     expect(hei!.paginas.map((p) => p.titel)).toContain("Testinstructie sauzen – Heiloo");
