@@ -33,17 +33,24 @@ Alleen via omgevingsvariabelen (lokaal: `.env.local`, nooit in Git). Overzicht i
 |---|---|
 | `DATABASE_URL_APP` / `DATABASE_URL_BEHEER` | Verbinding app-rol / beheerrol |
 | `BETTER_AUTH_SECRET` | Ondertekening van sessies en versleuteling van TOTP-geheimen. **Niet wijzigen** zonder plan: alle TOTP-instellingen worden dan onbruikbaar. |
-| `BETTER_AUTH_URL` | Publieke basis-URL van de app |
+| `BETTER_AUTH_URL` | Publieke basis-URL van de app; staat ook in de persoonlijke links |
+| `TWEESTAPS_VERPLICHT` | `ja` = tweestapsverificatie verplicht voor iedereen; leeg = uit |
 | `AUTH_IP_HEADER` | Alleen zetten achter een vertrouwde proxy (bijv. `x-forwarded-for`); anders delen alle bezoekers één inloglimiet. In te vullen bij de hostingkeuze *(M5)*. |
 | `OPSLAG_MAP` | Lokale bestandsopslag (dev/test). Online: S3-compatibele opslag *(M5)*. |
 | `SMTP_HOST` / `SMTP_PORT` | E-mail (lokaal Mailpit) |
 
 ## Inloggen en beveiliging
 
-- Beheerders en managers: naam + wachtwoord (min. 12 tekens) + TOTP. Zonder TOTP geen toegang.
-- Sessies: 30 minuten, verlengd bij gebruik. Uitloggen trekt de sessie direct in.
-- Blokkade: 10 inlogpogingen per 15 minuten per IP-adres; na 5 foute TOTP-codes is het account 15 minuten geblokkeerd.
-- Telefoon kwijt: herstelcodes (eenmalig getoond bij instellen). Tweestaps resetten door een beheerder volgt in M1.
+- Inloggen met naam + wachtwoord (min. 8 tekens; voor de hand liggende wachtwoorden zoals Welkom2026 worden geweigerd). **Tweestapsverificatie is voorlopig niet verplicht** (vraag aan Robert, SPEC §13.30); aanzetten voor iedereen: `TWEESTAPS_VERPLICHT=ja`.
+- Op een computer: uitgelogd na 30 minuten niets doen en bij het sluiten van de browser. Op een iPad of telefoon: 8 uur ingelogd. De app herkent dat zelf aan het aanraakscherm; een gedeelde computer met alleen een aanraakscherm telt dus als iPad.
+- Blokkade: na 5 foute wachtwoorden binnen een kwartier is die naam 15 minuten dicht (beheerder kan opheffen); daarnaast 10 inlogpogingen per 15 minuten per IP-adres. Na 5 foute TOTP-codes 15 minuten dicht.
+
+## Gebruikers (Beheer)
+
+- Alleen beheerder: `Beheer → Gebruikers`. **Nieuwe gebruiker** → naam, e-mail, rol, vestiging → persoonlijke link kopiëren en zelf doorsturen (er gaat geen e-mail uit). De link werkt één keer, 7 dagen.
+- Wachtwoord vergeten: open de gebruiker → **Nieuwe link maken**. Nieuwe telefoon bij tweestapsverificatie: **Tweestapsverificatie resetten**.
+- Vertrek: **Account uitzetten** (meteen uitgelogd, historie blijft). Je eigen rol of account kan alleen een andere beheerder wijzigen; er blijft altijd een actieve beheerder.
+- Wijzigingen aan accounts staan in de tabel `logboek` (nog geen scherm; in- en uitloggen wordt nog niet vastgelegd).
 
 ## Handboek importeren uit Word
 

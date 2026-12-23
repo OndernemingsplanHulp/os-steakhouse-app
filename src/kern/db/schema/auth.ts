@@ -15,6 +15,8 @@ export const gebruiker = pgTable("gebruiker", {
   image: text(),
   username: text().unique(),
   twoFactorEnabled: boolean().default(false),
+  /** Account uitgezet: inloggen kan niet meer, historie blijft staan (SPEC §6.4). NULL = actief. */
+  uitgezetOp: tijd(),
   createdAt: tijd().notNull().defaultNow(),
   updatedAt: tijd().notNull().defaultNow(),
 });
@@ -31,6 +33,9 @@ export const sessie = pgTable(
     userAgent: text(),
     // TIJDELIJK (testfase): sessie via de testinlogknop. Weghalen vóór livegang (M5).
     testInlog: boolean().notNull().default(false),
+    /** Ingelogd op iPad of telefoon: geen uitloggen na 30 minuten niets doen. */
+    eigenApparaat: boolean().notNull().default(false),
+    laatstActief: tijd().notNull().defaultNow(),
     userId: text()
       .notNull()
       .references(() => gebruiker.id, { onDelete: "cascade" }),
@@ -88,6 +93,16 @@ export const tweeFactor = pgTable(
   },
   (t) => [index("twee_factor_user_id_idx").on(t.userId), index("twee_factor_secret_idx").on(t.secret)],
 );
+
+/**
+ * Inlogpogingen per naam (SPEC §6.4 Blokkering). Sleutel = hash van de getypte naam: ook onbekende
+ * namen tellen mee (verraadt dus niet of een naam bestaat) en er staat nooit getypte tekst in.
+ */
+export const inlogPoging = pgTable("inlog_poging", {
+  sleutel: text().primaryKey(),
+  aantal: integer().notNull(),
+  sinds: tijd().notNull().defaultNow(),
+});
 
 export const rateLimit = pgTable("rate_limit", {
   id: text().primaryKey(),

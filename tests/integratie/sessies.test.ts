@@ -1,5 +1,5 @@
 /**
- * Validatie Better Auth (M0): database-sessies met korte duur, intrekken werkt direct,
+ * Validatie Better Auth (M0): database-sessies van hooguit 8 uur, intrekken werkt direct,
  * TOTP verplicht vóór er een sessie is.
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -33,19 +33,19 @@ beforeAll(async () => {
 afterAll(() => pool.end());
 
 describe("Better Auth-sessies", () => {
-  it("weigert een wachtwoord korter dan 12 tekens bij aanmaken", async () => {
+  it("weigert een wachtwoord korter dan 8 tekens bij aanmaken", async () => {
     await expect(
       maakGebruikerMetWachtwoord({ naam: "Test Kort", email: "kort@voorbeeld.invalid", wachtwoord: "kort" }),
     ).rejects.toThrow();
   });
 
-  it("sessie verloopt na 30 minuten (database-sessie)", async () => {
+  it("sessie duurt 8 uur (stoppen na 30 minuten niets doen: zie gebruikers.test.ts)", async () => {
     const { cookie } = await inloggen();
     const sessie = await auth.api.getSession({ headers: cookie });
     expect(sessie?.user.id).toBe(gebruikerId);
     const resterend = sessie!.session.expiresAt.getTime() - Date.now();
-    expect(resterend).toBeGreaterThan(29 * 60_000);
-    expect(resterend).toBeLessThanOrEqual(30 * 60_000);
+    expect(resterend).toBeGreaterThan(479 * 60_000);
+    expect(resterend).toBeLessThanOrEqual(480 * 60_000);
   });
 
   it("alle sessies van een gebruiker intrekken werkt direct", async () => {

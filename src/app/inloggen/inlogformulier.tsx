@@ -18,6 +18,9 @@ export function Inlogformulier() {
     const { data, error } = await authClient.signIn.username({
       username: String(formData.get("naam") ?? ""),
       password: String(formData.get("wachtwoord") ?? ""),
+      // iPad of telefoon (aanraakscherm) = eigen apparaat: 8 uur ingelogd. Computer = gedeeld scherm in
+      // de zaak: uitgelogd na 30 minuten niets doen en bij het sluiten van de browser.
+      rememberMe: window.matchMedia("(pointer: coarse)").matches,
     });
     setBezig(false);
     if (error) {

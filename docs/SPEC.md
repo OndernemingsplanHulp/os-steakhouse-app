@@ -245,7 +245,7 @@ Regels voor alle inhoudelijke tabellen (later toe te voegen):
 
 | Situatie | Medewerker | Vestigingsmanager | Beheerder |
 |---|---|---|---|
-| Wachtwoord | Inklok-pincode | Min. 12 tekens | Min. 12 tekens |
+| Wachtwoord | Inklok-pincode | Min. 8 tekens | Min. 8 tekens |
 | Op gekoppeld zaakapparaat van **eigen** vestiging | ✅ gebruikersnaam + pincode | ✅ gebruikersnaam + wachtwoord | ✅ gebruikersnaam + wachtwoord |
 | Op gekoppeld zaakapparaat van **andere** vestiging | ❌ | ❌ *(tenzij rol op die vestiging)* | ✅ |
 | Buiten de zaak / eigen apparaat | ❌ **niet mogelijk** | ✅ + TOTP-code verplicht | ✅ + TOTP-code verplicht |
@@ -271,7 +271,7 @@ Foutmeldingen zijn **generiek** ("Gebruikersnaam of wachtwoord onjuist") en verr
 ### 6.4 Eisen per onderdeel
 
 **Wachtwoorden (managers/beheerders)**
-- Minimaal 12 tekens, geen verplichte complexiteitsregels of periodieke wijziging (conform NCSC-richtlijn).
+- Minimaal 8 tekens (besloten 2026-12-23, was 12), geen verplichte complexiteitsregels of periodieke wijziging (conform NCSC-richtlijn).
 - Controleren tegen een lijst van veelgebruikte/gelekte wachtwoorden.
 - Opslag: bewezen wachtwoordhash via Better Auth (scrypt of Argon2id). Nooit omkeerbaar.
 
@@ -859,6 +859,8 @@ Taakgerichte tests met Robert, Klaas en de vestigingsmanagers, op het apparaat w
 27. **Medewerkers — indeling toegang** (besloten 2026-12-09: medewerkers krijgen later toegang tot registraties, taken & checklists en delen van het handboek; bij taken & checklists zien zij **alleen de lijsten van vandaag** en mogen zij **afronden**). Nog open: de precieze indeling per onderdeel en de rechten die daarbij horen; wordt later door de eigenaar bepaald. Vereist medewerkeraccounts (M4).
 28. **Afvinken en zichtbaarheid in Beheer** (besloten 2026-12-14, gesprek eigenaar met Robert): (a) per werklijst is **afvinken aan/uit** te zetten door de beheerder (alle lijsten) of de manager (lijsten van de eigen vestiging); bij **uit** is de lijst een raadpleegbaar werkdocument zonder vinkjes, voortgang, afronden of status; printen en bewerken blijven; invulvelden (Bestel, Voorraad, Te pompen) blijven invulbaar en worden per dag bewaard. Startstand: alle lijsten **uit**; de afvinkfunctie blijft in code voor later. (b) **Verbergen** (oogje) van werklijsten, handboekhoofdstukken en -pagina's en registratieformulieren, zonder te verwijderen; nu één stand "verborgen voor managers (en later medewerkers)", keuze per rol volgt in M4; beheerder alles, manager alleen onderdelen van de eigen vestiging; algemene onderdelen per vestiging verbergen: niet. Verbergen beperkt alleen; rechten blijven leidend. (c) Beheer wordt opnieuw ingericht (overzicht per onderdeel met status, oogje en schakelaar); eerst klikbaar ontwerp. (d) Gluten- en lactoseprotocollen: aangeleverd 2026-12-23 en ingevoegd op de conceptpagina "Allergenen"; publicatie na bevestiging door Os. **Gebouwd 2026-12-14** (a–c; migratie 0014).
 29. **Startscherm in Beheer** (besloten 2026-12-14, eigenaar): de beheerder kiest per tegel (Inklokken, Handboek, Taken & checklists, Registraties) voor welke rollen (managers, medewerkers) hij verborgen is; verbergen = uitzetten, en het onderdeel is voor die rol dan ook dicht (pagina's, acties, downloads). De beheerder ziet altijd alles. De knop Inklokken gaat naar de **Nostradamus-link van de eigen vestiging** (per vestiging in Beheer in te vullen, alleen `https://`; leeg = "binnenkort"; meerdere vestigingen = een knop per vestiging). Alleen de beheerder stelt dit in. **Gebouwd 2026-12-14** (migratie 0015).
+30. **Tweestapsverificatie** (vraag aan Robert, 2026-12-23): code uit een authenticator-app bij het inloggen, ja of nee? Advies: alleen voor de beheerders, één keer per apparaat. Tot het besluit staat hij **uit** voor iedereen (wijkt af van §6.1–6.4); techniek en tests blijven, aanzetten met `TWEESTAPS_VERPLICHT=ja`.
+31. **Personeel zonder account op het gedeelde scherm** (vraag aan Robert, 2026-12-23): elke vestiging heeft één gedeeld scherm waarop alleen managers inloggen. Vult ander personeel daar ook iets in, en hoe? Hangt samen met §13.18.
 
 ---
 

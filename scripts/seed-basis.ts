@@ -57,7 +57,7 @@ export async function zaaiBasis(
   const beheer = drizzle(beheerPool, { casing: "snake_case" });
   try {
     if (opties.opnieuw) {
-      await beheer.execute(sql`truncate startscherm_tegel, registratie, registratie_concept, registratie_formulier_versie, registratie_formulier, handboek_publicatie, handboek_bijlage, handboek_versie, handboek_import, handboek_pagina, handboek_hoofdstuk, gebruiker_rol, vestiging,
+      await beheer.execute(sql`truncate logboek, inlog_poging, startscherm_tegel, registratie, registratie_concept, registratie_formulier_versie, registratie_formulier, handboek_publicatie, handboek_bijlage, handboek_versie, handboek_import, handboek_pagina, handboek_hoofdstuk, gebruiker_rol, vestiging,
         sessie, account, verificatie, twee_factor, rate_limit, gebruiker cascade`);
     } else {
       const res = await beheer.execute<{ aantal: number }>(sql`select count(*)::int as aantal from gebruiker`);

@@ -58,7 +58,7 @@ test("beheerder: Beheer rechtsboven opent Beheer met alle onderdelen", async ({ 
   await beheer.click();
   await expect(page.getByRole("heading", { name: "Beheer", level: 1 })).toBeVisible();
   const lijst = page.getByRole("list", { name: "Beheeronderdelen" });
-  await expect(lijst.getByRole("link")).toHaveCount(4);
+  await expect(lijst.getByRole("link")).toHaveCount(5);
   await expect(lijst.getByRole("link", { name: /Startscherm/ })).toBeVisible();
   await expect(page.getByText(/^Alle vestigingen\./)).toBeVisible();
   await lijst.getByRole("link", { name: /Handboek/ }).click();

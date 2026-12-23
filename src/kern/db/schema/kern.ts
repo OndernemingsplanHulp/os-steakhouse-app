@@ -50,3 +50,19 @@ export const gebruikerRol = pgTable(
     ),
   ],
 );
+
+/** Logboek van accountwijzigingen (SPEC §7.2). Alleen toevoegen; lezen alleen beheerder (RLS). Nooit geheimen. */
+export const logboek = pgTable(
+  "logboek",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    op: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    door: text()
+      .notNull()
+      .references(() => gebruiker.id),
+    actie: text().notNull(),
+    over: text().references(() => gebruiker.id),
+    details: text(),
+  },
+  (t) => [index("logboek_op_idx").on(t.op)],
+);

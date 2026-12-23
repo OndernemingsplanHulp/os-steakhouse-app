@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { BookOpen, ChevronRight, CircleAlert, ClipboardList, LayoutGrid, ListChecks, type LucideIcon } from "lucide-react";
+import { BookOpen, ChevronRight, CircleAlert, ClipboardList, LayoutGrid, ListChecks, Users, type LucideIcon } from "lucide-react";
 import { vereisGebruiker } from "@/kern/auth/sessie";
+import { gebruikersOverzicht } from "@/kern/gebruikers/service";
 import { isBeheerder, magIetsBeheren } from "@/kern/rechten";
 import { mijnToewijzingen } from "@/kern/rechten/eigen";
 import { startscherm, tegelBeheer, TEGELS, type Tegel } from "@/kern/tegels";
@@ -39,7 +40,13 @@ export default async function Beheer() {
   const actieveLijsten = lijsten.regels.filter((r) => !r.gearchiveerd);
   const actieveFormulieren = formulieren.regels.filter((r) => !r.gearchiveerd);
 
-  const [{ tegels, inklokken }, tegelInst] = await Promise.all([startscherm(gebruiker.id), tegelBeheer(gebruiker.id)]);
+  const [{ tegels, inklokken }, tegelInst, accounts] = await Promise.all([
+    startscherm(gebruiker.id),
+    tegelBeheer(gebruiker.id),
+    gebruikersOverzicht(gebruiker.id),
+  ]);
+  const actief = accounts?.gebruikers.filter((g) => g.status !== "uitgezet") ?? [];
+  const wachtend = actief.filter((g) => g.status === "wacht").length;
   const alleKaarten: { href: string; tegel?: Tegel; icoon: LucideIcon; titel: string; uitleg: string; tellers: string[] }[] = [
     {
       tegel: "handboek",
@@ -71,6 +78,17 @@ export default async function Beheer() {
     },
     ...(beheerder
       ? [
+          {
+            href: "/beheer/gebruikers",
+            icoon: Users,
+            titel: "Gebruikers",
+            uitleg: "Accounts aanmaken, rol en vestiging, wachtwoord vergeten",
+            tellers: [
+              meervoud(actief.filter((g) => g.rol === "org_beheerder").length, "beheerder", "beheerders"),
+              meervoud(actief.filter((g) => g.rol === "vestigingsmanager").length, "manager", "managers"),
+              ...(wachtend > 0 ? [`${wachtend} zonder wachtwoord`] : []),
+            ],
+          },
           {
             href: "/beheer/startscherm",
             icoon: LayoutGrid,

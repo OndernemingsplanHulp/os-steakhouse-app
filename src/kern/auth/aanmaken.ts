@@ -1,6 +1,7 @@
 import "server-only";
 import { auth } from "./auth";
 import { normaliseerNaam } from "./naam";
+import { MIN_WACHTWOORD } from "./wachtwoord";
 
 /**
  * Maakt een gebruiker met wachtwoord via de interne functies van Better Auth (hashing door
@@ -11,7 +12,7 @@ export async function maakGebruikerMetWachtwoord(invoer: {
   email: string;
   wachtwoord: string;
 }): Promise<string> {
-  if (invoer.wachtwoord.length < 12) throw new Error("Wachtwoord moet minimaal 12 tekens zijn.");
+  if (invoer.wachtwoord.length < MIN_WACHTWOORD) throw new Error(`Wachtwoord moet minimaal ${MIN_WACHTWOORD} tekens zijn.`);
   const ctx = await auth.$context;
   const gebruiker = await ctx.internalAdapter.createUser({
     name: invoer.naam,

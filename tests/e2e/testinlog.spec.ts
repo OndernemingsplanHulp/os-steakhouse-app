@@ -17,7 +17,7 @@ test("testinlogknop: manager HHW is direct binnen en ziet alleen HHW", async ({ 
 
 test("testinlogknop: alleen de vaste testaccounts", async ({ request, baseURL }) => {
   const res = await request.post("/api/auth/testfase/inloggen", {
-    data: { naam: "Test Nieuwe Manager HHW" },
+    data: { naam: "Test Tweestaps Manager HHW" },
     headers: { origin: baseURL! },
   });
   expect(res.status()).toBe(400);

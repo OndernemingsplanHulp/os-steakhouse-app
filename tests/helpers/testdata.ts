@@ -23,9 +23,9 @@ export const TEST_GEBRUIKERS: readonly TestGebruiker[] = [
   { sleutel: "managerHei", naam: "Test Manager HEI", email: "manager.hei@voorbeeld.invalid", rol: "vestigingsmanager", vestiging: "HEI" },
 ];
 
-/** Extra accounts alleen voor e2e: één zonder tweestaps (instellen testen), één voor de blokkade. */
+/** Extra accounts alleen voor e2e: één met tweestaps, één voor de blokkade van codes. */
 export const E2E_EXTRA_GEBRUIKERS: readonly TestGebruiker[] = [
-  { sleutel: "nieuw", naam: "Test Nieuwe Manager HHW", email: "nieuw.hhw@voorbeeld.invalid", rol: "vestigingsmanager", vestiging: "HHW" },
+  { sleutel: "tweestaps", naam: "Test Tweestaps Manager HHW", email: "tweestaps.hhw@voorbeeld.invalid", rol: "vestigingsmanager", vestiging: "HHW" },
   { sleutel: "slot", naam: "Test Blokkade Manager HHW", email: "blokkade.hhw@voorbeeld.invalid", rol: "vestigingsmanager", vestiging: "HHW" },
 ];
 

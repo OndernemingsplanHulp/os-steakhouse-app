@@ -1,7 +1,5 @@
 import { expect, test as basis, type Page } from "@playwright/test";
 import { TEST_WACHTWOORD, testGebruiker } from "../helpers/testdata";
-import { totpCode } from "../helpers/totp";
-import { leesGegevens } from "./gegevens";
 
 /** Elke test een eigen (nep-)IP via x-forwarded-for, zodat inloglimieten per test gelden. */
 export const test = basis.extend({
@@ -27,14 +25,9 @@ export async function vulWachtwoordIn(page: Page, naam: string, wachtwoord = TES
   await page.getByRole("button", { name: "Inloggen", exact: true }).click();
 }
 
-/** Volledige inlog met wachtwoord + TOTP. */
+/** Inloggen met naam en wachtwoord. */
 export async function logIn(page: Page, sleutel: string) {
   await vulWachtwoordIn(page, testGebruiker(sleutel).naam);
-  await expect(page).toHaveURL(/\/inloggen\/tweestaps$/);
-  await page
-    .getByLabel("Code uit je authenticator-app")
-    .fill(totpCode(leesGegevens().totpGeheimen[sleutel]!));
-  await page.getByRole("button", { name: "Bevestigen" }).click();
   await expect(page.getByRole("heading", { name: /^Goede(morgen|middag|navond)/ })).toBeVisible();
 }
 

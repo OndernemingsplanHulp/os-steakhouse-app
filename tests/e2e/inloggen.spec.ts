@@ -1,5 +1,5 @@
-import { TEST_WACHTWOORD, testGebruiker } from "../helpers/testdata";
-import { geheimUitUri, totpCode } from "../helpers/totp";
+import { testGebruiker } from "../helpers/testdata";
+import { totpCode } from "../helpers/totp";
 import { expect, logIn, logUit, test, vulWachtwoordIn } from "./fixtures";
 import { leesGegevens } from "./gegevens";
 
@@ -19,11 +19,11 @@ test("fout wachtwoord en onbekende naam geven dezelfde generieke melding", async
 
 test("naam is niet hoofdlettergevoelig en spaties worden opgeschoond", async ({ page }) => {
   await vulWachtwoordIn(page, "  test   MANAGER hhw ");
-  await expect(page).toHaveURL(/\/inloggen\/tweestaps$/);
+  await expect(page.getByRole("heading", { name: /^Goede(morgen|middag|navond)/ })).toBeVisible();
 });
 
 test("zonder TOTP-code geen toegang", async ({ page }) => {
-  await vulWachtwoordIn(page, testGebruiker("managerHhw").naam);
+  await vulWachtwoordIn(page, testGebruiker("tweestaps").naam);
   await expect(page).toHaveURL(/\/inloggen\/tweestaps$/);
   await page.goto("/");
   await expect(page).toHaveURL(/\/inloggen$/);
@@ -32,19 +32,19 @@ test("zonder TOTP-code geen toegang", async ({ page }) => {
 });
 
 test("foute TOTP-code wordt geweigerd, juiste code geeft toegang", async ({ page }) => {
-  await vulWachtwoordIn(page, testGebruiker("managerHhw").naam);
+  await vulWachtwoordIn(page, testGebruiker("tweestaps").naam);
   await page.getByLabel("Code uit je authenticator-app").fill("000000");
   await page.getByRole("button", { name: "Bevestigen" }).click();
   await expect(page.locator("form").getByRole("alert")).toBeVisible();
-  await page.getByLabel("Code uit je authenticator-app").fill(totpCode(leesGegevens().totpGeheimen.managerHhw!));
+  await page.getByLabel("Code uit je authenticator-app").fill(totpCode(leesGegevens().totpGeheimen.tweestaps!));
   await page.getByRole("button", { name: "Bevestigen" }).click();
   await expect(page.getByRole("heading", { name: /^Goede(morgen|middag|navond)/ })).toBeVisible();
 });
 
-test("te veel foute wachtwoorden → tijdelijk geblokkeerd", async ({ page, baseURL }) => {
+test("te veel pogingen vanaf één adres → tijdelijk geblokkeerd", async ({ page, baseURL }) => {
   for (let i = 0; i < 10; i++) {
     await page.request.post("/api/auth/sign-in/username", {
-      data: { username: "test manager hhw", password: `Fout-wachtwoord-${i}` },
+      data: { username: `test onbekend ${i}`, password: "Fout-wachtwoord-lang" },
       headers: { origin: baseURL! },
     });
   }
@@ -74,24 +74,6 @@ test("te veel foute TOTP-codes → account tijdelijk geblokkeerd, ook met juiste
   expect(await probeer(juist())).toBe(429);
   await page.goto("/");
   await expect(page).toHaveURL(/\/inloggen$/);
-});
-
-test("eerste keer inloggen: tweestapsverificatie instellen is verplicht", async ({ page }) => {
-  await vulWachtwoordIn(page, testGebruiker("nieuw").naam);
-  await expect(page).toHaveURL(/\/tweestaps-instellen$/);
-  // Zonder tweestaps geen data via de API.
-  expect((await page.request.get(`/api/handboek/bestanden/${leesGegevens().bijlagen.HHW}`)).status()).toBe(403);
-
-  const antwoord = page.waitForResponse((r) => r.url().endsWith("/api/auth/two-factor/enable"));
-  await page.getByLabel("Wachtwoord").fill(TEST_WACHTWOORD);
-  await page.getByRole("button", { name: /Doorgaan|Volgende|Verder/ }).click();
-  const { totpURI } = (await (await antwoord).json()) as { totpURI: string };
-  await expect(page.getByRole("img", { name: /QR/i })).toBeVisible();
-  await expect(page.getByTestId("herstelcodes").getByRole("listitem")).toHaveCount(10);
-
-  await page.getByLabel("Code uit je authenticator-app").fill(totpCode(geheimUitUri(totpURI)));
-  await page.getByRole("button", { name: /Bevestigen|Activeren/ }).click();
-  await expect(page.getByRole("heading", { name: /^Goede(morgen|middag|navond)/ })).toBeVisible();
 });
 
 test("uitloggen beëindigt de sessie", async ({ page }) => {

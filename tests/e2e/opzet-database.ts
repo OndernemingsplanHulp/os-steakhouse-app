@@ -20,7 +20,7 @@ async function main() {
 
   const { auth } = await import("../../src/kern/auth/auth");
   const totpGeheimen: Record<string, string> = {};
-  for (const sleutel of ["beheerder", "managerHhw", "managerHei", "slot"]) {
+  for (const sleutel of ["tweestaps", "slot"]) {
     const { headers } = await auth.api.signInUsername({
       body: { username: testGebruiker(sleutel).naam, password: TEST_WACHTWOORD },
       returnHeaders: true,
