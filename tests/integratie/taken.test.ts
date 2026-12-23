@@ -367,4 +367,30 @@ describe("volgorde en afvinken in bulk (Beheer)", () => {
     await expect(zetLijstInstelling(b.managerHhw, { ids: [ids[0]!, id["HEI Test sauzen"]!], afvinken: false })).rejects.toThrow(GeenToegangFout);
     expect((await beheerbareLijsten(b.beheerder)).regels.find((r) => r.id === id["HEI Test sauzen"])?.afvinken).toBe(true);
   });
+
+  it("dagkaart: de groep bepaalt wat wordt bewaard; een andere vestiging komt er niet bij", async () => {
+    const basis = def("dagkaart", [{ tekst: "Test taak" }, { tekst: "Test product", normen: Array(7).fill("5") }]);
+    const definitie: Lijst = {
+      ...basis,
+      groepen: [
+        { id: "TAAK", naam: "Test taken", notitie: "", type: "checklist" },
+        { id: "BEST", naam: "Test bestellen", notitie: "", type: "bestel", kant: "rechts" },
+      ],
+      regels: basis.regels.map((r, i) => ({ ...r, groep: i ? "BEST" : "TAAK" })),
+    };
+    await importeerLijsten(b.beheerder, { vestiging: "HHW", lijsten: [{ naam: "Test dagkaart", aliassen: ["Test dagkaarten"], volgorde: 50, definitie }] });
+    const kaart = (await takenOverzicht(b.managerHhw, "HHW"))!.lijsten.find((l) => l.naam === "Test dagkaart")!;
+    await zetLijstInstelling(b.beheerder, { ids: [kaart.id], afvinken: true });
+    const d = await doel(b.managerHhw, "HHW", kaart.id);
+    await bewaarTaakRegel(b.managerHhw, { ...d, regelId: "R001", waarde: { klaar: true, bestel: "hoort hier niet" } });
+    await bewaarTaakRegel(b.managerHhw, { ...d, regelId: "R002", waarde: { klaar: true, bestel: "3 dozen" } });
+    const l = (await takenLijst(b.managerHhw, "HHW", kaart.id))!;
+    expect(l.waarden.regels.R001).toMatchObject({ klaar: true });
+    expect(l.waarden.regels.R001).not.toHaveProperty("bestel");
+    expect(l.waarden.regels.R002).toMatchObject({ bestel: "3 dozen" });
+    expect(l.waarden.regels.R002).not.toHaveProperty("klaar");
+    // Mag niet: manager van een andere vestiging.
+    expect(await takenLijst(b.managerHei, "HHW", kaart.id)).toBeNull();
+    await expect(bewaarTaakRegel(b.managerHei, { ...d, regelId: "R001", waarde: { klaar: true } })).rejects.toThrow(GeenToegangFout);
+  });
 });

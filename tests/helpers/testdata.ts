@@ -55,7 +55,7 @@ export const testTaken = (vestiging: string) => ({
     {
       naam: "Test bestellijst",
       volgorde: 60,
-      definitie: { type: "bestel", afdeling: "keuken", moment: "sluiting", voorMorgen: true, instructie: "", kolom: "Nodig", dagen: ALLE_DAGEN, groepen: [{ id: "G1", naam: "Test leverancier A" }, { id: "G2", naam: "Test leverancier B" }], regels: regels(["Test product A", "Test product B"], "4 dozen").map((r, i) => ({ ...r, groep: `G${i + 1}` })) },
+      definitie: { type: "bestel", afdeling: "keuken", moment: "sluiting", voorMorgen: true, instructie: "", kolom: "Nodig", dagen: ALLE_DAGEN, groepen: [{ id: "G1", naam: "Test leverancier A" }, { id: "G2", naam: "Test leverancier B", kant: "rechts" }], regels: regels(["Test product A", "Test product B"], "4 dozen").map((r, i) => ({ ...r, groep: `G${i + 1}` })) },
     },
   ],
 });

@@ -160,7 +160,7 @@ export default async function TakenOverzicht({ params, searchParams }: Props) {
                         <ul className="overflow-hidden rounded-2xl bg-card" aria-label="Bestellen">
                           {bestel.map((b) => (
                             <li key={b.id} className="border-t border-border first:border-t-0">
-                              <LijstRegel l={b} href={lijstUrl(b)} morgen={morgen} groep />
+                              <LijstRegel l={b} href={lijstUrl(b)} dag={DAGNAMEN[dagIndex(data.datum)]} morgen={morgen} groep />
                             </li>
                           ))}
                         </ul>
@@ -169,7 +169,7 @@ export default async function TakenOverzicht({ params, searchParams }: Props) {
                   }
                   return (
                     <li key={l.id}>
-                      <LijstRegel l={l} href={lijstUrl(l)} morgen={morgen} />
+                      <LijstRegel l={l} href={lijstUrl(l)} dag={DAGNAMEN[dagIndex(data.datum)]} morgen={morgen} />
                     </li>
                   );
                 })}
@@ -208,9 +208,11 @@ export default async function TakenOverzicht({ params, searchParams }: Props) {
   );
 }
 
-function LijstRegel({ l, href, morgen, groep }: { l: LijstStand; href: string; morgen: string | undefined; groep?: boolean }) {
+function LijstRegel({ l, href, dag, morgen, groep }: { l: LijstStand; href: string; dag: string | undefined; morgen: string | undefined; groep?: boolean }) {
   const onder = !l.afvinken
-    ? TYPE_NAAM[l.type]
+    ? l.type === "dagkaart"
+      ? `Dagkaart van ${dag}`
+      : TYPE_NAAM[l.type]
     : l.stand === "bezig" && l.laatst
       ? `Bijgewerkt ${tijd(l.laatst.op)} door ${l.laatst.naam}`
       : l.voorMorgen && !groep
@@ -238,7 +240,7 @@ function LijstRegel({ l, href, morgen, groep }: { l: LijstStand; href: string; m
       {l.afvinken && l.stand === "bezig" && <span className="rounded-full bg-waarschuwing/15 px-2.5 py-1 text-sm text-waarschuwing">Bezig</span>}
       {l.melding && (
         <span className="rounded-full border border-waarschuwing/50 px-2.5 py-1 text-sm whitespace-nowrap text-waarschuwing">
-          {l.melding.soort === "leeg" ? "Dagkaart leeg" : `${l.melding.aantal} ${l.melding.aantal === 1 ? "norm ontbreekt" : "normen ontbreken"}`}
+          {l.melding.soort === "leeg" ? "Dagkaart leeg" : l.melding.leegIn ? "Deels leeg" : `${l.melding.aantal} ${l.melding.aantal === 1 ? "norm ontbreekt" : "normen ontbreken"}`}
         </span>
       )}
       <ChevronRight aria-hidden className="size-5 shrink-0 text-muted-foreground" />

@@ -5,6 +5,7 @@ import {
   normMelding,
   numeriekeNorm,
   passendeTaakWaarden,
+  perBlad,
   perGroep,
   regelsVoorDag,
   schoonInvoer,
@@ -116,5 +117,36 @@ describe("groepen", () => {
   it("een lijst zonder groepen blijft één blok; lege groepen vallen weg", () => {
     expect(perGroep({}, l.regels)).toHaveLength(1);
     expect(perGroep(l, [r("R001", "G2")]).map((g) => g.id)).toEqual(["G2"]);
+  });
+});
+
+describe("dagkaart", () => {
+  const n = (x: string) => [x, x, x, x, x, x, x];
+  const r = (id: string, groep: string, normen = n("")) => ({ id, tekst: id, normen, dagen: alle, bron: [], groep });
+  const g = (id: string, type: "checklist" | "hoeveelheden" | "bestel", blad: number, kant: "links" | "rechts") => ({ id, naam: `Test ${id}`, notitie: "", type, blad, kant });
+  const l = lijst({
+    type: "dagkaart",
+    groepen: [g("TAAK", "checklist", 1, "links"), g("UIT", "hoeveelheden", 1, "rechts"), g("BEST", "bestel", 2, "links")],
+    regels: [r("T1", "TAAK", n("x")), r("U1", "UIT", n("2")), r("U2", "UIT"), r("B1", "BEST"), r("B2", "BEST")],
+  });
+  it("de groep bepaalt hoe een regel werkt: vinkje of bestelling", () => {
+    const w = passendeTaakWaarden(l, 0, { regels: { T1: { klaar: true, bestel: "x" }, B1: { klaar: true, bestel: "2" }, B2: { klaar: true } } });
+    expect(w.regels).toEqual({ T1: { klaar: true }, B1: { bestel: "2" } });
+    expect(voortgang(l, 0, w)).toMatchObject({ klaar: 2, totaal: 5 });
+  });
+  it("taken hebben geen norm; hoeveelheden en bestellingen wel", () => {
+    expect(regelsVoorDag(l, 0).map((x) => x.norm)).toEqual(["", "2", "", "", ""]);
+  });
+  it("melding: lege groep apart van losse ontbrekende normen; Leeg is juist per groep en dag", () => {
+    expect(normMelding(l, 0)).toEqual({ soort: "ontbreekt", aantal: 1, leegIn: ["Test BEST"] });
+    const juist = { ...l, groepen: l.groepen!.map((x) => (x.id === "BEST" ? { ...x, leegJuist: [true, false, false, false, false, false, false] } : x)) };
+    expect(normMelding(juist, 0)).toEqual({ soort: "ontbreekt", aantal: 1 });
+    expect(normMelding(juist, 1)).toMatchObject({ leegIn: ["Test BEST"] });
+  });
+  it("verdeelt de groepen over bladen, links en rechts", () => {
+    expect(perBlad(l, l.regels).map((b) => [b.blad, b.links.map((x) => x.id), b.rechts.map((x) => x.id)])).toEqual([
+      [1, ["TAAK"], ["UIT"]],
+      [2, ["BEST"], []],
+    ]);
   });
 });

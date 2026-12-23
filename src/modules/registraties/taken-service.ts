@@ -23,6 +23,7 @@ import {
   passendeTaakWaarden,
   regelInvoerSchema,
   regelsVoorDag,
+  regelType,
   schoonInvoer,
   tePompen,
   voortgang,
@@ -287,7 +288,7 @@ export async function bewaarTaakRegel(gebruikerId: string, invoer: Doel & { rege
     const { f, lijst } = await voorbereiden(tx, gebruikerId, i);
     const regel = regelsVoorDag(lijst, dagIndex(i.datum)).find((r) => r.id === i.regelId);
     if (!regel) throw new GebruikersFout("Deze regel staat vandaag niet op de lijst.");
-    const w = schoonInvoer(lijst.type, i.waarde);
+    const w = schoonInvoer(regelType(lijst, regel), i.waarde);
     if (w.tePompen !== undefined && tePompen(regel.norm, 0) !== null) delete w.tePompen; // rekent de app zelf
     if (!f.afvinken) delete w.klaar; // afvinken uit: alleen de invulvelden
     const op = new Date();
@@ -386,7 +387,8 @@ export async function corrigeerTaak(gebruikerId: string, invoer: z.input<typeof 
     const op = new Date().toISOString();
     for (const [rid, w] of Object.entries(nieuw.regels)) {
       const o = oud.regels[rid];
-      const zelfde = o && JSON.stringify(schoonInvoer(lijst.type, o)) === JSON.stringify(schoonInvoer(lijst.type, w));
+      const type = regelType(lijst, lijst.regels.find((r) => r.id === rid)!);
+      const zelfde = o && JSON.stringify(schoonInvoer(type, o)) === JSON.stringify(schoonInvoer(type, w));
       nieuw.regels[rid] = zelfde ? o : { ...w, door: gebruikerId, op };
     }
     const nieuwId = randomUUID();
@@ -572,7 +574,7 @@ export async function publiceerLijst(gebruikerId: string, lijstId: string, invoe
 
 export const importSchema = z.object({
   vestiging: z.string().max(20),
-  lijsten: z.array(z.object({ naam: naamSchema, volgorde: z.number().int(), definitie: lijstSchema })).min(1).max(200),
+  lijsten: z.array(z.object({ naam: naamSchema, aliassen: z.array(naamSchema).default([]), volgorde: z.number().int(), definitie: lijstSchema })).min(1).max(200),
 });
 
 /**
@@ -595,7 +597,7 @@ export async function importeerLijsten(gebruikerId: string, invoer: unknown): Pr
       if (bestaand.some((b) => b.naam === l.naam)) continue;
       const [f] = await tx
         .insert(registratieFormulier)
-        .values({ naam: l.naam, soort: "taak", vestigingId: v.id, volgorde: l.volgorde, aangemaaktDoor: gebruikerId })
+        .values({ naam: l.naam, aliassen: l.aliassen, soort: "taak", vestigingId: v.id, volgorde: l.volgorde, aangemaaktDoor: gebruikerId })
         .returning({ id: registratieFormulier.id });
       await tx.insert(registratieFormulierVersie).values({ formulierId: f!.id, versienummer: 1, naam: l.naam, definitie: l.definitie, gepubliceerdDoor: gebruikerId });
       aantal++;

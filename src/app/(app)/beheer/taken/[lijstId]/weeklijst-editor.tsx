@@ -18,11 +18,14 @@ import {
   AFDELINGEN,
   DAGEN,
   DAGNAMEN,
+  GROEPTYPES,
   heeftNormen,
   MOMENT_NAAM,
   MOMENTEN,
   normMelding,
   perGroep,
+  regelType,
+  TYPE_NAAM,
   type Groep,
   type Lijst,
   type Regel,
@@ -65,7 +68,9 @@ export function WeeklijstEditor(p: Props) {
   const [fout, setFout] = useState<string | null>(null);
   const [melding, setMelding] = useState<string | null>(null);
   const [bezig, start] = useTransition();
+  const isDagkaart = l.type === "dagkaart";
   const normen = heeftNormen(l.type);
+  const metNorm = (r: { groep?: string }) => heeftNormen(regelType(l, r));
 
   useEffect(() => {
     if (!gewijzigd) return;
@@ -107,7 +112,14 @@ export function WeeklijstEditor(p: Props) {
   // Dagen waarop managers een melding zien (dagkaart leeg of normen ontbreken).
   const meldingen = DAGEN.map((_, d) => (l.dagen[d] ? normMelding(l, d) : null));
   const leegOp = meldingen.flatMap((m, d) => (m?.soort === "leeg" ? [d] : []));
-  const ontbreektOp = meldingen.flatMap((m, d) => (m?.soort === "ontbreekt" ? [d] : []));
+  const ontbreektOp = meldingen.flatMap((m, d) => (m?.soort === "ontbreekt" && m.aantal > 0 ? [d] : []));
+
+  // Dagkaart: per groep de dagen zonder enige norm.
+  const groepLeeg = (g: Groep, d: number) => {
+    const m = meldingen[d];
+    return m?.soort === "ontbreekt" && !!m.leegIn?.includes(g.naam);
+  };
+  const legeGroepen = groepen.filter((g) => DAGEN.some((_, d) => groepLeeg(g, d)));
 
   const publiceer = () =>
     start(async () => {
@@ -149,13 +161,13 @@ export function WeeklijstEditor(p: Props) {
           <DagKnoppen label="Dagen van de lijst" dagen={l.dagen} zet={(dagen) => wijzig({ dagen })} />
         </div>
         <div className="flex flex-col gap-3">
-          {normen && (
+          {normen && !isDagkaart && (
             <div>
               <label htmlFor="kolom" className="mb-1.5 block">Kop van de normkolom</label>
               <Input id="kolom" value={l.kolom} maxLength={40} placeholder="Bijv. Nodig, Uithalen" onChange={(e) => wijzig({ kolom: e.target.value })} />
             </div>
           )}
-          <label className="flex min-h-12 items-center gap-3">
+          <label className={cn("flex min-h-12 items-center gap-3", isDagkaart && "hidden")}>
             <input type="checkbox" className="size-5 accent-[var(--messing)]" checked={l.voorMorgen} onChange={(e) => wijzig({ voorMorgen: e.target.checked })} />
             Voor morgen (uithalen, bestellen) — met de dagkaart van vandaag
           </label>
@@ -167,7 +179,7 @@ export function WeeklijstEditor(p: Props) {
         <div className="flex flex-col gap-2 md:col-span-2">
           <p>Groepen (optioneel, bijv. per leverancier)</p>
           {groepen.map((g) => (
-            <div key={g.id} className="grid grid-cols-[1fr_auto] gap-2 sm:grid-cols-[1fr_1fr_auto]">
+            <div key={g.id} className="grid grid-cols-[1fr_auto] gap-2 rounded-xl border border-border p-2 sm:grid-cols-[1fr_1fr_auto]">
               <Input aria-label="Naam van de groep" value={g.naam} maxLength={80} onChange={(e) => wijzigGroep(g.id, { naam: e.target.value })} />
               <Input
                 aria-label={`Tekst onder ${g.naam}`}
@@ -187,6 +199,33 @@ export function WeeklijstEditor(p: Props) {
               >
                 <Trash2 aria-label={`Groep ${g.naam} weghalen`} className="size-5" />
               </BevestigKnop>
+              <div className="order-last col-span-full flex flex-wrap items-center gap-2">
+                {isDagkaart && (
+                  <select aria-label={`Soort van ${g.naam}`} value={g.type ?? "checklist"} onChange={(e) => wijzigGroep(g.id, { type: e.target.value as Groep["type"] })} className={cn(veld, "w-auto")}>
+                    {GROEPTYPES.map((x) => <option key={x} value={x}>{TYPE_NAAM[x]}</option>)}
+                  </select>
+                )}
+                {isDagkaart && metNorm({ groep: g.id }) && (
+                  <Input aria-label={`Kop van de normkolom van ${g.naam}`} placeholder="Kop, bijv. Nodig" value={g.kolom ?? ""} maxLength={40} onChange={(e) => wijzigGroep(g.id, { kolom: e.target.value })} className="w-40" />
+                )}
+                <select aria-label={`Blad van ${g.naam}`} value={g.blad ?? 1} onChange={(e) => wijzigGroep(g.id, { blad: Number(e.target.value) })} className={cn(veld, "w-auto")}>
+                  {[1, 2, 3, 4].map((b) => <option key={b} value={b}>Blad {b}</option>)}
+                </select>
+                <select aria-label={`Kant van ${g.naam}`} value={g.kant ?? "links"} onChange={(e) => wijzigGroep(g.id, { kant: e.target.value as Groep["kant"] })} className={cn(veld, "w-auto")}>
+                  <option value="links">Links</option>
+                  <option value="rechts">Rechts</option>
+                </select>
+                <label className="flex min-h-12 items-center gap-2 text-sm">
+                  <input type="checkbox" className="size-5 accent-[var(--messing)]" checked={!!g.nummers} onChange={(e) => wijzigGroep(g.id, { nummers: e.target.checked })} />
+                  Nummers
+                </label>
+                {isDagkaart && (
+                  <label className="flex min-h-12 items-center gap-2 text-sm">
+                    <input type="checkbox" className="size-5 accent-[var(--messing)]" checked={!!g.voorMorgen} onChange={(e) => wijzigGroep(g.id, { voorMorgen: e.target.checked })} />
+                    Voor morgen
+                  </label>
+                )}
+              </div>
             </div>
           ))}
           <Button type="button" variant="outline" className="self-start border-dashed text-muted-foreground" disabled={groepen.length >= 12} onClick={nieuweGroep}>
@@ -201,6 +240,20 @@ export function WeeklijstEditor(p: Props) {
             <b>Dagkaart leeg op {leegOp.map((d) => DAGEN[d]).join(", ")}.</b> Vul de normen aan, of bevestig dat leeg juist is.
           </p>
           <Button type="button" variant="outline" onClick={() => wijzig({ leegJuist: l.leegJuist.map((x, d) => x || leegOp.includes(d)) })}>
+            Leeg is juist
+          </Button>
+        </div>
+      )}
+      {legeGroepen.length > 0 && (
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-waarschuwing/40 bg-waarschuwing/10 px-4 py-3 text-waarschuwing">
+          <p className="min-w-0 flex-1">
+            <b>Geen normen bij {legeGroepen.map((g) => `${g.naam} (${DAGEN.filter((_, d) => groepLeeg(g, d)).join(", ")})`).join("; ")}.</b> Vul de normen aan, of bevestig dat leeg juist is.
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => wijzig({ groepen: groepen.map((g) => ({ ...g, leegJuist: DAGEN.map((_, d) => !!g.leegJuist?.[d] || groepLeeg(g, d)) })) })}
+          >
             Leeg is juist
           </Button>
         </div>
@@ -248,7 +301,7 @@ export function WeeklijstEditor(p: Props) {
                           <td key={d} className={cn("p-2 whitespace-nowrap", !l.dagen[i] && "opacity-40")}>
                             {!r.dagen[i] ? (
                               <span className="text-muted-foreground/50" title="Niet op deze dag">–</span>
-                            ) : normen ? (
+                            ) : metNorm(r) ? (
                               r.normen[i] || <span className="text-waarschuwing">leeg</span>
                             ) : (
                               <span className="text-succes" title="Op deze dag">●</span>
@@ -277,7 +330,7 @@ export function WeeklijstEditor(p: Props) {
           ) : (
             <div className="flex flex-col gap-3">
               <div>
-                <label htmlFor="regel-tekst" className="mb-1.5 block">{normen ? "Product" : "Tekst"}</label>
+                <label htmlFor="regel-tekst" className="mb-1.5 block">{metNorm(regel) ? "Product" : "Tekst"}</label>
                 <textarea
                   id="regel-tekst"
                   value={regel.tekst}
@@ -296,8 +349,8 @@ export function WeeklijstEditor(p: Props) {
                 </div>
               )}
               <div>
-                <p className="mb-1.5">{normen ? `${l.kolom || "Norm"} per dagkaart` : "Op de lijst op"}</p>
-                {normen ? (
+                <p className="mb-1.5">{metNorm(regel) ? `${l.kolom || "Norm"} per dagkaart` : "Op de lijst op"}</p>
+                {metNorm(regel) ? (
                   <div className="flex flex-col gap-2">
                     {DAGEN.map((d, i) => (
                       <div key={d} className="grid grid-cols-[2.5rem_1fr_3rem] items-center gap-2">
@@ -327,7 +380,7 @@ export function WeeklijstEditor(p: Props) {
                   <DagKnoppen label="Dagen van deze regel" dagen={regel.dagen} zet={(dagen) => wijzigRegel(regel.id, { dagen })} />
                 )}
               </div>
-              {normen && (
+              {metNorm(regel) && (
                 <Button
                   type="button"
                   variant="outline"
