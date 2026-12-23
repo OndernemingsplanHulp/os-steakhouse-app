@@ -61,3 +61,4 @@ Eén regel per afgeronde taak. Nieuwste onderaan.
 | 2026-12-23 | M3 | Schermen nagelopen op iPad (liggend/staand), iPad mini en desktop: weeklijst-editor past op staande iPad, hoofdstuktitels niet meer afgekapt, grotere aanraakvlakken; Taken ook in de tablet- en iPad-tests; knop Beheer overal gelijk |
 | 2026-12-23 | M3 | Beheer: aandachtspunten openen op het juiste filter, archief apart, dubbel label Verborgen weg, import publiceren toont en slaat onzekere pagina's over, nieuwe lijst staat op de gekozen vestiging |
 | 2026-12-23 | M1 | Verwijderde hoofdstukken staan niet meer in het handboek van de beheerder, alleen onder Verwijderd bij Hoofdstukken beheren |
+| 2026-12-23 | M5 | App op het beginscherm te zetten (manifest, icoon met de stierenschedel uit het logo, volledig scherm) en een Nederlandse foutpagina met "Probeer opnieuw" en foutcode |

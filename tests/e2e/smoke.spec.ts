@@ -51,3 +51,16 @@ test("beveiligingsheaders aanwezig", async ({ request }) => {
   expect(h["content-security-policy"]).toContain("frame-ancestors 'none'");
   expect(h["x-powered-by"]).toBeUndefined();
 });
+
+test("app is op het beginscherm te zetten: manifest en iconen, ook zonder inloggen", async ({ page }) => {
+  await page.goto("/inloggen");
+  const manifest = await page.request.get((await page.locator('link[rel="manifest"]').getAttribute("href"))!);
+  const m = (await manifest.json()) as { display: string; icons: { src: string }[] };
+  expect(m.display).toBe("standalone");
+  const apple = await page.locator('link[rel="apple-touch-icon"]').getAttribute("href");
+  for (const src of [apple!, ...m.icons.map((i) => i.src)]) {
+    const r = await page.request.get(src);
+    expect(r.status()).toBe(200);
+    expect(r.headers()["content-type"]).toBe("image/png");
+  }
+});
