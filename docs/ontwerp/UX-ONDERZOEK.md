@@ -87,3 +87,35 @@ Voorbeelden: [`startpagina-voorstel-2.html`](startpagina-voorstel-2.html) (varia
 | [WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum) / [1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast) | Tekst ≥ 4,5:1, rand ≥ 3:1 | `#B08D57` op `#131313` ≈ 6:1 |
 | [NN/g – Proximity](https://www.nngroup.com/articles/gestalt-proximity/) | Nabijheid bepaalt wat bij elkaar hoort | Veel ruimte boven "Wat wil je doen?", weinig eronder: de kop hoort bij de kaarten |
 | [Notion Home](https://thomasjfrank.com/learn-notion/notion-home/) | Begroeting op tijdstip als persoonlijke start | "Goedemiddag, [voornaam]" |
+
+## Taken & checklists en Registraties in handboekstijl, plek van de zoekbalk (2026-12-30)
+
+Klikbaar: [`taken-registraties-voorstellen.html`](taken-registraties-voorstellen.html). Status: **eigenaar kiest nog**.
+
+| Bron | Kernpunt | Betekenis voor ons |
+|---|---|---|
+| [NN/g – Vertical navigation](https://www.nngroup.com/articles/vertical-nav/) | Links kijkt men het meest (ca. 80% van de tijd naar de linkerhelft); goed te scannen en uit te breiden. Kost breedte, vooral op tablet. Niet hetzelfde menu op twee plekken | Linkerkolom past; rechts de lijst niet herhalen |
+| [Apple – Sidebars](https://developer.apple.com/design/human-interface-guidelines/sidebars) | Maximaal twee niveaus in een zijbalk; dieper = extra kolom | Moment → lijst en formulier → vandaag/eerder passen precies |
+| [Apple – Split views](https://developer.apple.com/design/human-interface-guidelines/split-views) | Selectie blijft zichtbaar in elke kolom; niet voor smalle schermen | Gouden streep bij de gekozen regel; telefoon toont één kolom |
+| [Android – Canonical layouts](https://developer.android.com/develop/adaptive-apps/guides/canonical-layouts) | Lijst + detail naast elkaar op breed, één tegelijk op smal; terug gaat naar de lijst | Gedrag op telefoon |
+| [NN/g – Hamburger menus](https://www.nngroup.com/articles/hamburger-menus/) | Verborgen navigatie wordt veel minder gevonden (179 deelnemers) | Kolom standaard open op computer en tablet |
+| [NN/g – Dashboards](https://www.nngroup.com/articles/dashboards-preattentive/) | Operationeel dashboard: in één blik zien wat nu aandacht vraagt; lengte leest beter dan ronde meters; kleur nooit als enige signaal | Vandaag staat voorop; voortgang als balk en getal in plaats van ring |
+| [Bach e.a. – Dashboard Design Patterns](https://arxiv.org/abs/2205.00757) | 144 dashboards, 42 patronen; keuze is een afweging tussen schermruimte, interactie en hoeveelheid informatie | Drie voorstellen verschillen precies daarin |
+| [GOV.UK – Task list](https://design-system.service.gov.uk/components/task-list/) en [Complete multiple tasks](https://design-system.service.gov.uk/patterns/complete-multiple-tasks/) | Hele regel klikbaar, taken groeperen, zo min mogelijk statussen | Groepen per moment; alleen een status als afvinken aan staat |
+| [NN/g – Visibility of system status](https://www.nngroup.com/articles/visibility-system-status/) | Direct laten zien wat er gebeurt | "Automatisch bewaard" blijft |
+| [Degani & Wiener – Flight-deck checklists](https://ntrs.nasa.gov/citations/19910017830) (alleen samenvatting gelezen) | Vorm, lengte en werkdruk bepalen of een checklist goed gebruikt wordt | Rustige lijst, weinig tikken |
+
+**De voorstellen**
+
+| | 1. Zoals het handboek | 2. Dagoverzicht | 3. Drie kolommen |
+|---|---|---|---|
+| Links | Momenten of formulieren, uitklapbaar | Filters: dag, afdeling, formulier | Vestiging en afdeling/formulier; daarnaast de lijsten |
+| Rechts | Direct de lijst of het formulier | Tegels, daarna de lijst | Direct de lijst of het formulier |
+| Sterk | Eén bediening voor de hele app; snel wisselen | Beste overzicht van de hele dag | Meeste tegelijk zichtbaar; snel door eerdere registraties |
+| Zwak | Niet alle momenten tegelijk zichtbaar | Extra tik per lijst; links is geen navigatie | Smal op de iPad, meer onrust, meeste bouwwerk |
+
+**Advies: voorstel 1.** Het voldoet het best aan de wens "zoals het handboek", past op de iPad en heeft de minste nieuwe onderdelen nodig.
+
+**Zoekbalk: advies is bovenaan de linkerkolom van het handboek laten**, met drie verbeteringen: tekst "Zoek in het handboek" in plaats van "Zoeken", vast bovenin zodat hij niet wegscrolt, en een link terug naar de pagina waar je was. Onderbouwing: rechtsboven verwacht men zoeken het eerst, maar links werkt bijna even goed ([NN/g](https://www.nngroup.com/articles/search-visible-and-simple/), oud onderzoek uit 2001). Een zoekbalk in de vaste bovenbalk wekt de verwachting dat hij de hele app doorzoekt; het bereik moet juist duidelijk zijn ([NN/g – Scoped search](https://www.nngroup.com/articles/scoped-search/), [Apple – Searching](https://developer.apple.com/design/human-interface-guidelines/searching)). Zoekt hij later in alles, dan hoort hij in de bovenbalk.
+
+**Kanttekening:** over één sectie tegelijk open in een navigatiemenu is geen direct onderzoek gevonden. Bij uitklapbare *inhoud* raadt [NN/g](https://www.nngroup.com/articles/accordions-on-desktop/) het af, omdat je dan niet kunt vergelijken; in een navigatie speelt dat minder.

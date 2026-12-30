@@ -35,7 +35,7 @@ export default async function Pagina({ params }: PageProps<"/handboek/pagina/[pa
     <>
       <HandboekWerkbalk
         terug="/handboek"
-        titel={pagina.hoofdstukNaam}
+        titel={`${pagina.hoofdstukNaam} – ${versie.titel}`}
         acties={
           magWijzigen && (
             <>
