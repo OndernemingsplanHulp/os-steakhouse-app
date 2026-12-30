@@ -6,6 +6,7 @@ import { cn } from "@/kern/ui/utils";
 import { AccountMenu } from "./account-menu";
 import { BeheerKnop } from "./beheer-knop";
 import { TerugKnop } from "./terug-knop";
+import { ZijbalkKnop } from "./zijbalk-schil";
 
 /**
  * Vaste bovenbalk, op elk scherm hetzelfde: logo (naar het startscherm), terug, eventueel de
@@ -14,7 +15,7 @@ import { TerugKnop } from "./terug-knop";
  * startscherm: geen pijltje en geen logo (dat staat daar groot in het midden).
  */
 export async function Werkbalk({
-  links,
+  links = <ZijbalkKnop />,
   terug,
   titel,
   acties,
