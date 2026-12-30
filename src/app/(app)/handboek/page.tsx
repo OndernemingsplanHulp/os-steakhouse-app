@@ -1,51 +1,24 @@
+import { redirect } from "next/navigation";
 import { vereisGebruiker } from "@/kern/auth/sessie";
 import { Inhoudsvlak, Paginakop } from "@/kern/ui/kop";
-import { metNummer } from "@/modules/handboek/nummering";
-import { hoofdstukken } from "@/modules/handboek/service";
-import { BeheerKnop } from "../beheer-knop";
-import { Tegel, Tegels } from "../tegel";
+import { isLeeswijzer } from "@/modules/handboek/nummering";
 import { HandboekWerkbalk } from "./handboek-werkbalk";
-import { HoofdstukIcoon } from "./icoon";
-import { ImportKnop } from "./import-knop";
+import { haalNavigatie } from "./navigatie";
+import { sectieLink } from "./secties";
 
-/** Handboek: secties als tegels (ontwerp A). Verwijderde secties staan alleen in Beheer → Handboek → Hoofdstukken. */
+/** Het handboek opent op de Leeswijzer; is die er niet, dan op de eerste zichtbare sectie. */
 export default async function Handboek() {
   const gebruiker = await vereisGebruiker();
-  const { beheerder, hoofdstukken: alle } = await hoofdstukken(gebruiker.id);
-  const lijst = alle.filter((h) => !h.gearchiveerd);
+  const secties = await haalNavigatie(gebruiker.id);
+  const begin = secties.find((s) => isLeeswijzer(s.naam)) ?? secties[0];
+  if (begin) redirect(sectieLink(begin));
 
   return (
     <>
-      <HandboekWerkbalk
-        terug="/"
-        acties={
-          <>
-            {beheerder && <ImportKnop />}
-            <BeheerKnop href="/beheer/handboek" />
-          </>
-        }
-      />
+      <HandboekWerkbalk terug="/" titel="Handboek" />
       <Inhoudsvlak>
         <Paginakop titel="Handboek" />
-        {lijst.length === 0 ? (
-          <p className="rounded-2xl bg-card p-8 text-center text-muted-foreground">
-            {beheerder
-              ? "Er zijn nog geen hoofdstukken. Maak ze aan via Beheer rechtsboven."
-              : "Het handboek wordt nog gevuld."}
-          </p>
-        ) : (
-          <Tegels label="Hoofdstukken">
-            {lijst.map((h) => (
-              <li key={h.id} className={h.verborgen ? "opacity-50" : undefined}>
-                <Tegel
-                  titel={`${metNummer(h.nummer, h.naam)}${h.verborgen ? " (verborgen)" : ""}`}
-                  icoon={<HoofdstukIcoon naam={h.icoon} />}
-                  href={`/handboek/${h.id}`}
-                />
-              </li>
-            ))}
-          </Tegels>
-        )}
+        <p className="text-muted-foreground">Het handboek wordt nog gevuld.</p>
       </Inhoudsvlak>
     </>
   );

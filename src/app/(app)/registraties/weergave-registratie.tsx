@@ -1,5 +1,5 @@
 import { cn } from "@/kern/ui/utils";
-import { coupureNaam, euro, toonWaarde, type Definitie, type Veld, type Waarden } from "@/modules/registraties/definitie";
+import { coupureNaam, euro, toonBestuurder, toonWaarde, type Bestuurder, type Definitie, type Veld, type Waarden } from "@/modules/registraties/definitie";
 
 /** Alleen-lezen weergave van een ingevulde registratie, met de definitie van zijn eigen versie. */
 export function RegistratieWeergave({
@@ -17,9 +17,9 @@ export function RegistratieWeergave({
         <section
           key={s.sleutel}
           aria-labelledby={`w-${s.sleutel}`}
-          className={cn("flex flex-col gap-1 rounded-2xl bg-card p-5", s.breedte === "vol" && "lg:col-span-2")}
+          className={cn("flex flex-col gap-1 rounded-2xl bg-card p-4 sm:p-6", s.breedte === "vol" && "lg:col-span-2")}
         >
-          <h2 id={`w-${s.sleutel}`} className="mb-2 text-[17px] font-semibold">
+          <h2 id={`w-${s.sleutel}`} className="mb-2 text-xl font-semibold">
             {s.titel}
           </h2>
           <dl className="flex flex-col">
@@ -35,7 +35,7 @@ export function RegistratieWeergave({
 
 function Rij({ label, children, sterk }: { label: string; children: React.ReactNode; sterk?: boolean }) {
   return (
-    <div className="grid gap-1 border-t border-border py-2.5 first:border-t-0 sm:grid-cols-[minmax(0,14rem)_1fr]">
+    <div className="grid gap-1 border-t border-border py-3 first:border-t-0 sm:grid-cols-[minmax(0,14rem)_1fr]">
       <dt className="text-muted-foreground">{label}</dt>
       <dd className={cn("min-w-0 whitespace-pre-wrap break-words", sterk && "font-semibold")}>{children}</dd>
     </div>
@@ -54,14 +54,14 @@ function Waarde({ veld: v, waarden, uitkomsten }: { veld: Veld; waarden: Waarden
         </Rij>
       );
     case "voertuigen": {
-      const per = (w as Record<string, string[]>) ?? {};
+      const per = (w as Record<string, Bestuurder[]>) ?? {};
       const autos = [...new Set([...v.voertuigen, ...Object.keys(per)])].filter((a) => per[a]?.length);
       if (autos.length === 0) return <Rij label={v.label}>—</Rij>;
       return (
         <>
           {autos.map((a) => (
             <Rij key={a} label={a}>
-              {per[a]!.join(", ")}
+              {per[a]!.map(toonBestuurder).join(", ")}
             </Rij>
           ))}
         </>

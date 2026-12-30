@@ -2,8 +2,9 @@ import { notFound, redirect } from "next/navigation";
 import { vereisGebruiker } from "@/kern/auth/sessie";
 import { Inhoudsvlak } from "@/kern/ui/kop";
 import { invulGegevens, vandaag } from "@/modules/registraties/service";
-import { Werkbalk } from "../../../../werkbalk";
 import { Invulformulier } from "../../../invulformulier";
+import { RegistratiesSchil } from "../../../registraties-schil";
+import { NIEUW } from "../../../teksten";
 import { dagNaam } from "../../../weergave";
 
 /** Registratie invullen voor vandaag (of een eerdere dag via ?datum=). */
@@ -17,19 +18,19 @@ export default async function Invullen({ params, searchParams }: PageProps<"/reg
   if (data.afgerondId) redirect(`${basisUrl}/registratie/${data.afgerondId}`);
 
   return (
-    <>
-      <Werkbalk terug={basisUrl} titel={`${data.formulier.naam} · ${data.vestiging.naam}`} />
+    <RegistratiesSchil gebruikerId={gebruiker.id} code={vestiging} formulier={data.formulier} actief="vandaag" terug={basisUrl}>
       <Inhoudsvlak>
-        <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
+        <div className="flex w-full flex-col gap-4">
           <h1 className="text-[28px] leading-tight font-bold tracking-tight sm:text-[34px]">
-            {data.formulier.naam}
-            <span className="block text-base font-normal text-muted-foreground">{dagNaam(data.datum)}</span>
+            {data.concept ? NIEUW.concept : NIEUW.geen}
+            <span className="mt-2 block text-base font-normal tracking-normal text-muted-foreground">
+              {data.formulier.naam} · {data.vestiging.naam} · {dagNaam(data.datum)}
+            </span>
           </h1>
           <Invulformulier
             key={`${data.datum}-${data.versieId}`}
             basisUrl={basisUrl}
             vestigingId={data.vestiging.id}
-            vestigingNaam={data.vestiging.naam}
             formulierId={data.formulier.id}
             versieId={data.versieId}
             rekenmodel={data.formulier.rekenmodel}
@@ -42,6 +43,6 @@ export default async function Invullen({ params, searchParams }: PageProps<"/reg
           />
         </div>
       </Inhoudsvlak>
-    </>
+    </RegistratiesSchil>
   );
 }

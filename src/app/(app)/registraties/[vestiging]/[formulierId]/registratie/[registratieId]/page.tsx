@@ -7,7 +7,7 @@ import { datumTijd } from "@/kern/ui/datum";
 import { Inhoudsvlak } from "@/kern/ui/kop";
 import { cn } from "@/kern/ui/utils";
 import { registratieDetail } from "@/modules/registraties/service";
-import { Werkbalk } from "../../../../../werkbalk";
+import { RegistratiesSchil } from "../../../../registraties-schil";
 import { dagNaam } from "../../../../weergave";
 import { RegistratieWeergave } from "../../../../weergave-registratie";
 
@@ -26,10 +26,12 @@ export default async function RegistratieDetail({
   const isLaatste = data.versies[0]!.id === v.id;
 
   return (
-    <>
-      <Werkbalk
-        terug={basis}
-        titel={`${data.formulier.naam} · ${data.vestiging.naam}`}
+    <RegistratiesSchil
+      gebruikerId={gebruiker.id}
+      code={data.vestiging.code}
+      formulier={data.formulier}
+      actief="eerder"
+      terug={basis}
         acties={
           data.magCorrigeren &&
           isLaatste && (
@@ -38,9 +40,9 @@ export default async function RegistratieDetail({
             </Link>
           )
         }
-      />
+    >
       <Inhoudsvlak>
-        <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
+        <div className="flex w-full flex-col gap-4">
           {afgerond === "1" && (
             <p role="status" className="flex items-center gap-2 rounded-xl border border-succes/60 px-4 py-3 text-succes">
               <CircleCheck aria-hidden className="size-5" /> Registratie afgerond en opgeslagen.
@@ -63,8 +65,8 @@ export default async function RegistratieDetail({
 
           <RegistratieWeergave definitie={v.definitie} waarden={v.waarden} uitkomsten={v.uitkomsten} />
 
-          <section aria-labelledby="geschiedenis" className="rounded-2xl bg-card p-5">
-            <h2 id="geschiedenis" className="mb-3 text-[17px] font-semibold">
+          <section aria-labelledby="geschiedenis" className="rounded-2xl bg-card p-4 sm:p-6">
+            <h2 id="geschiedenis" className="mb-3 text-xl font-semibold">
               Geschiedenis
             </h2>
             <ol className="flex flex-col gap-4 border-l-2 border-border pl-4">
@@ -101,6 +103,6 @@ export default async function RegistratieDetail({
           </section>
         </div>
       </Inhoudsvlak>
-    </>
+    </RegistratiesSchil>
   );
 }

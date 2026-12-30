@@ -1,5 +1,5 @@
 /** TIJDELIJK (testfase): testinlogknop. Weghalen samen met de knop (M5). */
-import { expect, tegel, test, zijbalk } from "./fixtures";
+import { expect, test, zijbalk } from "./fixtures";
 import { leesGegevens } from "./gegevens";
 
 test("testinlogknop: manager HHW is direct binnen en ziet alleen HHW", async ({ page }) => {
@@ -7,7 +7,9 @@ test("testinlogknop: manager HHW is direct binnen en ziet alleen HHW", async ({ 
   await page.getByRole("button", { name: "Inloggen als Test Manager HHW" }).click();
   await expect(page.getByRole("heading", { name: /^Goede(morgen|middag|navond)/ })).toBeVisible();
   await page.goto("/handboek");
-  await tegel(page, /Testhoofdstuk/).click();
+  // Het handboek opent bij de eerste sectie; dat hoeft niet het testhoofdstuk te zijn.
+  const sectie = zijbalk(page).getByRole("button", { name: /Testhoofdstuk/ });
+  if ((await sectie.getAttribute("aria-expanded")) === "false") await sectie.click();
   await expect(zijbalk(page).getByRole("link", { name: /Testpagina HHW/ })).toBeVisible();
   await expect(page.getByText("Testpagina HEI")).toHaveCount(0);
   expect(

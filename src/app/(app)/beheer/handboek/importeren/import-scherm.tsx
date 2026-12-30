@@ -110,8 +110,8 @@ export function ImportScherm() {
   }, [voorbeeld, alles]);
 
   return (
-    <section className="flex flex-col gap-5" aria-label="Import">
-      <div className="flex flex-col gap-3 rounded-2xl bg-card p-5">
+    <section className="flex flex-col gap-6" aria-label="Import">
+      <div className="flex flex-col gap-3 rounded-2xl bg-card p-4 sm:p-6">
         <label htmlFor={bestandId} className="font-medium">
           Word-bestand (.docx)
         </label>
@@ -119,7 +119,7 @@ export function ImportScherm() {
           id={bestandId}
           type="file"
           accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-          className="min-h-12 rounded-lg border border-border bg-background p-2 file:mr-3 file:min-h-10 file:rounded-md file:border-0 file:bg-secondary file:px-3 file:text-foreground"
+          className="min-h-12 rounded-lg border border-border bg-background p-2 file:mr-3 file:min-h-10 file:rounded-lg file:border-0 file:bg-secondary file:px-3 file:text-foreground"
           onChange={(e) => {
             const f = e.target.files?.[0] ?? null;
             setBestand(f);
@@ -143,7 +143,7 @@ export function ImportScherm() {
       )}
 
       {resultaat && (
-        <div role="status" className="rounded-2xl border border-succes/60 bg-card p-5">
+        <div role="status" className="rounded-2xl border border-succes/60 bg-card p-4 sm:p-6">
           <p className="font-semibold">Import klaar.</p>
           <p className="text-muted-foreground">
             {resultaat.aangemaakt} nieuwe pagina&apos;s, {resultaat.bijgewerkt} bijgewerkt,{" "}
@@ -156,19 +156,19 @@ export function ImportScherm() {
 
       {voorbeeld && (
         <>
-          <div className="flex flex-col gap-3 rounded-2xl bg-card p-5" aria-label="Samenvatting">
-            <h2 className="text-lg font-semibold">Wat er verandert</h2>
+          <div className="flex flex-col gap-3 rounded-2xl bg-card p-4 sm:p-6" aria-label="Samenvatting">
+            <h2 className="text-xl font-semibold">Wat er verandert</h2>
             <ul className="flex flex-wrap gap-2">
               {[...telling].map(([soort, aantal]) => (
                 <li
                   key={soort}
-                  className={`rounded-md border px-2 py-1 text-sm ${SOORT[soort as VoorbeeldRegel["soort"]].stijl}`}
+                  className={`rounded-lg border px-2 py-1 text-sm ${SOORT[soort as VoorbeeldRegel["soort"]].stijl}`}
                 >
                   {SOORT[soort as VoorbeeldRegel["soort"]].tekst}: {aantal}
                 </li>
               ))}
               {voorbeeld.verdwenen.length > 0 && (
-                <li className="rounded-md border border-border px-2 py-1 text-sm text-muted-foreground">
+                <li className="rounded-lg border border-border px-2 py-1 text-sm text-muted-foreground">
                   Niet meer in Word: {voorbeeld.verdwenen.length}
                 </li>
               )}
@@ -192,7 +192,7 @@ export function ImportScherm() {
           {voorbeeld.blokkades.length > 0 && (
             <div
               role="alert"
-              className="flex flex-col gap-2 rounded-2xl border border-waarschuwing/60 bg-card p-5"
+              className="flex flex-col gap-2 rounded-2xl border border-waarschuwing/60 bg-card p-4 sm:p-6"
             >
               <p className="font-semibold">Eerst nog doen</p>
               <ul className="list-disc pl-5">
@@ -205,7 +205,7 @@ export function ImportScherm() {
 
           {voorbeeld.signaleringen.length > 0 && (
             <ul
-              className="list-disc rounded-2xl bg-card p-5 pl-10 text-muted-foreground"
+              className="list-disc rounded-2xl bg-card py-4 pr-4 pl-8 sm:py-6 sm:pr-6 sm:pl-12 text-muted-foreground"
               aria-label="Meldingen bij het document"
             >
               {voorbeeld.signaleringen.map((s) => (
@@ -226,7 +226,7 @@ export function ImportScherm() {
 
           {perHoofdstuk.map(([hoofdstuk, regels]) => (
             <section key={hoofdstuk} className="flex flex-col gap-2" aria-label={hoofdstuk}>
-              <h2 className="text-lg font-semibold">{hoofdstuk}</h2>
+              <h2 className="text-xl font-semibold">{hoofdstuk}</h2>
               <ul className="flex flex-col gap-2">
                 {regels.map((r) => (
                   <Regel key={r.ref} r={r} keuzes={keuzes} kies={kies} bezig={bezig !== null} />
@@ -238,9 +238,9 @@ export function ImportScherm() {
           {voorbeeld.verdwenen.length > 0 && (
             <details
               open={voorbeeld.verdwenen.length <= 10}
-              className="flex flex-col gap-2 rounded-2xl bg-card p-5"
+              className="flex flex-col gap-2 rounded-2xl bg-card p-4 sm:p-6"
             >
-              <summary className="flex min-h-12 cursor-pointer items-center text-lg font-semibold">
+              <summary className="flex min-h-12 cursor-pointer items-center text-xl font-semibold">
                 Niet meer in het Word-document ({voorbeeld.verdwenen.length})
               </summary>
               <p className="text-muted-foreground">
@@ -323,7 +323,7 @@ function Regel({
         <span className="font-medium">{r.titel}</span>
         {r.soort !== "bereik-kiezen" && <BereikLabel vestigingNaam={r.vestigingNaam} />}
         <span
-          className={`rounded-md border border-dashed px-2 py-0.5 text-xs font-medium ${s.stijl}`}
+          className={`rounded-lg border border-dashed px-2 py-0.5 text-xs font-medium ${s.stijl}`}
         >
           {s.tekst}
         </span>

@@ -1,5 +1,4 @@
 "use client";
-import { usePathname } from "next/navigation";
 import {
   createContext,
   useCallback,
@@ -13,12 +12,12 @@ import {
 import { PanelLeft } from "lucide-react";
 import { buttonVariants } from "@/kern/ui/button";
 import { cn } from "@/kern/ui/utils";
-import { geldigeBreedte, ZIJBALK_BREEDTE, ZIJBALK_BREEDTE_COOKIE } from "./zijbalk-breedte";
+import { geldigeBreedte, ZIJBALK_BREEDTE, ZIJBALK_BREEDTE_COOKIE, ZIJBALK_COOKIE } from "./zijbalk-breedte";
 
-/** Cookie met de voorkeur op brede schermen (alleen een weergavevoorkeur, geen gevoelige data). */
-export const ZIJBALK_COOKIE = "handboek-zijbalk";
-const BREED = "(min-width: 1024px)";
-const ZIJBALK_ID = "handboek-zijbalk";
+const BREED = "(min-width: 768px)";
+const ZIJBALK_ID = "zijbalk";
+/** Kolombreedte naast de inhoud. */
+const KOLOM = "md:w-[min(var(--zijbalk-breedte),264px)] lg:w-(--zijbalk-breedte)";
 
 type Schil = { zichtbaar: boolean; wissel: () => void };
 const SchilContext = createContext<Schil | null>(null);
@@ -36,33 +35,32 @@ function useBreed() {
 }
 
 /**
- * Schil van het handboek: zijbalk links, inhoud rechts (Apple HIG: sidebar + split view).
- * Breed scherm (≥ 1024 px, iPad liggend en pc): zijbalk naast de inhoud, standaard open, keuze
- * onthouden. Smaller (iPad staand): zijbalk schuift over de inhoud en sluit na het kiezen.
+ * Schil met een zijbalk links en inhoud rechts (Apple HIG: sidebar + split view), onder een vaste
+ * bovenbalk over de volle breedte: de <header> (Werkbalk, hoogte --balk) die bovenaan `children` staat.
+ * Vanaf 768 px (iPad en pc): zijbalk naast de inhoud, standaard open, keuze onthouden; tot 1024 px
+ * hooguit 264 px breed. Smaller (telefoon): zijbalk schuift over de inhoud en sluit na het kiezen
+ * van een link.
  * Op aanraakschermen opent vegen vanaf de linkerrand de zijbalk.
  */
 export function ZijbalkSchil({
+  label,
   startOpen,
   startBreedte = ZIJBALK_BREEDTE.standaard,
   zijbalk,
   children,
 }: {
+  /** Naam van de zijbalk voor schermlezers. */
+  label: string;
   startOpen: boolean;
   startBreedte?: number;
   zijbalk: ReactNode;
   children: ReactNode;
 }) {
   const breed = useBreed();
-  const pad = usePathname();
   const [vast, setVast] = useState(startOpen);
   const [over, setOver] = useState(false);
-  const [vorigPad, setVorigPad] = useState(pad);
   const [breedte, setBreedte] = useState(startBreedte);
   const [slepen, setSlepen] = useState(false);
-  if (pad !== vorigPad) {
-    setVorigPad(pad);
-    setOver(false);
-  }
 
   const zichtbaar = breed ? vast : over;
   const wissel = useCallback(() => {
@@ -110,25 +108,26 @@ export function ZijbalkSchil({
   return (
     <SchilContext value={{ zichtbaar, wissel }}>
       <div
-        className="flex min-h-dvh"
+        className={cn("flex min-h-dvh pt-(--balk)", vast && "md:[--kop-breedte:calc(min(var(--zijbalk-breedte),264px)-28px)] md:[--titel-marge:40px] lg:[--kop-breedte:calc(var(--zijbalk-breedte)-28px)]")}
         style={{ "--zijbalk-breedte": `${breedte}px` } as CSSProperties}
       >
         <aside
           id={ZIJBALK_ID}
-          aria-label="Handboek-navigatie"
+          aria-label={label}
           inert={!zichtbaar}
+          onClick={(e) => (e.target as Element).closest("a") && setOver(false)}
           className={cn(
             "z-40 shrink-0 overflow-hidden border-border bg-zijbalk",
             !slepen && "transition-[width,transform] duration-250 ease-out",
             // smal: zwevend over de inhoud
-            "fixed inset-y-0 left-0 w-75 border-r shadow-2xl shadow-black/60",
+            "fixed top-(--balk) bottom-0 left-0 w-75 border-r shadow-2xl shadow-black/60",
             over ? "translate-x-0" : "-translate-x-full",
             // breed: naast de inhoud, inklapbaar in breedte
-            "lg:sticky lg:top-0 lg:h-dvh lg:translate-x-0 lg:shadow-none",
-            vast ? "lg:w-(--zijbalk-breedte)" : "lg:w-0 lg:border-r-0",
+            "md:sticky md:bottom-auto md:h-[calc(100dvh-var(--balk))] md:translate-x-0 md:shadow-none",
+            vast ? KOLOM : "md:w-0 md:border-r-0",
           )}
         >
-          <div className="flex h-full w-75 flex-col lg:w-(--zijbalk-breedte)">{zijbalk}</div>
+          <div className={cn("flex h-full w-75 flex-col", KOLOM)}>{zijbalk}</div>
         </aside>
         {breed && vast && (
           <Sleepgreep
@@ -141,11 +140,13 @@ export function ZijbalkSchil({
         {over && !breed && (
           <div
             aria-hidden
-            className="fixed inset-0 z-30 bg-black/50"
+            className="fixed inset-x-0 top-(--balk) bottom-0 z-30 bg-black/50"
             onClick={() => setOver(false)}
           />
         )}
-        <div className="flex min-w-0 flex-1 flex-col">{children}</div>
+        <div className="flex min-w-0 flex-1 flex-col [&>header]:fixed [&>header]:inset-x-0 [&>header]:top-0 [&>header]:z-50">
+          {children}
+        </div>
       </div>
     </SchilContext>
   );
@@ -179,7 +180,7 @@ function Sleepgreep({
       aria-valuemax={ZIJBALK_BREEDTE.max}
       tabIndex={0}
       title="Sleep om de zijbalk breder of smaller te maken"
-      className="group sticky top-0 z-40 -ml-3 hidden h-dvh w-6 shrink-0 cursor-col-resize touch-none outline-none lg:block"
+      className="group sticky top-(--balk) z-40 -ml-3 hidden h-[calc(100dvh-var(--balk))] w-6 shrink-0 cursor-col-resize touch-none outline-none lg:block"
       onPointerDown={(e) => {
         e.preventDefault();
         e.currentTarget.setPointerCapture(e.pointerId);
@@ -214,7 +215,7 @@ function Sleepgreep({
   );
 }
 
-/** Zijbalk-knop linksboven in de werkbalk (zoals in Notities en Bestanden op de iPad). */
+/** Zijbalk-knop links in de werkbalk (zoals in Notities en Bestanden op de iPad). */
 export function ZijbalkKnop() {
   const schil = useContext(SchilContext);
   if (!schil) return null;
@@ -229,7 +230,7 @@ export function ZijbalkKnop() {
       aria-controls={ZIJBALK_ID}
       className={buttonVariants({ variant: "werkbalk", size: "icon" })}
     >
-      <PanelLeft aria-hidden className="size-6" strokeWidth={1.75} />
+      <PanelLeft aria-hidden className="size-6 sm:size-7" strokeWidth={1.75} />
     </button>
   );
 }

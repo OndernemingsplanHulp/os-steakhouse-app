@@ -16,7 +16,7 @@ export default async function Gebruiker({ params }: PageProps<"/beheer/gebruiker
       {!data || !g ? (
         <NietGevonden />
       ) : (
-        <Inhoudsvlak smal>
+        <Inhoudsvlak>
           <Paginakop titel={g.naam} acties={<StatusLabel status={g.status} linkTot={g.linkTot} />} />
           <GebruikerBeheer
             key={g.id}

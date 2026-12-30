@@ -6,13 +6,14 @@
  * Publiceren maakt een nieuwe versie; eerder ingevulde registraties veranderen niet.
  */
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { ArrowDown, ArrowUp, Eye, Lock, Pencil, Plus, Trash2 } from "lucide-react";
 import { BevestigKnop } from "@/kern/ui/bevestig-knop";
 import { Button } from "@/kern/ui/button";
 import { useGehydrateerd } from "@/kern/ui/gehydrateerd";
 import { Input } from "@/kern/ui/input";
 import { cn } from "@/kern/ui/utils";
+import { useVerlaatWaarschuwing } from "@/kern/ui/verlaten";
 import {
   bedragTekst,
   coupureNaam,
@@ -29,6 +30,7 @@ import {
 } from "@/modules/registraties/definitie";
 import { bereken, REKENMODELLEN, vergrendeldeSleutels } from "@/modules/registraties/rekenen";
 import { terugUitArchiefFormulierActie, publiceerFormulierActie } from "@/app/(app)/registraties/acties";
+import { LijstInvoer } from "@/app/(app)/registraties/lijst-invoer";
 import { FormulierVelden, opschonen } from "@/app/(app)/registraties/velden";
 
 type Props = {
@@ -71,7 +73,7 @@ function nieuwVeld(type: Veldtype): Veld {
 }
 
 const knopKlein =
-  "grid size-11 place-items-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-30 disabled:hover:bg-transparent";
+  "grid size-12 place-items-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-30 disabled:hover:bg-transparent";
 const veldInvoer =
   "h-12 w-full rounded-lg border border-input bg-background px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
 
@@ -94,12 +96,7 @@ export function FormulierEditor(p: Props) {
   const klaar = useGehydrateerd();
   const vast = useMemo(() => vergrendeldeSleutels(p.rekenmodel, p.definitie), [p.rekenmodel, p.definitie]);
 
-  useEffect(() => {
-    if (!gewijzigd) return;
-    const h = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener("beforeunload", h);
-    return () => window.removeEventListener("beforeunload", h);
-  }, [gewijzigd]);
+  useVerlaatWaarschuwing(gewijzigd);
 
   const wijzig = (fn: (d: Definitie) => Definitie) => {
     setDef((d) => fn(d));
@@ -129,9 +126,9 @@ export function FormulierEditor(p: Props) {
 
   return (
     <fieldset disabled={!klaar} className="flex min-w-0 flex-col gap-4">
-      <div className="flex flex-wrap items-end gap-3 rounded-2xl bg-card p-5">
+      <div className="flex flex-wrap items-end gap-3 rounded-2xl bg-card p-4 sm:p-6">
         <div className="min-w-60 flex-1">
-          <label htmlFor="formulier-naam" className="mb-1.5 block">
+          <label htmlFor="formulier-naam" className="mb-2 block">
             Naam van het formulier
           </label>
           <Input
@@ -165,10 +162,10 @@ export function FormulierEditor(p: Props) {
           {def.secties.map((s, si) => {
             const heeftVast = s.velden.some((v) => vast.has(v.sleutel));
             return (
-              <section key={s.sleutel} aria-label={`Sectie ${s.titel}`} className="flex flex-col gap-3 rounded-2xl bg-card p-5">
+              <section key={s.sleutel} aria-label={`Sectie ${s.titel}`} className="flex flex-col gap-3 rounded-2xl bg-card p-4 sm:p-6">
                 <div className="flex flex-wrap items-end gap-2">
                   <div className="min-w-48 flex-1">
-                    <label htmlFor={`s-${s.sleutel}`} className="mb-1.5 block text-sm text-muted-foreground">
+                    <label htmlFor={`s-${s.sleutel}`} className="mb-2 block text-sm text-muted-foreground">
                       Titel van de sectie
                     </label>
                     <input
@@ -244,7 +241,7 @@ export function FormulierEditor(p: Props) {
         </>
       )}
 
-      <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center gap-3 border-t border-border bg-background/95 px-4 py-3 backdrop-blur sm:-mx-12 sm:px-12">
+      <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center gap-3 border-t border-border bg-background/95 px-4 py-3 backdrop-blur sm:-mx-8 sm:px-8">
         <p className="min-w-0 flex-1 text-sm" aria-live="polite">
           {fout ? (
             <span role="alert" className="text-destructive">
@@ -310,23 +307,22 @@ function VeldToevoegen({ voegToe }: { voegToe: (t: Veldtype) => void }) {
   );
 }
 
-/** Lijst bewerken als tekst, één per regel (lege regels tellen niet mee). */
-function LijstInvoer({ id, label, waarde, zet }: { id: string; label: string; waarde: string[]; zet: (l: string[]) => void }) {
-  const [tekst, setTekst] = useState(waarde.join("\n"));
+/** Lijst in een veld (voertuigen, producten, soorten): toevoegen, aanpassen en verwijderen. */
+function LijstVeld({ id, label, wat, waarde, zet }: { id: string; label: string; wat: string; waarde: string[]; zet: (l: string[]) => void }) {
   return (
     <div>
-      <label htmlFor={id} className="mb-1.5 block text-sm text-muted-foreground">
+      <label htmlFor={id} className="mb-2 block text-sm text-muted-foreground">
         {label}
       </label>
-      <textarea
+      <LijstInvoer
         id={id}
-        rows={Math.max(3, Math.min(10, waarde.length + 1))}
-        className={cn(veldInvoer, "h-auto py-3")}
-        value={tekst}
-        onChange={(e) => {
-          setTekst(e.target.value);
-          zet([...new Set(e.target.value.split("\n").map((r) => r.trim()).filter(Boolean))]);
-        }}
+        label={label}
+        wat={wat}
+        items={waarde}
+        max={60}
+        voegToe={(n) => zet([...waarde, n])}
+        verwijder={(i) => zet(waarde.filter((_, j) => j !== i))}
+        hernoem={(i, n) => zet(waarde.map((x, j) => (j === i ? n : x)))}
       />
     </div>
   );
@@ -373,7 +369,7 @@ function VeldEditor({
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
-          <label htmlFor={`${id}-label`} className="mb-1.5 block text-sm text-muted-foreground">
+          <label htmlFor={`${id}-label`} className="mb-2 block text-sm text-muted-foreground">
             {v.type === "instructie" ? "Kop (optioneel)" : "Naam van het veld"}
           </label>
           <input
@@ -385,7 +381,7 @@ function VeldEditor({
           />
         </div>
         <div>
-          <label htmlFor={`${id}-hint`} className="mb-1.5 block text-sm text-muted-foreground">
+          <label htmlFor={`${id}-hint`} className="mb-2 block text-sm text-muted-foreground">
             Toelichting (optioneel)
           </label>
           <input
@@ -398,7 +394,7 @@ function VeldEditor({
         </div>
       </div>
       {"verplicht" in v && (
-        <label className="flex min-h-11 items-center gap-3">
+        <label className="flex min-h-12 items-center gap-3">
           <input
             type="checkbox"
             className="size-5 accent-[var(--messing)]"
@@ -411,7 +407,7 @@ function VeldEditor({
       )}
       {v.type === "bedrag" && (
         <div className="max-w-60">
-          <label htmlFor={`${id}-standaard`} className="mb-1.5 block text-sm text-muted-foreground">
+          <label htmlFor={`${id}-standaard`} className="mb-2 block text-sm text-muted-foreground">
             Vooraf ingevuld bedrag (optioneel)
           </label>
           <input
@@ -428,12 +424,12 @@ function VeldEditor({
         </div>
       )}
       {v.type === "voertuigen" && (
-        <LijstInvoer id={`${id}-lijst`} label="Voertuigen (één per regel)" waarde={v.voertuigen} zet={(l) => wijzig((x) => ({ ...x, voertuigen: l }) as Veld)} />
+        <LijstVeld id={`${id}-lijst`} label="Voertuigen" wat="Voertuig" waarde={v.voertuigen} zet={(l) => wijzig((x) => ({ ...x, voertuigen: l }) as Veld)} />
       )}
       {v.type === "aantallen" && (
         <>
-          <LijstInvoer id={`${id}-lijst`} label="Producten (één per regel)" waarde={v.items} zet={(l) => wijzig((x) => ({ ...x, items: l }) as Veld)} />
-          <label className="flex min-h-11 items-center gap-3">
+          <LijstVeld id={`${id}-lijst`} label="Producten" wat="Product" waarde={v.items} zet={(l) => wijzig((x) => ({ ...x, items: l }) as Veld)} />
+          <label className="flex min-h-12 items-center gap-3">
             <input
               type="checkbox"
               className="size-5 accent-[var(--messing)]"
@@ -445,11 +441,11 @@ function VeldEditor({
         </>
       )}
       {v.type === "notities" && (
-        <LijstInvoer id={`${id}-lijst`} label="Soorten (één per regel)" waarde={v.soorten} zet={(l) => wijzig((x) => ({ ...x, soorten: l }) as Veld)} />
+        <LijstVeld id={`${id}-lijst`} label="Soorten" wat="Soort" waarde={v.soorten} zet={(l) => wijzig((x) => ({ ...x, soorten: l }) as Veld)} />
       )}
       {v.type === "instructie" && (
         <div>
-          <label htmlFor={`${id}-tekst`} className="mb-1.5 block text-sm text-muted-foreground">
+          <label htmlFor={`${id}-tekst`} className="mb-2 block text-sm text-muted-foreground">
             Tekst van de instructie
           </label>
           <textarea

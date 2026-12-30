@@ -19,7 +19,7 @@ export function NieuweLijst({ vestigingen }: { vestigingen: { id: string; naam: 
   const zet = (k: keyof typeof v) => (e: { target: { value: string } }) => setV({ ...v, [k]: e.target.value });
   return (
     <form
-      className="flex flex-col gap-3 rounded-2xl bg-card p-5"
+      className="flex flex-col gap-3 rounded-2xl bg-card p-4 sm:p-6"
       onSubmit={(e) => {
         e.preventDefault();
         start(async () => {
@@ -30,33 +30,33 @@ export function NieuweLijst({ vestigingen }: { vestigingen: { id: string; naam: 
         });
       }}
     >
-      <h2 className="text-[17px] font-semibold">Nieuwe lijst</h2>
+      <h2 className="text-xl font-semibold">Nieuwe lijst</h2>
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
-          <label htmlFor="nl-naam" className="mb-1.5 block">Naam</label>
+          <label htmlFor="nl-naam" className="mb-2 block">Naam</label>
           <Input id="nl-naam" value={v.naam} onChange={zet("naam")} maxLength={80} required />
         </div>
         <div>
-          <label htmlFor="nl-vestiging" className="mb-1.5 block">Vestiging</label>
+          <label htmlFor="nl-vestiging" className="mb-2 block">Vestiging</label>
           <select id="nl-vestiging" value={v.vestigingId} onChange={zet("vestigingId")} className={kies}>
             {vestigingen.map((x) => <option key={x.id} value={x.id}>{x.naam}</option>)}
           </select>
         </div>
         <div>
-          <label htmlFor="nl-type" className="mb-1.5 block">Soort lijst</label>
+          <label htmlFor="nl-type" className="mb-2 block">Soort lijst</label>
           <select id="nl-type" value={v.type} onChange={zet("type")} className={kies}>
             {LIJSTTYPES.map((x) => <option key={x} value={x}>{TYPE_NAAM[x]}</option>)}
           </select>
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label htmlFor="nl-afdeling" className="mb-1.5 block">Afdeling</label>
+            <label htmlFor="nl-afdeling" className="mb-2 block">Afdeling</label>
             <select id="nl-afdeling" value={v.afdeling} onChange={zet("afdeling")} className={kies}>
               {AFDELINGEN.map((x) => <option key={x} value={x}>{AFDELING_NAAM[x]}</option>)}
             </select>
           </div>
           <div>
-            <label htmlFor="nl-moment" className="mb-1.5 block">Moment</label>
+            <label htmlFor="nl-moment" className="mb-2 block">Moment</label>
             <select id="nl-moment" value={v.moment} onChange={zet("moment")} className={kies}>
               {MOMENTEN.map((x) => <option key={x} value={x}>{MOMENT_NAAM[x]}</option>)}
             </select>

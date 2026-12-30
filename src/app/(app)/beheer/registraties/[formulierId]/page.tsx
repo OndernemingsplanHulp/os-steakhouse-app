@@ -18,8 +18,8 @@ export default async function FormulierBeheren({ params }: PageProps<"/beheer/re
   return (
     <>
       <Werkbalk terug="/beheer/registraties" titel={`Beheer · ${f.naam}`} />
-      <Inhoudsvlak>
-        <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
+      <Inhoudsvlak breed>
+        <div className="flex w-full flex-col gap-4">
           <Paginakop
             titel={f.naam}
             onder={

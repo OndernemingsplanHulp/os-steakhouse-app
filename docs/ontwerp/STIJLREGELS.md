@@ -1,6 +1,6 @@
 # Stijlregels: marges, ruimtes en maten
 
-Status: **voorstel** (2026-12-30), wacht op akkoord van de eigenaar. Kleuren en huisstijl: SPEC §9.7. Uitgangspunt: vaste treden, gebaseerd op 8 px met een halve stap van 4 ([Atlassian](https://atlassian.design/foundations/spacing)); wat bij elkaar hoort staat dichter bij elkaar.
+Status: **toegepast** (2026-12-30). Kleuren en huisstijl: SPEC §9.7. Uitgangspunt: vaste treden, gebaseerd op 8 px met een halve stap van 4 ([Atlassian](https://atlassian.design/foundations/spacing)); wat bij elkaar hoort staat dichter bij elkaar.
 
 ## De regels
 
@@ -18,21 +18,23 @@ Status: **voorstel** (2026-12-30), wacht op akkoord van de eigenaar. Kleuren en 
 | Tussen icoon en tekst | 12 (tegel 16) |
 | Tussen knoppen naast elkaar | 8 |
 
-**2. Breedte van de inhoud:** lezen, invullen en lijsten 768 px; alleen tabellen en brede editors 1280 px. Altijd gecentreerd in de beschikbare ruimte.
+**2. Breedte van de inhoud:** lezen, invullen en lijsten 768 px; alleen de weeklijst en het formulier in Beheer 1280 px. Altijd gecentreerd in de beschikbare ruimte. Waarom: regels blijven leesbaar (50–75 tekens, [Baymard](https://baymard.com/blog/line-length-readability)) en het scherm verspringt niet tussen onderdelen; [Shopify Polaris](https://shopify.dev/docs/apps/build/app-home/migrate-from-polaris-react/page) gebruikt ook één standaardbreedte met breed als uitzondering.
 
 **3. Hoeken:** kaart en tegel 16, knop, veld en rij 12, label rond.
 
-**4. Hoogtes:** bovenbalk 64, knop, veld en menurij minimaal 48, lijstregel 64, tegel 88.
+**4. Hoogtes:** bovenbalk 72 (telefoon 64), knop, veld en menurij minimaal 48, lijstregel 64, tegel 88.
 
 **5. Letters:** paginatitel 34 (telefoon 28), blokkop 20, handboektekst en tegel 17, gewone tekst 16, bijschrift 14, klein label 13. Niets kleiner dan 13.
 
-**6. Eén bron:** de maten staan in de gedeelde onderdelen (`src/kern/ui`: Inhoudsvlak, Paginakop, tegels, kaart). Schermen zetten geen eigen paginamarge.
+**6. Open onderdeel in de linkerkolom:** zachte gouden tint en vette tekst, geen streepje. Uitleg die langer is dan één regel zit achter "Meer uitleg".
+
+**7. Eén bron:** de maten staan in de gedeelde onderdelen (`src/kern/ui`: Inhoudsvlak, Paginakop, tegels, kaart). Schermen zetten geen eigen paginamarge.
 
 Uitzonderingen: startscherm (eigen middenas), inlogschermen en de printweergave (A4).
 
-## Wat nu afwijkt (nagelopen in de code)
+## Wat er afweek (rechtgetrokken op 2026-12-30)
 
-| Onderdeel | Nu | Wordt |
+| Onderdeel | Was | Is |
 |---|---|---|
 | Zijmarge | 48 op de meeste schermen, 40 bij Taken; telefoon 16 en 20 | 32 / telefoon 16 |
 | Ruimte boven de inhoud | 4, 8 en 24 | 24 |

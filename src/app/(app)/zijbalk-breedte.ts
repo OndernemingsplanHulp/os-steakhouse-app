@@ -1,8 +1,9 @@
-/** Cookie met de gekozen breedte van de zijbalk in pixels (alleen weergave). */
-export const ZIJBALK_BREEDTE_COOKIE = "handboek-zijbalk-breedte";
+/** Cookies met de weergavekeuze voor de zijbalk (geen gevoelige data): open of dicht, en de breedte in pixels. */
+export const ZIJBALK_COOKIE = "zijbalk";
+export const ZIJBALK_BREEDTE_COOKIE = "zijbalk-breedte";
 export const ZIJBALK_BREEDTE = { standaard: 300, min: 240, max: 480 } as const;
 
-/** Breedte uit de cookie, begrensd; ongeldig = standaard. */
+/** Breedte uit de cookie, begrensd; ontbreekt of ongeldig = standaard. */
 export function geldigeBreedte(waarde: string | undefined | null): number {
   const n = Number(waarde);
   if (!Number.isFinite(n)) return ZIJBALK_BREEDTE.standaard;

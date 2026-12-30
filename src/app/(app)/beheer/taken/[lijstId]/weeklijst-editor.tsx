@@ -6,13 +6,14 @@
  * pas zichtbaar na Publiceren (nieuwe versie); eerder ingevulde lijsten blijven ongewijzigd.
  */
 import { useRouter } from "next/navigation";
-import { Fragment, useEffect, useState, useTransition } from "react";
+import { Fragment, useState, useTransition } from "react";
 import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
 import { BevestigKnop } from "@/kern/ui/bevestig-knop";
 import { Button } from "@/kern/ui/button";
 import { useGehydrateerd } from "@/kern/ui/gehydrateerd";
 import { Input } from "@/kern/ui/input";
 import { cn } from "@/kern/ui/utils";
+import { useVerlaatWaarschuwing } from "@/kern/ui/verlaten";
 import {
   AFDELING_NAAM,
   AFDELINGEN,
@@ -38,7 +39,7 @@ const veld = "h-12 w-full rounded-lg border border-input bg-background px-3 text
 
 function DagKnoppen({ dagen, zet, label }: { dagen: boolean[]; zet: (d: boolean[]) => void; label: string }) {
   return (
-    <div role="group" aria-label={label} className="flex gap-1.5">
+    <div role="group" aria-label={label} className="flex gap-2">
       {DAGEN.map((d, i) => (
         <button
           key={d}
@@ -72,12 +73,7 @@ export function WeeklijstEditor(p: Props) {
   const normen = heeftNormen(l.type);
   const metNorm = (r: { groep?: string }) => heeftNormen(regelType(l, r));
 
-  useEffect(() => {
-    if (!gewijzigd) return;
-    const h = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener("beforeunload", h);
-    return () => window.removeEventListener("beforeunload", h);
-  }, [gewijzigd]);
+  useVerlaatWaarschuwing(gewijzigd);
 
   const wijzig = (nieuw: Partial<Lijst>) => {
     setL((oud) => ({ ...oud, ...nieuw }));
@@ -134,36 +130,36 @@ export function WeeklijstEditor(p: Props) {
   return (
     <div className="flex flex-col gap-4">
       {/* Instellingen van de lijst */}
-      <section aria-labelledby="instellingen" className="grid gap-4 rounded-2xl bg-card p-5 md:grid-cols-2">
+      <section aria-labelledby="instellingen" className="grid gap-4 rounded-2xl bg-card p-4 sm:p-6 md:grid-cols-2">
         <h2 id="instellingen" className="sr-only">
           Instellingen
         </h2>
         <div>
-          <label htmlFor="naam" className="mb-1.5 block">Naam</label>
+          <label htmlFor="naam" className="mb-2 block">Naam</label>
           <Input id="naam" value={naam} maxLength={80} onChange={(e) => { setNaam(e.target.value); setGewijzigd(true); }} />
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label htmlFor="afdeling" className="mb-1.5 block">Afdeling</label>
+            <label htmlFor="afdeling" className="mb-2 block">Afdeling</label>
             <select id="afdeling" value={l.afdeling} onChange={(e) => wijzig({ afdeling: e.target.value as Lijst["afdeling"] })} className={veld}>
               {AFDELINGEN.map((a) => <option key={a} value={a}>{AFDELING_NAAM[a]}</option>)}
             </select>
           </div>
           <div>
-            <label htmlFor="moment" className="mb-1.5 block">Moment</label>
+            <label htmlFor="moment" className="mb-2 block">Moment</label>
             <select id="moment" value={l.moment} onChange={(e) => wijzig({ moment: e.target.value as Lijst["moment"] })} className={veld}>
               {MOMENTEN.map((m) => <option key={m} value={m}>{MOMENT_NAAM[m]}</option>)}
             </select>
           </div>
         </div>
         <div>
-          <p className="mb-1.5">Lijst staat op het overzicht op</p>
+          <p className="mb-2">Lijst staat op het overzicht op</p>
           <DagKnoppen label="Dagen van de lijst" dagen={l.dagen} zet={(dagen) => wijzig({ dagen })} />
         </div>
         <div className="flex flex-col gap-3">
           {normen && !isDagkaart && (
             <div>
-              <label htmlFor="kolom" className="mb-1.5 block">Kop van de normkolom</label>
+              <label htmlFor="kolom" className="mb-2 block">Kop van de normkolom</label>
               <Input id="kolom" value={l.kolom} maxLength={40} placeholder="Bijv. Nodig, Uithalen" onChange={(e) => wijzig({ kolom: e.target.value })} />
             </div>
           )}
@@ -173,8 +169,8 @@ export function WeeklijstEditor(p: Props) {
           </label>
         </div>
         <div className="md:col-span-2">
-          <label htmlFor="instructie" className="mb-1.5 block">Instructie (optioneel)</label>
-          <textarea id="instructie" value={l.instructie} maxLength={4000} onChange={(e) => wijzig({ instructie: e.target.value })} className="min-h-20 w-full rounded-lg border border-input bg-background px-3 py-2.5 text-base" />
+          <label htmlFor="instructie" className="mb-2 block">Instructie (optioneel)</label>
+          <textarea id="instructie" value={l.instructie} maxLength={4000} onChange={(e) => wijzig({ instructie: e.target.value })} className="min-h-20 w-full rounded-lg border border-input bg-background px-3 py-3 text-base" />
         </div>
         <div className="flex flex-col gap-2 md:col-span-2">
           <p>Groepen (optioneel, bijv. per leverancier)</p>
@@ -294,7 +290,7 @@ export function WeeklijstEditor(p: Props) {
                       >
                         {/* Naam blijft staan als de dagen zijwaarts schuiven. */}
                         <td className="sticky left-0 min-w-32 bg-inherit p-2">
-                          <button type="button" className="min-h-10 text-left text-[15px] font-medium" aria-pressed={r.id === gekozen} onClick={() => setGekozen(r.id)}>
+                          <button type="button" className="min-h-12 text-left text-sm font-medium" aria-pressed={r.id === gekozen} onClick={() => setGekozen(r.id)}>
                             {r.tekst}
                           </button>
                         </td>
@@ -325,24 +321,24 @@ export function WeeklijstEditor(p: Props) {
         </section>
 
         {/* Regel bewerken: naast de tabel, of op een staande tablet onderin beeld (boven de publiceerbalk). */}
-        <aside aria-label="Regel bewerken" className="rounded-2xl bg-card p-5 max-lg:sticky max-lg:bottom-20 max-lg:z-10 max-lg:max-h-[45dvh] max-lg:overflow-y-auto max-lg:border max-lg:border-border max-lg:shadow-2xl lg:sticky lg:top-20 lg:max-h-[calc(100dvh-10.5rem)] lg:overflow-y-auto">
+        <aside aria-label="Regel bewerken" className="rounded-2xl bg-card p-4 sm:p-6 max-lg:sticky max-lg:bottom-20 max-lg:z-10 max-lg:max-h-[45dvh] max-lg:overflow-y-auto max-lg:border max-lg:border-border max-lg:shadow-2xl lg:sticky lg:top-20 lg:max-h-[calc(100dvh-10.5rem)] lg:overflow-y-auto">
           {!regel ? (
             <p className="text-muted-foreground">Kies een regel in de tabel om hem te bewerken.</p>
           ) : (
             <div className="flex flex-col gap-3">
               <div>
-                <label htmlFor="regel-tekst" className="mb-1.5 block">{metNorm(regel) ? "Product" : "Tekst"}</label>
+                <label htmlFor="regel-tekst" className="mb-2 block">{metNorm(regel) ? "Product" : "Tekst"}</label>
                 <textarea
                   id="regel-tekst"
                   value={regel.tekst}
                   maxLength={500}
                   onChange={(e) => wijzigRegel(regel.id, { tekst: e.target.value })}
-                  className="min-h-16 w-full rounded-lg border border-input bg-background px-3 py-2.5 text-base"
+                  className="min-h-16 w-full rounded-lg border border-input bg-background px-3 py-3 text-base"
                 />
               </div>
               {groepen.length > 0 && (
                 <div>
-                  <label htmlFor="regel-groep" className="mb-1.5 block">Groep</label>
+                  <label htmlFor="regel-groep" className="mb-2 block">Groep</label>
                   <select id="regel-groep" value={regel.groep ?? ""} onChange={(e) => wijzigRegel(regel.id, { groep: e.target.value || undefined })} className={veld}>
                     <option value="">Zonder groep</option>
                     {groepen.map((g) => <option key={g.id} value={g.id}>{g.naam}</option>)}
@@ -350,7 +346,7 @@ export function WeeklijstEditor(p: Props) {
                 </div>
               )}
               <div>
-                <p className="mb-1.5">{metNorm(regel) ? `${l.kolom || "Norm"} per dagkaart` : "Op de lijst op"}</p>
+                <p className="mb-2">{metNorm(regel) ? `${l.kolom || "Norm"} per dagkaart` : "Op de lijst op"}</p>
                 {metNorm(regel) ? (
                   <div className="grid gap-2 sm:max-lg:grid-cols-2 sm:max-lg:gap-x-6">
                     {DAGEN.map((d, i) => (
@@ -421,7 +417,7 @@ export function WeeklijstEditor(p: Props) {
         </aside>
       </div>
 
-      <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center gap-3 border-t border-border bg-background/95 px-4 py-3 backdrop-blur sm:-mx-12 sm:px-12">
+      <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center gap-3 border-t border-border bg-background/95 px-4 py-3 backdrop-blur sm:-mx-8 sm:px-8">
         <p className="min-w-0 flex-1 text-sm text-muted-foreground" aria-live="polite">
           {fout ? <span role="alert" className="text-destructive">{fout}</span> : melding ?? (gewijzigd ? "Niet gepubliceerde wijzigingen" : "Geen wijzigingen")}
         </p>

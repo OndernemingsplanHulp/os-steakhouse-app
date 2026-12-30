@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Button } from "@/kern/ui/button";
-import { publiceerImportActie } from "@/app/(app)/handboek/acties";
+import { publiceerImportActie } from "../acties";
 import { metNummer } from "@/modules/handboek/nummering";
 
 type Pagina = { id: string; titel: string; nummer: string | null };
@@ -17,7 +17,7 @@ function Titels({ kop, paginas }: { kop: string; paginas: Pagina[] }) {
         {paginas.map((p) => (
           <li key={p.id}>
             <Link
-              href={`/handboek/pagina/${p.id}`}
+              href={`/beheer/handboek/pagina/${p.id}`}
               className="flex min-h-11 items-center underline-offset-4 hover:underline"
             >
               {metNummer(p.nummer, p.titel)}
@@ -44,7 +44,7 @@ export function PubliceerImport({
 
   return (
     <form
-      className="flex flex-col gap-3 rounded-2xl border border-messing/50 bg-card p-5"
+      className="flex flex-col gap-3 rounded-2xl border border-messing/50 bg-card p-4 sm:p-6"
       aria-label="Import publiceren"
       action={(fd) =>
         start(async () => {
@@ -58,7 +58,7 @@ export function PubliceerImport({
         })
       }
     >
-      <h2 className="text-lg font-semibold">
+      <h2 className="text-xl font-semibold">
         {aantal === 0
           ? "Geen geïmporteerde pagina's klaar om te publiceren"
           : `${aantal} geïmporteerde ${aantal === 1 ? "pagina" : "pagina's"} klaar om te publiceren`}

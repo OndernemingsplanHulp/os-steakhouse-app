@@ -1,5 +1,5 @@
 /** Startscherm (SPEC §10.4, variant 3 in docs/ontwerp/startpagina-voorstel-2.html): begroeting, Inklokken, kaarten per rol, Beheer. */
-import { expect, logIn, logUit, test, zijbalk } from "./fixtures";
+import { expect, logIn, logUit, test } from "./fixtures";
 
 const kaartTitels = (page: import("@playwright/test").Page) =>
   page.getByTestId("tegel").getByRole("heading").allTextContents();
@@ -63,14 +63,14 @@ test("beheerder: Beheer rechtsboven opent Beheer met alle onderdelen", async ({ 
   await expect(page.getByText(/^Alle vestigingen\./)).toBeVisible();
   await lijst.getByRole("link", { name: /Handboek/ }).click();
   await expect(page.getByRole("heading", { name: "Handboek", level: 1 })).toBeVisible();
-  await page.getByRole("banner").getByRole("link", { name: "Hoofdstukken" }).click();
+  await page.getByRole("link", { name: "Hoofdstukken" }).click();
   await expect(page.getByRole("heading", { name: "Hoofdstukken", level: 1 })).toBeVisible();
 });
 
 test("Beheer staat op elk overzicht als dezelfde tekstknop en opent dat onderdeel", async ({ page }) => {
   const knop = page.getByRole("banner").getByRole("link", { name: "Beheer", exact: true });
   await logIn(page, "beheerder");
-  for (const [url, doel] of [["/handboek", "/beheer/handboek"], ["/taken", "/beheer/taken"], ["/registraties", "/beheer/registraties"]] as const) {
+  for (const [url, doel] of [["/handboek", "/beheer/handboek"], ["/taken", /^\/beheer\/taken/], ["/registraties", /^\/beheer\/registraties/]] as const) {
     await page.goto(url);
     await expect(knop).toHaveText("Beheer");
     await expect(knop).toHaveAttribute("href", doel);
@@ -85,26 +85,53 @@ test("manager: Beheer opent met alleen onderdelen van de eigen vestiging", async
   await logIn(page, "managerHhw");
   await page.getByRole("banner").getByRole("link", { name: "Beheer" }).click();
   const lijst = page.getByRole("list", { name: "Beheeronderdelen" });
-  await expect(lijst.getByRole("link")).toHaveCount(3);
+  await expect(lijst.getByRole("link")).toHaveCount(4);
   await expect(lijst.getByRole("link", { name: /Registraties/ })).toBeVisible();
-  await expect(lijst.getByRole("link", { name: /Startscherm/ })).toHaveCount(0);
   await expect(lijst.getByRole("link", { name: /Taken & checklists/ })).toBeVisible();
   await lijst.getByRole("link", { name: /Handboek/ }).click();
   await expect(page.getByRole("heading", { name: "Handboek", level: 1 })).toBeVisible();
   await expect(page.getByText("Je beheert de pagina's van je eigen vestiging.", { exact: false })).toBeVisible();
-  await expect(page.getByRole("banner").getByRole("link", { name: "Hoofdstukken" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Hoofdstukken" })).toHaveCount(0);
   // Mag niet: beheerdersschermen blijven dicht, ook via de URL.
   await page.goto("/beheer/handboek/hoofdstukken");
   await expect(page.getByRole("heading", { name: "Hoofdstukken", level: 1 })).toHaveCount(0);
+  // Startscherm: alleen de volgorde van de eigen vestiging; zichtbaarheid en links blijven van de beheerder.
   await page.goto("/beheer/startscherm");
-  await expect(page.getByRole("heading", { name: "Pagina niet gevonden" })).toBeVisible();
+  await expect(page.getByRole("group", { name: "Volgorde Heerhugowaard" })).toBeVisible();
+  await expect(page.getByRole("group", { name: /^Volgorde / })).toHaveCount(1);
+  await expect(page.getByRole("button", { name: /voor managers/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Bewaren" })).toHaveCount(0);
 });
 
-test("Handboek-kaart opent het handboek; logo in de zijbalk gaat terug naar start", async ({ page }) => {
+test("manager zet een tegel op een andere plek; het startscherm volgt", async ({ page }) => {
+  await logIn(page, "managerHei");
+  await page.goto("/beheer/startscherm");
+  const groep = page.getByRole("group", { name: "Volgorde Heiloo" });
+  // Slepen: Handboek naar de plek van Taken.
+  const van = (await groep.getByRole("button", { name: "Handboek" }).boundingBox())!;
+  const naar = (await groep.getByRole("button", { name: "Taken & checklists" }).boundingBox())!;
+  await page.mouse.move(van.x + 20, van.y + 40);
+  await page.mouse.down();
+  await page.mouse.move(naar.x + naar.width / 2, naar.y + 40, { steps: 8 });
+  await page.mouse.up();
+  await expect(groep.getByRole("status")).toHaveText("Bewaard: Handboek staat nu op plek 2.");
+  await page.goto("/");
+  await expect(page.getByTestId("tegel").first()).toContainText("Taken & checklists");
+  // Terugzetten.
+  await page.goto("/beheer/startscherm");
+  // Zonder slepen kan het ook: tegel kiezen en verplaatsen.
+  await groep.getByRole("button", { name: "Handboek", exact: true }).click();
+  await groep.getByRole("button", { name: "Handboek naar voren" }).click();
+  await expect(groep.getByRole("status")).toHaveText("Bewaard: Handboek staat nu op plek 1.");
+  await page.goto("/");
+  await expect(page.getByTestId("tegel").first()).toContainText("Handboek");
+});
+
+test("Handboek-kaart opent het handboek; logo in de bovenbalk gaat terug naar start", async ({ page }) => {
   await logIn(page, "managerHei");
   await page.getByRole("link", { name: /Handboek/ }).click();
-  await expect(page.getByRole("heading", { name: "Handboek", level: 1 })).toBeVisible();
-  await zijbalk(page).getByRole("link", { name: "Naar het startscherm" }).click();
+  await expect(page.getByRole("heading", { name: /Testhoofdstuk/, level: 1 })).toBeVisible();
+  await page.getByRole("banner").getByRole("link", { name: "Naar het startscherm" }).click();
   await expect(page.getByRole("heading", { name: /^Goede(morgen|middag|navond)/ })).toBeAttached();
   await expect(page.getByTestId("tegel").first()).toBeVisible();
 });

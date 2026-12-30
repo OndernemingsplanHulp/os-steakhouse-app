@@ -22,7 +22,7 @@ export default async function Importeren() {
   return (
     <>
       <Werkbalk terug="/beheer/handboek" titel="Importeren" />
-      <Inhoudsvlak smal>
+      <Inhoudsvlak>
         <Paginakop
           titel="Handboek importeren"
           onder={
@@ -39,7 +39,7 @@ export default async function Importeren() {
 
         <ImportScherm />
 
-        <details className="rounded-2xl bg-card p-5">
+        <details className="rounded-2xl bg-card p-4 sm:p-6">
           <summary className="flex min-h-12 cursor-pointer items-center font-medium">
             Hoe leest de import het document?
           </summary>
@@ -62,7 +62,7 @@ export default async function Importeren() {
 
         {overzicht.importen.length > 0 && (
           <section className="flex flex-col gap-3">
-            <h2 className="text-lg font-semibold">Eerdere imports</h2>
+            <h2 className="text-xl font-semibold">Eerdere imports</h2>
             <ul className="flex flex-col gap-2">
               {overzicht.importen.map((i) => (
                 <li

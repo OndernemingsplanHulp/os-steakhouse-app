@@ -9,9 +9,12 @@ import { useRouter } from "next/navigation";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
 import { Check } from "lucide-react";
 import { Button, buttonVariants } from "@/kern/ui/button";
+import { Inhoudsvlak, TITEL } from "@/kern/ui/kop";
 import { useGehydrateerd } from "@/kern/ui/gehydrateerd";
 import { StatusLabel } from "@/kern/ui/labels";
+import { Uitklap } from "@/kern/ui/uitklap";
 import { cn } from "@/kern/ui/utils";
+import { useVerlaatWaarschuwing } from "@/kern/ui/verlaten";
 import {
   getal,
   heeftNormen,
@@ -30,12 +33,17 @@ import {
   type TaakWaarden,
 } from "@/modules/registraties/taken";
 import { tijd } from "../../../registraties/weergave";
+import { STAND_GEWIJZIGD, type StandGewijzigd } from "../../blokken";
 import { bewaarRegelActie, bewaarToelichtingActie, corrigeerActie, rondAfActie } from "../../acties";
 import { AfvinkSchakelaar } from "../../afvink-schakelaar";
 
 type Props = {
   modus: "invullen" | "bekijken" | "corrigeren";
-  terug: string;
+  /** De dagkiezer naast de titel. */
+  kop: ReactNode;
+  /** Vorige en volgende lijst, onder de regels. */
+  onder: ReactNode;
+  afdeling: string;
   basisUrl: string;
   vestigingId: string;
   lijst: Lijst & { id: string; naam: string; versieId: string; afvinken: boolean; verborgen: boolean };
@@ -81,6 +89,25 @@ function MetLinks({ tekst }: { tekst: string }) {
         ),
       )}
     </>
+  );
+}
+
+/** Uitleg bij een lijst of groep: standaard dicht, zodat de taken zelf voorop staan. */
+function MeerUitleg({ tekst, className }: { tekst: string; className?: string }) {
+  // Eén korte regel (bijv. een uiterste tijd) hoeft niet achter een klik.
+  if (tekst.length <= 60 && !tekst.trim().includes("\n")) {
+    return (
+      <p className={cn(className, "py-3")}>
+        <MetLinks tekst={tekst} />
+      </p>
+    );
+  }
+  return (
+    <Uitklap className={className} kop={<span className="text-sm text-muted-foreground">Meer uitleg</span>}>
+      <p className="pb-4 whitespace-pre-line">
+        <MetLinks tekst={tekst} />
+      </p>
+    </Uitklap>
   );
 }
 
@@ -178,12 +205,8 @@ export function LijstInvullen(p: Props) {
   };
 
   // Waarschuwen bij weggaan terwijl er nog iets niet bewaard is (of corrigeren nog bezig is).
-  useEffect(() => {
-    if (!onrustig && p.modus !== "corrigeren") return;
-    const h = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener("beforeunload", h);
-    return () => window.removeEventListener("beforeunload", h);
-  }, [onrustig, p.modus]);
+  // Een klik binnen de app is geen probleem zolang het bewaren op de achtergrond lukt.
+  useVerlaatWaarschuwing(onrustig || p.modus === "corrigeren", status.soort === "fout" || p.modus === "corrigeren");
 
   // Wat collega's op een ander apparaat invullen: ophalen als je terugkomt naar dit scherm.
   useEffect(() => {
@@ -202,6 +225,10 @@ export function LijstInvullen(p: Props) {
   const klaar = p.regels.filter((r) => regelKlaar(type(r), regels[r.id])).length;
   const open = p.regels.filter((r) => !regelKlaar(type(r), regels[r.id]));
   const zichtbaar = alleenOpen ? open : p.regels;
+  // De linkerkolom telt direct mee tijdens het afvinken.
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent<StandGewijzigd>(STAND_GEWIJZIGD, { detail: { id: p.lijst.id, klaar } }));
+  }, [p.lijst.id, klaar]);
   const isBestel = p.lijst.type === "bestel";
   // Afvinken uit (SPEC §13.28): werkdocument; invulvelden (bestel, voorraad) blijven en worden per dag bewaard.
   const afv = p.lijst.afvinken;
@@ -215,7 +242,9 @@ export function LijstInvullen(p: Props) {
       if (mislukt.current.size) return setFout("Niet alles is bewaard. Controleer je verbinding en probeer opnieuw.");
       const r = await rondAfActie({ ...doel, toelichting });
       if (!r.ok) return setFout(r.fout);
-      router.push(p.terug);
+      // Blijf bij de lijst; die staat nu vast en de linkerkolom toont hem als klaar.
+      setAfronden(false);
+      router.refresh();
     });
 
   const corrigeer = () =>
@@ -232,7 +261,8 @@ export function LijstInvullen(p: Props) {
     w?.op ? `${voornaam(w.door === p.ik.id ? p.ik.naam : p.namen[w.door ?? ""])} · ${tijd(new Date(w.op))}` : "";
 
   const isDagkaart = p.lijst.type === "dagkaart";
-  const kopregel = isDagkaart ? "" : p.lijst.voorMorgen ? `Voor morgen (${p.morgen}) · dagkaart van ${p.dagkaart}` : `Dagkaart van ${p.dagkaart}`;
+  // Bij een dagkaart zegt de datum het al.
+  const kopregel = isDagkaart ? "" : p.lijst.voorMorgen ? `Voor morgen (${p.morgen}) · dagkaart van ${p.dagkaart}` : "";
   const gegroepeerd = !!p.lijst.groepen?.length;
   const bladen = perBlad(p.lijst, zichtbaar);
   const smal = perBlad(p.lijst, p.regels).some((b) => b.rechts.length > 0);
@@ -241,36 +271,45 @@ export function LijstInvullen(p: Props) {
   const bestelTekst = (naam: string, r: DagRegel[]) => `${naam} voor ${p.morgen}\n${r.map((x) => `- ${x.tekst}: ${regels[x.id]!.bestel}`).join("\n")}`;
 
   return (
-    <main className={cn("mx-auto flex w-full flex-1 flex-col px-5 pb-32 sm:px-10", smal ? "max-w-6xl" : "max-w-3xl")}>
-      <div className="sticky top-16 z-10 -mx-5 bg-background/95 px-5 pt-1 pb-3 backdrop-blur sm:-mx-10 sm:px-10">
-        <h1 className="text-[22px] leading-tight font-bold">{p.lijst.naam}{isDagkaart && ` – ${p.dagkaart}`}</h1>
-        <div className="flex flex-wrap items-center gap-x-4">
-          <p className="flex-1 text-sm text-muted-foreground" aria-live="polite">
-            {!afv ? "Werkdocument" : isBestel ? `${klaar} van ${p.regels.length} ingevuld` : `${klaar} van ${p.regels.length} klaar`}{kopregel && ` · ${kopregel}`}
-          </p>
-          {p.lijst.verborgen && <StatusLabel status="verborgen" />}
-          {p.magBeheren && <AfvinkSchakelaar lijstId={p.lijst.id} aan={afv} />}
-          {afv && bewerk && !isBestel && (
-            <button
-              type="button"
-              role="switch"
-              aria-checked={alleenOpen}
-              onClick={() => setAlleenOpen((x) => !x)}
-              className="flex min-h-12 items-center gap-2.5 text-sm text-muted-foreground"
-            >
-              <span className={cn("relative h-6 w-10 rounded-full border border-border bg-secondary transition-colors", alleenOpen && "border-messing bg-messing")}>
-                <span className={cn("absolute top-0.5 left-0.5 size-[18px] rounded-full bg-muted-foreground transition-transform", alleenOpen && "translate-x-4 bg-background")} />
-              </span>
-              Alleen open tonen
-            </button>
-          )}
-        </div>
-        {afv && (
-          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-secondary">
+    <Inhoudsvlak className={cn("gap-0", (velden || p.modus === "corrigeren") && "pb-0")}>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+        <h1 className={TITEL}>{p.lijst.naam}</h1>
+        {p.kop}
+      </div>
+      <div className="mt-2 mb-4 flex flex-wrap items-center gap-x-4">
+        <p className="flex-1 text-sm text-muted-foreground">
+          {[p.afdeling, !afv && "Werkdocument", kopregel].filter(Boolean).join(" · ")}
+        </p>
+        {p.lijst.verborgen && <StatusLabel status="verborgen" />}
+        {p.magBeheren && <AfvinkSchakelaar lijstId={p.lijst.id} aan={afv} />}
+      </div>
+      {afv && (
+        // Voortgang blijft in beeld tijdens het scrollen.
+        <div className="sticky top-(--balk) z-10 mb-4 bg-background/95 pb-2 backdrop-blur">
+          <div className="flex min-h-12 items-center gap-4">
+            <p className="flex-1 text-sm text-muted-foreground" aria-live="polite">
+              {klaar} van {p.regels.length} {isBestel ? "ingevuld" : "klaar"}
+            </p>
+            {bewerk && !isBestel && (
+              <button
+                type="button"
+                role="switch"
+                aria-checked={alleenOpen}
+                onClick={() => setAlleenOpen((x) => !x)}
+                className="flex min-h-12 items-center gap-3 text-sm text-muted-foreground"
+              >
+                <span className={cn("relative h-6 w-10 rounded-full border border-border bg-secondary transition-colors", alleenOpen && "border-messing bg-messing")}>
+                  <span className={cn("absolute top-0.5 left-0.5 size-[18px] rounded-full bg-muted-foreground transition-transform", alleenOpen && "translate-x-4 bg-background")} />
+                </span>
+                Alleen open tonen
+              </button>
+            )}
+          </div>
+          <div className="h-1 overflow-hidden rounded-full bg-secondary">
             <div className="h-full rounded-full bg-messing transition-[width]" style={{ width: `${p.regels.length ? (klaar / p.regels.length) * 100 : 0}%` }} />
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
       {p.modus === "bekijken" && velden && (
         <p className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-secondary px-4 py-3 text-sm text-muted-foreground" role="status">
@@ -295,13 +334,11 @@ export function LijstInvullen(p: Props) {
       )}
 
       {p.lijst.instructie && (
-        <p className="mb-3 rounded-xl border-l-3 border-messing bg-card px-4 py-3 whitespace-pre-line text-muted-foreground">
-          <MetLinks tekst={p.lijst.instructie} />
-        </p>
+        <MeerUitleg className="mb-3 rounded-2xl bg-card px-4 sm:px-6" tekst={p.lijst.instructie} />
       )}
 
       {p.regels.length === 0 ? (
-        <p className="rounded-2xl bg-card px-5 py-6 text-muted-foreground">Op deze dag staan er geen regels op deze lijst.</p>
+        <p className="rounded-2xl bg-card p-4 sm:p-6 text-muted-foreground">Op deze dag staan er geen regels op deze lijst.</p>
       ) : (
         <fieldset disabled={!klaarVoorGebruik || !bewerk} className="contents">
           <legend className="sr-only">{p.lijst.naam}</legend>
@@ -312,7 +349,7 @@ export function LijstInvullen(p: Props) {
                 {[b.links, b.rechts].map((kant, k) => (
                   <div key={k} className={cn("flex min-w-0 flex-col gap-3", kant.length === 0 && "max-lg:hidden", !smal && k === 1 && "hidden")}>
                     {kant.map((g) => (
-                      <section key={g.id} aria-label={g.naam || undefined} className="rounded-2xl bg-card p-1.5">
+                      <section key={g.id} aria-label={g.naam || undefined} className="rounded-2xl bg-card p-2">
                         {(g.naam || type({ groep: g.id }) !== "checklist") && (
                           <Kolommen
                             type={type({ groep: g.id })}
@@ -342,9 +379,7 @@ export function LijstInvullen(p: Props) {
                           />
                         ))}
                         {g.notitie && (
-                          <p className="border-t border-border px-3.5 py-3 whitespace-pre-line text-muted-foreground">
-                            <MetLinks tekst={g.notitie} />
-                          </p>
+                          <MeerUitleg className="border-t border-border px-4" tekst={g.notitie} />
                         )}
                       </section>
                     ))}
@@ -352,13 +387,13 @@ export function LijstInvullen(p: Props) {
                 ))}
               </div>
             ))}
-            {alleenOpen && zichtbaar.length === 0 && <p className="rounded-2xl bg-card px-4 py-5 text-muted-foreground">Alles is klaar.</p>}
+            {alleenOpen && zichtbaar.length === 0 && <p className="rounded-2xl bg-card p-4 sm:p-6 text-muted-foreground">Alles is klaar.</p>}
           </div>
         </fieldset>
       )}
 
       {heeftBestel && (
-        <section aria-labelledby="te-bestellen" className="mt-3 rounded-2xl bg-card px-5 py-4">
+        <section aria-labelledby="te-bestellen" className="mt-3 rounded-2xl bg-card p-4 sm:p-6">
           <div className="flex items-center gap-3">
             <h2 id="te-bestellen" className="flex-1 font-semibold">
               Te bestellen ({bestelRegels.length})
@@ -385,14 +420,14 @@ export function LijstInvullen(p: Props) {
 
       {!velden ? null : p.modus === "bekijken" ? (
         toelichting && (
-          <div className="mt-4 rounded-2xl bg-card px-5 py-4">
+          <div className="mt-4 rounded-2xl bg-card p-4 sm:p-6">
             <p className="text-sm text-muted-foreground">Toelichting</p>
             <p className="whitespace-pre-line">{toelichting}</p>
           </div>
         )
       ) : toelichtingOpen ? (
         <div className="mt-4">
-          <label htmlFor="toelichting" className="mb-1.5 block text-sm text-muted-foreground">
+          <label htmlFor="toelichting" className="mb-2 block text-sm text-muted-foreground">
             Toelichting (optioneel)
           </label>
           <textarea
@@ -401,7 +436,7 @@ export function LijstInvullen(p: Props) {
             maxLength={2000}
             onChange={(e) => setToelichting(e.target.value)}
             onBlur={bewaarToelichting}
-            className="min-h-24 w-full rounded-xl border border-input bg-background px-3.5 py-3 text-base"
+            className="min-h-24 w-full rounded-xl border border-input bg-background px-4 py-3 text-base"
           />
         </div>
       ) : (
@@ -414,9 +449,11 @@ export function LijstInvullen(p: Props) {
         </button>
       )}
 
-      {/* Onderbalk (niet bij een werkdocument zonder invulvelden) */}
-      <div className={cn("fixed inset-x-0 bottom-0 z-10 border-t border-border bg-background/95 backdrop-blur", !velden && p.modus !== "corrigeren" && "hidden")}>
-        <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-3 px-5 py-3 sm:px-10">
+      {p.onder}
+
+      {/* Onderbalk (niet bij een werkdocument zonder invulvelden); blijft onder in beeld, naast de linkerkolom. */}
+      <div className={cn("sticky bottom-0 z-10 mt-auto border-t border-border bg-background/95 backdrop-blur", !velden && p.modus !== "corrigeren" && "hidden")}>
+        <div className="flex flex-wrap items-center gap-3 py-3">
           {p.modus === "invullen" && (
             <>
               <p className="flex min-w-0 flex-1 items-center gap-2 text-sm text-muted-foreground" aria-live="polite">
@@ -472,7 +509,7 @@ export function LijstInvullen(p: Props) {
                 maxLength={1000}
                 onChange={(e) => setReden(e.target.value)}
                 placeholder="Reden van de correctie (verplicht)"
-                className="h-12 min-w-0 flex-1 rounded-xl border border-input bg-background px-3.5 text-base"
+                className="h-12 min-w-0 flex-1 rounded-xl border border-input bg-background px-4 text-base"
               />
               <Link href={`${p.basisUrl}?datum=${p.datum}`} className={buttonVariants({ variant: "ghost" })}>
                 Annuleren
@@ -502,7 +539,7 @@ export function LijstInvullen(p: Props) {
           rondAf={rondAf}
         />
       )}
-    </main>
+    </Inhoudsvlak>
   );
 }
 
@@ -514,16 +551,16 @@ function Nr({ nr }: { nr: number | null }) {
 
 function Kolommen(p: { type: Regeltype; kolom: string; afvinken: boolean; groep: string; onder: string; nummers: boolean; smal: boolean }) {
   return (
-    <div className="flex gap-3 px-3.5 pt-2.5 pb-1 text-xs tracking-wider text-muted-foreground uppercase" aria-hidden>
+    <div className="flex gap-3 px-4 pt-3 pb-1 text-xs tracking-wider text-muted-foreground uppercase" aria-hidden>
       {p.nummers && <span className="w-6 shrink-0 text-right">{!p.groep && "#"}</span>}
       <span className={cn("min-w-0 flex-1", p.groep && "text-sm font-semibold text-foreground")}>
         {p.groep || "Product"}
         {p.onder && <span className="block text-xs font-normal tracking-normal text-muted-foreground normal-case">{p.onder}</span>}
       </span>
-      {heeftNormen(p.type) && <span className={cn("shrink-0", p.smal && p.type === "bestel" ? "w-22 sm:w-28" : "w-32 sm:w-44")}>{p.kolom || "Norm"}</span>}
+      {heeftNormen(p.type) && <span className={cn("shrink-0", p.smal && p.type === "bestel" ? "w-22 sm:w-28" : "w-32 lg:w-44")}>{p.kolom || "Norm"}</span>}
       {p.type === "hoeveelheden" ? (
         <>
-          {!p.smal && <span className="hidden w-24 sm:block" />}
+          {!p.smal && p.afvinken && <span className="hidden w-24 lg:block" />}
           {p.afvinken && <span className="w-8 text-center">Klaar</span>}
         </>
       ) : p.type === "checklist" ? null : p.type === "bestel" ? (
@@ -562,7 +599,7 @@ function Vinkje({ aan, bewerk = true }: { aan: boolean; bewerk?: boolean }) {
 function Norm({ norm, groot, dagLeeg }: { norm: string; groot?: boolean; dagLeeg?: boolean }) {
   if (!norm && dagLeeg) return null;
   if (!norm) return <span className="text-sm text-waarschuwing">norm ontbreekt</span>;
-  return <span className={cn(groot && "text-[17px] font-semibold")}>{norm}</span>;
+  return <span className={cn(groot && "text-lg font-semibold")}>{norm}</span>;
 }
 
 function Rij({
@@ -593,11 +630,11 @@ function Rij({
   const rand = cn(!eerste && "border-t border-border");
   if (!afvinken && (type === "checklist" || type === "hoeveelheden")) {
     return (
-      <div className={cn("flex min-h-15 items-center gap-3.5 px-3.5 py-2 text-base", rand)}>
+      <div className={cn("flex min-h-16 items-center gap-3 px-4 py-2 text-base", rand)}>
         <Nr nr={nr} />
         <span className="min-w-0 flex-1">{regel.tekst}</span>
         {type === "hoeveelheden" && (
-          <span className="w-32 shrink-0 sm:w-44">
+          <span className="w-32 shrink-0 lg:w-44">
             <Norm norm={regel.norm} groot dagLeeg={dagLeeg} />
           </span>
         )}
@@ -613,7 +650,7 @@ function Rij({
         aria-checked={aan}
         onClick={() => zet(regel.id, { klaar: !aan })}
         className={cn(
-          "group flex min-h-15 w-full items-center gap-3.5 rounded-xl px-3.5 py-2 text-left text-base outline-none focus-visible:ring-3 focus-visible:ring-ring/60 enabled:cursor-pointer enabled:hover:bg-secondary enabled:active:scale-[.995] disabled:opacity-100",
+          "group flex min-h-16 w-full items-center gap-3 rounded-xl px-4 py-2 text-left text-base outline-none focus-visible:ring-3 focus-visible:ring-ring/60 enabled:cursor-pointer enabled:hover:bg-secondary enabled:active:scale-[.995] disabled:opacity-100",
           rand,
           !bewerk && "cursor-default",
         )}
@@ -621,24 +658,24 @@ function Rij({
         <Nr nr={nr} />
         <span className={cn("min-w-0 flex-1", aan && "text-muted-foreground")}>
           {regel.tekst}
-          {smal && aan && <span className="block text-xs">{wie}</span>}
+          {aan && <span className={cn("block text-xs", !smal && "lg:hidden")}>{wie}</span>}
         </span>
         {type === "hoeveelheden" && (
-          <span className={cn("w-32 shrink-0 sm:w-44", aan && "text-muted-foreground")}>
+          <span className={cn("w-32 shrink-0 lg:w-44", aan && "text-muted-foreground")}>
             <Norm norm={regel.norm} groot dagLeeg={dagLeeg} />
           </span>
         )}
-        {!smal && <span className="hidden w-24 shrink-0 text-right text-xs text-muted-foreground sm:block">{aan ? wie : ""}</span>}
+        {!smal && <span className="hidden w-24 shrink-0 text-right text-xs text-muted-foreground lg:block">{aan ? wie : ""}</span>}
         <Vinkje aan={aan} bewerk={bewerk} />
       </button>
     );
   }
   if (type === "bestel") {
     return (
-      <div className={cn("flex min-h-15 items-center gap-3 px-3.5 py-1.5", rand)}>
+      <div className={cn("flex min-h-16 items-center gap-3 px-4 py-2", rand)}>
         <Nr nr={nr} />
         <span className="min-w-0 flex-1">{regel.tekst}</span>
-        <span className={smal ? "w-22 shrink-0 wrap-anywhere sm:w-28" : "w-32 sm:w-44"}>
+        <span className={smal ? "w-22 shrink-0 wrap-anywhere sm:w-28" : "w-32 lg:w-44"}>
           <Norm norm={regel.norm} groot dagLeeg={dagLeeg} />
         </span>
         <input
@@ -656,10 +693,10 @@ function Rij({
   const handmatig = numeriekeNorm(regel.norm) === null;
   const aan = w?.klaar === true;
   return (
-    <div className={cn("flex min-h-15 items-center gap-3 px-3.5 py-1.5", rand)}>
+    <div className={cn("flex min-h-16 items-center gap-3 px-4 py-2", rand)}>
       <Nr nr={nr} />
       <span className="min-w-0 flex-1">{regel.tekst}</span>
-      <span className="w-32 sm:w-44">
+      <span className="w-32 lg:w-44">
         <Norm norm={regel.norm} dagLeeg={dagLeeg} />
       </span>
       <GetalVeld label={`Voorraad ${regel.tekst}`} waarde={w?.voorraad} zet={(n) => zet(regel.id, { voorraad: n }, true)} />
@@ -749,7 +786,7 @@ function AfrondPaneel(p: {
         aria-modal="true"
         aria-labelledby="afronden-titel"
         onClick={(e) => e.stopPropagation()}
-        className="max-h-[85dvh] w-full max-w-2xl overflow-auto rounded-t-3xl border border-border bg-card px-6 pt-6 pb-6"
+        className="max-h-[85dvh] w-full max-w-2xl overflow-auto rounded-t-3xl border border-border bg-card p-4 sm:p-6"
       >
         <h2 id="afronden-titel" className="text-xl font-semibold">
           {vraag}
@@ -766,7 +803,7 @@ function AfrondPaneel(p: {
             </ul>
           </>
         )}
-        <label htmlFor="af-toelichting" className="mt-4 mb-1.5 block text-sm text-muted-foreground">
+        <label htmlFor="af-toelichting" className="mt-4 mb-2 block text-sm text-muted-foreground">
           Toelichting (optioneel)
         </label>
         <textarea
@@ -775,14 +812,14 @@ function AfrondPaneel(p: {
           maxLength={2000}
           onChange={(e) => p.setToelichting(e.target.value)}
           placeholder={n && !p.isBestel ? "Bijv. waarom een regel open is gebleven" : undefined}
-          className="min-h-24 w-full rounded-xl border border-input bg-background px-3.5 py-3 text-base"
+          className="min-h-24 w-full rounded-xl border border-input bg-background px-4 py-3 text-base"
         />
         {p.fout && (
           <p role="alert" className="mt-2 text-sm text-destructive">
             {p.fout}
           </p>
         )}
-        <div className="mt-4 flex justify-end gap-2.5">
+        <div className="mt-4 flex justify-end gap-3">
           <Button ref={eerste} type="button" variant="outline" onClick={p.sluit}>
             Verder invullen
           </Button>

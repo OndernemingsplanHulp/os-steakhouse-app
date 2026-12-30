@@ -1,5 +1,6 @@
 /** Rooktest op desktop, tablet (1024×768), iPad en telefoon (beide WebKit). */
-import { expect, logIn, tegel, test } from "./fixtures";
+import { expect, logIn, test } from "./fixtures";
+import { leesGegevens } from "./gegevens";
 
 test("inlogscherm: logo, labels en grote knoppen", async ({ page }) => {
   await page.goto("/inloggen");
@@ -18,10 +19,9 @@ test("startscherm en handboek zonder horizontaal scrollen", async ({ page }) => 
   await expect(page.getByTestId("tegel").first()).toBeVisible();
   expect(await breedte()).toBeLessThanOrEqual(0);
   await page.getByRole("link", { name: /Handboek/ }).click();
-  await tegel(page, /Testhoofdstuk/).click();
-  await expect(page.getByRole("heading", { name: "Nieuwe pagina" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /Testhoofdstuk/ })).toBeVisible();
   expect(await breedte()).toBeLessThanOrEqual(0);
-  await tegel(page, /Testpagina HHW/).click();
+  await page.goto(`/handboek/pagina/${leesGegevens().paginas.HHW}`);
   await expect(page.getByRole("img", { name: "Testafbeelding HHW" })).toBeVisible();
   expect(await breedte()).toBeLessThanOrEqual(0);
 });
@@ -33,7 +33,7 @@ test("schermen passen zonder horizontaal scrollen, ook met een gekantelde tablet
   const lijst = await page.locator('main a[href^="/beheer/taken/"]').first().getAttribute("href");
   const { width, height } = page.viewportSize()!;
   const formaten = info.project.name === "desktop" ? [{ width, height }] : [{ width, height }, { width: height, height: width }];
-  for (const url of ["/", "/handboek", "/taken", "/taken/hei?afd=keuken", "/registraties/hei", "/beheer", "/beheer/handboek", "/beheer/taken", lijst!, "/beheer/registraties"]) {
+  for (const url of ["/", "/handboek", "/taken", "/taken/hei?afd=keuken", "/registraties/hei", "/beheer", "/beheer/handboek", "/beheer/handboek/nieuw", "/beheer/taken", lijst!, "/beheer/registraties"]) {
     await page.goto(url);
     await expect(page.getByRole("main")).toBeVisible();
     for (const f of formaten) {

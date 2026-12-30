@@ -32,7 +32,7 @@ export default async function HandboekBeheer() {
     verborgen: p.verborgen,
     magVerbergen: true,
     // Een verborgen pagina is voor de manager ook zelf niet te openen (eerst zichtbaar maken).
-    href: data.beheerder || !p.verborgen ? `/handboek/pagina/${p.id}` : undefined,
+    href: data.beheerder || !p.verborgen ? `/beheer/handboek/pagina/${p.id}` : undefined,
   });
   const groepen: BeheerGroep[] = data.beheerder
     ? [
@@ -44,7 +44,7 @@ export default async function HandboekBeheer() {
             sub: `${h.paginas.length} ${h.paginas.length === 1 ? "pagina" : "pagina's"}`,
             verborgen: h.verborgen,
             magVerbergen: true,
-            href: `/handboek/${h.id}`,
+            href: `/beheer/handboek/sectie/${h.id}`,
             kinderen: h.paginas.map(pagina),
           })),
         },
@@ -53,23 +53,8 @@ export default async function HandboekBeheer() {
 
   return (
     <>
-      <Werkbalk
-        terug="/beheer"
-        titel="Beheer handboek"
-        acties={
-          data.beheerder && (
-            <>
-              <Link href="/beheer/handboek/hoofdstukken" className={buttonVariants({ variant: "tekst", className: "max-sm:px-2" })}>
-                Hoofdstukken
-              </Link>
-              <Link href="/beheer/handboek/importeren" className={buttonVariants({ variant: "tekst", className: "max-sm:px-2" })}>
-                Importeren
-              </Link>
-            </>
-          )
-        }
-      />
-      <Inhoudsvlak smal>
+      <Werkbalk terug="/beheer" titel="Beheer handboek" />
+      <Inhoudsvlak>
         <Paginakop
           titel="Handboek"
           onder={
@@ -78,6 +63,23 @@ export default async function HandboekBeheer() {
                 ? "Klap een hoofdstuk open om de pagina's te zien. Een verborgen hoofdstuk verbergt al zijn pagina's voor managers."
                 : "Je beheert de pagina's van je eigen vestiging. Algemene pagina's en hoofdstukken beheert de beheerder."}
             </p>
+          }
+          acties={
+            <>
+              <Link href="/beheer/handboek/nieuw" className={buttonVariants({ variant: "outline" })}>
+                Nieuwe pagina
+              </Link>
+              {data.beheerder && (
+                <>
+                  <Link href="/beheer/handboek/hoofdstukken" className={buttonVariants({ variant: "outline" })}>
+                    Hoofdstukken
+                  </Link>
+                  <Link href="/beheer/handboek/importeren" className={buttonVariants({ variant: "outline" })}>
+                    Importeren
+                  </Link>
+                </>
+              )}
+            </>
           }
         />
         <BeheerLijst groepen={groepen} zoeken verwijderen={data.beheerder} leeg="Er zijn nog geen pagina's om te beheren." />

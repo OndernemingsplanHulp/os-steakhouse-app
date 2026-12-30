@@ -18,7 +18,7 @@ async function voerUit<T>(fn: (gebruikerId: string) => Promise<T>): Promise<Uitk
   try {
     await vereisOnderdeel(gebruiker.id, "handboek"); // verborgen onderdeel (SPEC §13.29)
     const data = await fn(gebruiker.id);
-    revalidatePath("/handboek", "layout");
+    revalidatePath("/", "layout"); // leesscherm én Beheer
     return { ok: true, data };
   } catch (fout) {
     return { ok: false, fout: foutMelding(fout) };

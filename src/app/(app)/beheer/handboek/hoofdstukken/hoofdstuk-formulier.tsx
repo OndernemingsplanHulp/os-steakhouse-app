@@ -6,7 +6,7 @@ import { Input } from "@/kern/ui/input";
 import { Label } from "@/kern/ui/label";
 import { Foutmelding } from "@/kern/ui/merk";
 import { HOOFDSTUK_ICONEN, ICOON_LABELS, type HoofdstukIcoon } from "@/modules/handboek/iconen";
-import { maakHoofdstukActie, wijzigHoofdstukActie } from "@/app/(app)/handboek/acties";
+import { maakHoofdstukActie, wijzigHoofdstukActie } from "../acties";
 
 type Waarden = { naam: string; omschrijving: string; icoon: HoofdstukIcoon };
 
@@ -64,7 +64,7 @@ export function HoofdstukFormulier({
           id={`icoon-${sleutel}`}
           name="icoon"
           defaultValue={begin?.icoon ?? "boek"}
-          className="h-12 rounded-lg border border-input bg-input/30 px-3 text-base"
+          className="h-12 rounded-xl border border-input bg-input/30 px-3 text-base"
         >
           {HOOFDSTUK_ICONEN.map((i) => (
             <option key={i} value={i}>
@@ -74,13 +74,20 @@ export function HoofdstukFormulier({
         </select>
       </div>
       <div className="flex flex-col gap-2 sm:col-span-2">
-        <Label htmlFor={`omschrijving-${sleutel}`}>Korte omschrijving (optioneel)</Label>
-        <Input
+        <Label htmlFor={`omschrijving-${sleutel}`}>Inleiding (optioneel)</Label>
+        <textarea
           id={`omschrijving-${sleutel}`}
           name="omschrijving"
-          maxLength={200}
+          rows={5}
+          maxLength={1000}
+          aria-describedby={`uitleg-${sleutel}`}
           defaultValue={begin?.omschrijving}
+          className="w-full rounded-xl border border-input bg-input/30 px-3 py-2 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
         />
+        <p id={`uitleg-${sleutel}`} className="text-sm text-muted-foreground">
+          Staat op de startpagina van dit hoofdstuk in het handboek. Houd het kort: drie tot vijf zinnen. Een wijziging is
+          meteen zichtbaar voor lezers.
+        </p>
       </div>
       <div className="sm:col-span-2">
         <Foutmelding tekst={fout} />

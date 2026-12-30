@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voorstel Beheer 2: indeling en rust</title>
+<style>
+:root{--bg:#131313;--kaart:#1C1C1C;--vlak2:#232323;--rand:#2A2A2A;--tekst:#F5F5F5;--zacht:#A3A3A3;--goud:#B08D57;--oranje:#E0A43A;--groen:#4CAF7A;--strook:56px;--balk:64px}
+*{box-sizing:border-box}
+html{scroll-padding-top:136px}
+body{margin:0;background:var(--bg);color:var(--tekst);font:16px/1.45 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer;text-align:left;padding:0}
+:focus-visible{outline:3px solid var(--goud);outline-offset:2px}
+h1,h2,p,ul{margin:0;padding:0}ul{list-style:none}
+svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.zacht{color:var(--zacht)}.klein{font-size:14px}
+/* voorstelstrook: hoort niet bij de app */
+.strook{position:sticky;top:0;z-index:30;height:var(--strook);display:flex;align-items:center;gap:8px;padding:0 16px;background:#F5F5F5;color:#131313;font-size:14px;overflow-x:auto}
+.strook button{min-height:40px;padding:0 12px;border-radius:12px;border:1px solid #8a8a8a;white-space:nowrap}
+.strook button[aria-pressed=true]{background:#131313;color:#fff;border-color:#131313;font-weight:600}
+.strook .duw{margin-left:auto}
+/* bovenbalk */
+.balk{position:sticky;top:var(--strook);z-index:20;height:var(--balk);display:flex;align-items:center;gap:12px;padding:0 16px;background:var(--bg);border-bottom:1px solid var(--rand)}
+.merk{font-weight:700;letter-spacing:.04em;font-size:14px;white-space:nowrap}
+.balk .titel{font-weight:600;font-size:17px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ic{display:grid;place-items:center;width:48px;height:48px;border-radius:12px;flex:none}
+.ic:hover,.nav button:hover,.open:hover{background:var(--vlak2)}
+.goud{color:var(--goud)}
+.wie{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--vlak2);font-size:14px;flex:none}
+/* indeling */
+.vlak{display:flex;align-items:flex-start}
+.kolom{width:300px;flex:none;position:sticky;top:calc(var(--strook) + var(--balk));height:calc(100vh - var(--strook) - var(--balk));border-right:1px solid var(--rand);padding:16px 12px;overflow-y:auto}
+.nav button{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:0 12px;border-radius:12px;margin-bottom:4px}
+.nav svg{color:var(--goud)}
+.nav button[aria-current=page]{background:rgba(176,141,87,.15);font-weight:600}
+.stip{margin-left:auto;min-width:24px;height:24px;padding:0 8px;border-radius:12px;border:1px solid var(--oranje);color:var(--oranje);font-size:13px;line-height:22px;text-align:center;font-weight:600}
+.tabs{display:flex;gap:4px;padding:8px 32px;border-bottom:1px solid var(--rand);overflow-x:auto;background:var(--bg)}
+.tabs button{display:flex;align-items:center;gap:8px;min-height:48px;padding:0 12px;border-radius:12px;color:var(--zacht);white-space:nowrap;font-size:14px}
+.tabs button[aria-current=page]{background:rgba(176,141,87,.15);color:var(--tekst);font-weight:600}
+main{flex:1;min-width:0;padding:24px 32px 48px}
+.in{max-width:768px;margin:0 auto}.in.breed{max-width:1280px}
+.kop{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:24px}
+.kop h1{font-size:34px;line-height:1.2;flex:1 1 240px}
+h2{font-size:20px;margin:32px 0 12px}
+.knop{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 16px;border-radius:12px;border:1px solid var(--rand);background:var(--kaart);font-weight:600;white-space:nowrap}
+.knop.hoofd{background:var(--tekst);color:var(--bg);border-color:var(--tekst)}
+.kaart{background:var(--kaart);border-radius:16px}
+.blok{padding:24px}
+.keuze{display:inline-flex;gap:4px;background:var(--kaart);border-radius:16px;padding:4px}
+.keuze button{min-height:48px;padding:0 16px;border-radius:12px;color:var(--zacht);font-size:14px}
+.keuze button[aria-pressed=true]{background:rgba(176,141,87,.15);color:var(--tekst);font-weight:600}
+.gereed{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+/* rijen */
+.rij{display:flex;align-items:center;min-height:64px;border-top:1px solid var(--rand);padding-right:8px;position:relative}
+.rij:first-child{border-top:0}
+.open{flex:1;min-width:0;min-height:64px;padding:8px 16px;border-radius:12px;display:flex;align-items:center;gap:12px}
+.open>span{flex:1;min-width:0}
+.open b{display:block;font-weight:600}
+.dim .open b,.dim .open .klein{opacity:.65}
+.label{flex:none!important;font-size:13px;border:1px solid var(--rand);border-radius:99px;padding:4px 12px;color:var(--zacht);white-space:nowrap}
+.label.let{color:var(--oranje);border-color:rgba(224,164,58,.45)}
+.schuif{display:flex;align-items:center;gap:8px;min-height:48px;padding:0 8px;font-size:14px;border-radius:12px;width:128px;flex:none;color:var(--zacht)}
+.schuif i{width:40px;height:24px;border-radius:12px;background:var(--vlak2);border:1px solid #8a8a8a;position:relative;flex:none}
+.schuif i:after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#A3A3A3}
+.schuif[aria-checked=true] i{background:var(--goud);border-color:var(--goud)}
+.schuif[aria-checked=true] i:after{left:19px;background:var(--bg)}
+.schuif[aria-checked=true]{color:var(--tekst)}
+.menu{position:absolute;right:8px;top:56px;z-index:10;width:264px;background:var(--vlak2);border:1px solid #3a3a3a;border-radius:16px;padding:8px;box-shadow:0 16px 40px rgba(0,0,0,.6)}
+.menu button{display:block;width:100%;min-height:48px;padding:0 12px;border-radius:12px}
+.menu button:hover{background:var(--rand)}
+.kind{padding-left:48px}
+/* aandacht en snel */
+.let-op{border:1px solid rgba(224,164,58,.35)}
+.let-op button{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:8px 16px;border-top:1px solid var(--rand)}
+.let-op li:first-child button{border-top:0}
+.let-op svg:first-child{color:var(--oranje)}
+.let-op span{flex:1}
+/* bewerken */
+.samen{display:flex;align-items:center;gap:16px;padding:12px 12px 12px 24px;margin-bottom:16px;flex-wrap:wrap}
+.samen p{flex:1 1 240px}
+.velden{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;padding:0 24px 24px}
+.velden .heel{grid-column:1/-1}
+label span,.lab{display:block;margin-bottom:8px;font-size:14px;color:var(--zacht)}
+input,select,textarea{width:100%;min-height:48px;padding:8px 12px;border-radius:12px;border:1px solid #4a4a4a;background:var(--bg)}
+.werk{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start}
+.werk.solo{grid-template-columns:minmax(0,1fr)}
+.tabel{overflow-x:auto;padding:8px}
+table{width:100%;border-collapse:collapse}
+th{font-size:14px;color:var(--zacht);font-weight:500;text-align:left;padding:8px}
+td{border-top:1px solid var(--rand);padding:0 8px;height:56px}
+td:first-child button{min-height:48px;font-weight:600;width:100%}
+tr.gekozen td{background:rgba(176,141,87,.15)}
+tbody tr{cursor:pointer}
+.leeg{color:var(--oranje)}
+.paneel{padding:24px;position:sticky;top:136px}
+.paneelkop{display:flex;align-items:center;margin-bottom:12px}.paneelkop h2{margin:0;flex:1}
+.dag{display:grid;grid-template-columns:40px 1fr;align-items:center;margin-bottom:8px}
+.pub{position:sticky;bottom:0;z-index:15;margin-top:24px;display:flex;align-items:center;gap:16px;padding:12px 16px;background:var(--vlak2);border:1px solid #3a3a3a;border-radius:16px}
+.pub p{flex:1}
+.toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:40;display:flex;gap:12px;align-items:center;background:var(--vlak2);border:1px solid #3a3a3a;border-radius:16px;padding:8px 8px 8px 16px;max-width:calc(100vw - 32px)}
+.toast button{min-height:48px;padding:0 12px;color:var(--goud);font-weight:600;white-space:nowrap}
+.noot{margin-top:48px;padding-top:16px;border-top:1px dashed #4a4a4a;color:var(--zacht);font-size:14px;max-width:768px;margin-left:auto;margin-right:auto}
+.noot b{color:var(--tekst)}
+[hidden]{display:none!important}
+@media(max-width:1023px){
+ .kolom{width:264px}main{padding:24px 24px 48px}.tabs{padding:8px 24px}
+ .werk{grid-template-columns:minmax(0,1fr)}
+ .paneel{position:sticky;top:auto;bottom:84px;border:1px solid #3a3a3a;box-shadow:0 -8px 32px rgba(0,0,0,.6);z-index:12}
+ .dagen{display:grid;grid-template-columns:1fr 1fr;column-gap:24px}
+ .metkolom .schuif{width:80px;flex-direction:column;justify-content:center;gap:4px}.metkolom .schuif em{font-size:13px;line-height:16px}
+ .metkolom .kind{padding-left:24px}
+}
+@media(max-width:767px){
+ .kolom{width:100%;position:static;height:auto;border:0}.vlak{display:block}main{padding:16px 16px 48px}.tabs{padding:8px 16px}
+ .kop h1{font-size:28px}.schuif{width:80px;flex-direction:column;justify-content:center;gap:4px}.schuif em{font-size:13px;line-height:16px}
+ .velden{grid-template-columns:1fr;padding:0 16px 16px}.strook .duw{margin-left:0}.merk{display:none}
+}
+em{font-style:normal}
+</style>
+</head>
+<body>
+<div class="strook" id="strook"></div>
+<header class="balk" id="balk"></header>
+<div id="tabs"></div>
+<div class="vlak" id="vlak"><aside class="kolom" id="kolom"></aside><main id="main"></main></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+"use strict";
+const P={
+ home:'<path d="M3 11l9-8 9 8M5 10v10h14V10"/>',boek:'<path d="M12 7v14M3 5h6a3 3 0 013 3 3 3 0 013-3h6v14h-6a3 3 0 00-3 2 3 3 0 00-3-2H3z"/>',
+ taak:'<path d="M3 6l2 2 3-4M3 16l2 2 3-4M12 6h9M12 12h9M12 18h9"/>',form:'<path d="M9 3h6v4H9zM9 5H5v16h14V5h-4M9 12h6M9 16h6"/>',
+ mens:'<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0114 0M16 4a4 4 0 010 8M22 21a7 7 0 00-4-6"/>',tegel:'<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/>',
+ op:'<path d="M9 6l6 6-6 6"/>',terug:'<path d="M15 6l-6 6 6 6"/>',neer:'<path d="M6 9l6 6 6-6"/>',meer:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
+ let:'<circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 17h.01"/>',kol:'<path d="M3 4h18v16H3zM9 4v16"/>',kruis:'<path d="M6 6l12 12M18 6L6 18"/>'};
+const ic=n=>`<svg viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
+const DAG=["ma","di","wo","do","vr","za","zo"];
+let nr=0;const L=(v,afd,naam,sub,zicht=true,let_)=>({id:"r"+nr++,v,afd,naam,sub,zicht,let:let_,afv:false});
+const lijsten=[
+ L("HHW","Front of house","Openlijst voorkant","Checklist · Opening"),
+ L("HHW","Front of house","Voorbereiding koude kant","Hoeveelheden · Overdag"),
+ L("HHW","Front of house","Sluitlijst voorkant","Checklist · Sluiting",false),
+ L("HHW","Keuken","Dagkaart MEP en taken","Dagkaart · Overdag"),
+ L("HEI","Front of house","Openlijst front of house","Checklist · Opening",false),
+ L("HEI","Front of house","Toetjesuithaallijst","Hoeveelheden · Overdag",true,"Aantallen ontbreken"),
+ L("HEI","Keuken","Dagkaart MEP en taken","Dagkaart · Overdag")];
+const forms=[L("HHW","","FOH-logboek","Laatst gewijzigd 30 dec"),L("HHW","","Kastelling","Met vaste berekening"),L("HEI","","FOH-logboek","Laatst gewijzigd 9 dec"),L("HEI","","Kastelling","Met vaste berekening")];
+const pag=(naam,v,sub)=>({...L(v,"",naam,sub)});
+const hfd=[
+ {...L("","","1 Jouw rol als vestigingsmanager","2 pagina's"),k:[pag("1.1 Het concept","","Algemeen"),pag("1.2 Kennismaken met het management","","Algemeen · concept")]},
+ {...L("","","2 Systemen en software","1 pagina"),k:[pag("2.1 Kassasysteem","","Algemeen")]},
+ {...L("","","3 Locatie en faciliteiten","2 pagina's"),k:[pag("3.1 Sleutels en alarm","HHW","Heerhugowaard"),pag("3.2 Sleutels en alarm","HEI","Heiloo")]}];
+const mensen=[["Test Beheerder","Beheerder",""],["Test Manager HEI","Manager · Heiloo",""],["Test Manager HHW","Manager · Heerhugowaard",""],["Test Manager Nieuw","Manager · Heiloo","Wacht op wachtwoord"]];
+const START=()=>[["Carpaccio","1","1","1","2","4","4","4"],["Grote salades","2","2","2","4","6","6","6"],["Kleine salades","2","2","2","2","4","4","4"]];
+let regels=START();
+const st={ind:"A",rol:"b",s:"overzicht",v:"HHW",f:"alle",kolom:null,menu:null,open:hfd[0].id,regel:null,inst:false,wijz:false,toast:null};
+const $=q=>document.querySelector(q);
+const ONDER=()=>[["overzicht","Overzicht","home"],["handboek","Handboek","boek"],["taken","Taken & checklists","taak"],["registraties","Registraties","form"],...(st.rol==="b"?[["gebruikers","Gebruikers","mens"]]:[]),["startscherm","Startscherm","tegel"]];
+const breed=()=>innerWidth>=1024, tel=()=>innerWidth<768;
+const kolomOpen=()=>st.ind==="A"&&(tel()?st.s==="overzicht":st.kolom??(st.s!=="lijst"||breed()));
+const mijn=x=>st.rol==="b"||x.v==="HHW";
+const kn=(a,t,c="knop",x="")=>`<button class="${c}" data-a="${a}" ${x}>${t}</button>`;
+const schuif=(r)=>`<button class="schuif" role="switch" aria-checked="${r.zicht}" aria-label="${r.naam} zichtbaar" data-a="zicht:${r.id}"><i></i><em>${r.zicht?"Zichtbaar":"Verborgen"}</em></button>`;
+const keuze=(naam,opts,nu,a)=>`<div class="keuze" role="group" aria-label="${naam}">${opts.map(([k,t])=>`<button data-a="${a}:${k}" aria-pressed="${k===nu}">${t}</button>`).join("")}</div>`;
+const alles=()=>[...lijsten,...forms,...hfd,...hfd.flatMap(h=>h.k)];
+function rij(r,naar,menu,kl=""){return `<li class="rij ${r.zicht?"":"dim"} ${kl}"><button class="open" data-a="${naar}"><span><b>${r.naam}</b><em class="zacht klein">${r.sub}${r.afv?" · afvinken aan":""}</em></span>${r.let?`<em class="label let">${r.let}</em>`:""}</button>${schuif(r)}${menu?`<button class="ic" aria-label="Meer voor ${r.naam}" aria-expanded="${st.menu===r.id}" data-a="menu:${r.id}">${ic("meer")}</button>`:""}${st.menu===r.id?`<div class="menu">${menu.map(([t,a])=>kn(a,t,"")).join("")}</div>`:""}</li>`}
+const kop=(t,knoppen="")=>`<div class="kop"><h1>${t}</h1><div class="gereed">${knoppen}</div></div>`;
+const vest=()=>st.rol==="b"?keuze("Vestiging",[["HHW","Heerhugowaard"],["HEI","Heiloo"]],st.v,"v"):"";
+const S={
+ overzicht(){const let_=[...(st.rol==="b"?[["Heiloo: Toetjesuithaallijst mist aantallen","naarhei"],["Inklokken: nog geen link voor Heiloo","s:startscherm"]]:[])];
+  return `<div class="in">${kop("Beheer")}${let_.length?`<h2 style="margin-top:0">Aandacht nodig</h2><ul class="kaart let-op">${let_.map(([t,a])=>`<li><button data-a="${a}">${ic("let")}<span>${t}</span>${ic("op")}</button></li>`).join("")}</ul>`:`<div class="kaart blok">Alles is ingevuld. Er is niets dat aandacht nodig heeft.</div>`}
+  <h2>Nieuw maken</h2><div class="gereed">${kn("demo:Opent het bestaande scherm Nieuwe pagina.","Handboekpagina")}${kn("demo:Opent het bestaande formulier Nieuwe lijst.","Lijst")}${kn("demo:Opent het bestaande formulier Nieuw formulier.","Formulier")}${st.rol==="b"?kn("demo:Opent het bestaande formulier Nieuwe gebruiker.","Gebruiker"):""}</div></div>`},
+ taken(){const x=lijsten.filter(r=>r.v===(st.rol==="b"?st.v:"HHW"));const t=x.filter(r=>st.f==="alle"||!r.zicht);
+  return `<div class="in">${kop("Taken & checklists",kn("demo:Het formulier Nieuwe lijst opent hier bovenaan, niet meer onderaan de pagina.","Nieuwe lijst","knop hoofd"))}<div class="gereed">${vest()}${keuze("Tonen",[["alle","Alle "+x.length],["weg","Verborgen "+x.filter(r=>!r.zicht).length]],st.f,"f")}</div>${["Front of house","Keuken"].map(a=>{const g=t.filter(r=>r.afd===a);return g.length?`<h2>${a}</h2><ul class="kaart">${g.map(r=>rij(r,"lijst:"+r.id,[[r.afv?"Afvinken uitzetten":"Afvinken aanzetten","afv:"+r.id],["Volgorde wijzigen","demo:Opent de bestaande volgorde-stand."],["Meerdere selecteren","demo:Opent de bestaande selecteer-stand."]])).join("")}</ul>`:""}).join("")||`<p class="zacht" style="margin-top:24px">Er is niets verborgen.</p>`}</div>`},
+ registraties(){const x=forms.filter(r=>r.v===(st.rol==="b"?st.v:"HHW"));return `<div class="in">${kop("Registraties",kn("demo:Het formulier Nieuw formulier opent hier bovenaan.","Nieuw formulier","knop hoofd"))}<div class="gereed" style="margin-bottom:16px">${vest()}</div><ul class="kaart">${x.map(r=>rij(r,"demo:Opent het formulier. Elk veld is één regel; tik een regel aan om dat ene veld te wijzigen.")).join("")}</ul></div>`},
+ handboek(){return `<div class="in">${kop("Handboek",(st.rol==="b"?kn("demo:Opent het bestaande scherm Importeren uit Word.","Importeren"):"")+kn("demo:Opent het bestaande scherm Nieuwe pagina.","Nieuwe pagina","knop hoofd"))}<input type="search" aria-label="Zoeken op naam" placeholder="Zoek op naam…" style="margin-bottom:16px"><ul class="kaart">${st.rol==="b"?hfd.map(h=>{const o=st.open===h.id;return `<li class="rij ${h.zicht?"":"dim"}"><button class="open" aria-expanded="${o}" data-a="klap:${h.id}">${ic(o?"neer":"op")}<span><b>${h.naam}</b><em class="zacht klein">${h.sub}</em></span></button>${schuif(h)}<button class="ic" aria-label="Meer voor ${h.naam}" aria-expanded="${st.menu===h.id}" data-a="menu:${h.id}">${ic("meer")}</button>${st.menu===h.id?`<div class="menu">${["Naam en icoon wijzigen","Volgorde wijzigen","Hoofdstuk verwijderen"].map(t=>kn("demo:"+t+": bestaande functie van het scherm Hoofdstukken, nu op de plek zelf.",t,"")).join("")}</div>`:""}</li>${o?h.k.map(p=>rij(p,"demo:Opent de pagina met de knop Wijzig.",null,"kind")).join(""):""}`}).join(""):hfd.flatMap(h=>h.k).filter(mijn).map(p=>rij(p,"demo:Opent de pagina met de knop Wijzig.")).join("")}</ul></div>`},
+ gebruikers(){return `<div class="in">${kop("Gebruikers",kn("demo:Het bestaande formulier Nieuwe gebruiker opent hier.","Nieuwe gebruiker","knop hoofd"))}<ul class="kaart">${mensen.map(([n,r,l])=>`<li class="rij"><button class="open" data-a="demo:Opent de gegevens van ${n}, zoals nu."><span><b>${n}</b><em class="zacht klein">${r}</em></span>${l?`<em class="label let">${l}</em>`:""}${ic("op")}</button></li>`).join("")}</ul></div>`},
+ startscherm(){return `<div class="in">${kop("Startscherm")}<div class="kaart blok">Hier komt het slepen van de tegels op een nabootsing van het startscherm. Dat wordt apart gemaakt en is daarom hier niet getekend.</div></div>`},
+ lijst(){const r=st.regel===null?null:regels[st.regel];return `<div class="in breed">${kop("Voorbereiding koude kant")}
+  <section class="kaart" style="margin-bottom:16px"><div class="samen" style="margin:0"><p>Front of house · Overdag · Elke dag<br><span class="zacht klein">Heerhugowaard</span></p>${kn("inst",st.inst?"Instellingen sluiten":"Instellingen wijzigen","knop",`aria-expanded="${st.inst}"`)}</div>${st.inst?`<div class="velden"><label><span>Naam</span><input data-w value="Voorbereiding koude kant"></label><label><span>Afdeling</span><select data-w><option>Front of house<option>Keuken</select></label><label><span>Moment</span><select data-w><option>Overdag<option>Opening<option>Sluiting</select></label><label><span>Kop boven de aantallen</span><input data-w value="Voorbereiden"></label><label class="heel"><span>Instructie</span><textarea data-w rows="2">Voorbeeldtekst voor de instructie.</textarea></label></div>`:""}</section>
+  <div class="werk ${r?"":"solo"}"><section><div class="kaart tabel"><table><thead><tr><th>Product</th>${DAG.map(d=>`<th>${d}</th>`).join("")}</tr></thead><tbody>${regels.map((x,i)=>`<tr class="${i===st.regel?"gekozen":""}" data-a="regel:${i}"><td><button data-a="regel:${i}" aria-pressed="${i===st.regel}">${x[0]}</button></td>${DAG.map((_,d)=>`<td id="c${i}-${d}">${x[d+1]||'<span class="leeg">leeg</span>'}</td>`).join("")}</tr>`).join("")}</tbody></table></div><div class="gereed" style="margin-top:12px">${kn("nieuweregel","+ Product toevoegen")}</div></section>
+  ${r?`<aside class="kaart paneel" aria-label="Product bewerken"><div class="paneelkop"><h2>${r[0]}</h2><button class="ic" data-a="regel:dicht" aria-label="Sluiten">${ic("kruis")}</button></div><p class="lab">Voorbereiden per dag</p><div class="dagen">${DAG.map((d,i)=>`<label class="dag"><span style="margin:0">${d}</span><input data-c="${i}" inputmode="numeric" value="${r[i+1]}"></label>`).join("")}</div></aside>`:""}</div>
+  <div class="pub" id="pub" ${st.wijz?"":"hidden"}><p>Je wijzigingen zijn nog niet zichtbaar voor managers.</p>${kn("pub","Publiceren","knop hoofd")}</div></div>`}
+};
+const NOOT={
+ overzicht:"<b>Nu:</b> vijf grote kaarten met uitleg en tellers; elk ander onderdeel kost eerst een stap terug. <b>Hier:</b> de onderdelen staan altijd klaar in de navigatie, het overzicht toont alleen wat aandacht nodig heeft.",
+ taken:"<b>Nu:</b> per lijst een oogknop, een schakelaar en een pijl, plus vijf filters en twee knoppen; alleen de pijl opent. <b>Hier:</b> tik op de naam om te openen, één schakelaar, de rest onder de drie puntjes. Er is één hoofdknop, altijd rechtsboven.",
+ registraties:"<b>Nu:</b> dezelfde formuliernaam staat twee keer in één lijst. <b>Hier:</b> eerst de vestiging kiezen, net als bij Taken. Formulieren die voor alle vestigingen gelden, houden het label Algemeen.",
+ handboek:"<b>Nu:</b> hoofdstukken staan op drie schermen en elke rij heeft twee pijltjes. <b>Hier:</b> één lijst; tik om open te klappen, wijzigen en verwijderen onder de drie puntjes.",
+ gebruikers:"<b>Nu:</b> dit scherm werkt al goed. <b>Hier:</b> alleen de knop op de vaste plek en de uitleg weg.",
+ startscherm:"Buiten dit voorstel: hier wordt al aan gewerkt.",
+ lijst:"<b>Nu:</b> eerst een groot blok instellingen, de aantallen beginnen pas bijna een scherm lager. <b>Hier:</b> de aantallen staan bovenaan; instellingen klap je open. Tik op een product en pas een getal aan: dan pas verschijnt de publiceerbalk."};
+function teken(focus){
+ if(st.rol==="m"&&st.s==="gebruikers")st.s="overzicht";
+ const nu=st.s==="lijst"?"taken":st.s,A=st.ind==="A";
+ $("#strook").innerHTML=`<b>Voorstel</b>${[["A","A: linkerkolom (advies)"],["B","B: tabbladen boven"]].map(([k,t])=>`<button data-a="ind:${k}" aria-pressed="${st.ind===k}">${t}</button>`).join("")}<span class="duw">Bekijk als</span>${[["b","Beheerder"],["m","Manager"]].map(([k,t])=>`<button data-a="rol:${k}" aria-pressed="${st.rol===k}">${t}</button>`).join("")}`;
+ $("#balk").innerHTML=`<span class="merk">OS STEAKHOUSE</span><button class="ic goud" aria-label="Terug" data-a="terug">${ic("terug")}</button>${A&&!tel()?`<button class="ic goud" aria-label="Navigatie tonen of verbergen" aria-expanded="${kolomOpen()}" data-a="kolom">${ic("kol")}</button>`:""}<span class="titel">Beheer</span><span class="wie">${st.rol==="b"?"TB":"TM"}</span>`;
+ const tel_=st.rol==="b"?{taken:1,startscherm:1}:{};
+ const items=k=>ONDER().map(([s,t,i])=>`<button data-a="s:${s}" ${s===nu?'aria-current="page"':""}>${k?ic(i):""}${t}${tel_[s]?`<em class="stip" aria-label="${tel_[s]} aandachtspunt">${tel_[s]}</em>`:""}</button>`).join("");
+ $("#tabs").innerHTML=A?"":`<nav class="tabs" aria-label="Beheer">${items(false)}</nav>`;
+ $("#kolom").hidden=!kolomOpen();$("#kolom").innerHTML=`<nav class="nav" aria-label="Beheer">${items(true)}</nav>`;
+ $("#vlak").classList.toggle("metkolom",kolomOpen());
+ $("#main").innerHTML=S[st.s]()+`<p class="noot">${NOOT[st.s]}</p>`;
+ $("#toast").innerHTML=st.toast?`<div class="toast"><span>${st.toast.t}</span>${st.toast.terug?kn("ongedaan","Ongedaan maken",""):""}</div>`:"";
+ if(focus)document.querySelector(`[data-a="${CSS.escape(focus)}"]`)?.focus({preventScroll:true});
+}
+let timer;function meld(t,terug){clearTimeout(timer);st.toast={t,terug};timer=setTimeout(()=>{st.toast=null;$("#toast").innerHTML=""},5000)}
+const ga=s=>{st.s=s;st.menu=null;st.regel=null;st.inst=false;st.f="alle";st.kolom=null;scrollTo(0,0)};
+const DOE={
+ ind:k=>{st.ind=k;st.kolom=null},rol:k=>{st.rol=k;ga("overzicht")},s:ga,v:k=>{st.v=k;st.f="alle"},f:k=>{st.f=k},
+ kolom:()=>{st.kolom=!kolomOpen()},terug:()=>ga(st.s==="lijst"?"taken":"overzicht"),menu:k=>{st.menu=st.menu===k?null:k},
+ klap:k=>{st.open=st.open===k?null:k},naarhei:()=>{ga("taken");st.v="HEI"},inst:()=>{st.inst=!st.inst},
+ zicht:k=>{const r=alles().find(x=>x.id===k);r.zicht=!r.zicht;meld(`${r.naam} is nu ${r.zicht?"zichtbaar":"verborgen"}.`,()=>{r.zicht=!r.zicht})},
+ afv:k=>{const r=lijsten.find(x=>x.id===k);r.afv=!r.afv;st.menu=null;meld(`Afvinken staat ${r.afv?"aan":"uit"} voor ${r.naam}.`,()=>{r.afv=!r.afv})},
+ ongedaan:()=>{st.toast.terug();st.toast=null},demo:t=>{st.menu=null;meld(t)},
+ lijst:k=>{if(lijsten.find(x=>x.id===k).naam==="Voorbereiding koude kant")ga("lijst");else meld("In deze schets kun je alleen Voorbereiding koude kant openen.")},
+ regel:k=>{st.regel=k==="dicht"?null:+k},nieuweregel:()=>{regels.push(["Nieuw product","","","","","","",""]);st.regel=regels.length-1;st.wijz=true},
+ pub:()=>{st.wijz=false;meld("Gepubliceerd. Managers zien nu deze versie. (Schets: er is niets opgeslagen.)")}
+};
+document.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(!b){if(st.menu){st.menu=null;teken()}return}const d=b.dataset.a,i=d.indexOf(":"),k=i<0?d:d.slice(0,i);DOE[k](i<0?"":d.slice(i+1));teken(d)});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&st.menu){const m=st.menu;st.menu=null;teken("menu:"+m)}});
+document.addEventListener("input",e=>{const t=e.target;if(t.dataset.c!==undefined){const d=+t.dataset.c;regels[st.regel][d+1]=t.value.trim();const c=$(`#c${st.regel}-${d}`);c.textContent=t.value.trim()||"leeg";c.className=t.value.trim()?"":"leeg"}else if(t.dataset.w===undefined)return;st.wijz=true;$("#pub").hidden=false});
+let maat=innerWidth;addEventListener("resize",()=>{if(innerWidth!==maat){maat=innerWidth;teken()}});
+teken();
+</script>
+</body>
+</html>

@@ -22,7 +22,7 @@ beforeAll(async () => {
     ["Item HEI", b.hei],
   ] as const) {
     const p = await handboek.maakPagina(b.beheerder, { hoofdstukId: h.id, titel, vestigingId });
-    const { versie } = (await handboek.paginaWeergave(b.beheerder, p.id))!;
+    const { versie } = (await handboek.paginaBeheer(b.beheerder, p.id))!;
     await handboek.publiceer(b.beheerder, p.id, versie.id, true);
   }
 });

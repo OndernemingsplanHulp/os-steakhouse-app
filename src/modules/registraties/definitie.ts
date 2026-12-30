@@ -104,19 +104,37 @@ export function alleVelden(d: Definitie): Veld[] {
 
 // ---------------------------------------------------------------- waarden
 
+/** Een bestuurder is alleen een naam, of een naam met tijden (als er meer bestuurders waren). */
+export type Bestuurder = string | { naam: string; van?: string; tot?: string };
+
+/** Leest beide vormen van een bestuurder. */
+export function leesBestuurder(b: Bestuurder): { naam: string; van?: string; tot?: string } {
+  return typeof b === "string" ? { naam: b } : b;
+}
+
+/** "Jan", "Jan (17:00-19:30)", "Jan (vanaf 17:00)" of "Jan (tot 19:30)". */
+export function toonBestuurder(b: Bestuurder): string {
+  const { naam, van, tot } = leesBestuurder(b);
+  if (van && tot) return `${naam} (${van}-${tot})`;
+  if (van) return `${naam} (vanaf ${van})`;
+  return tot ? `${naam} (tot ${tot})` : naam;
+}
+
 export type Waarde =
   | string
   | number
   | boolean
   | null
   | string[]
-  | Record<string, string[]>
+  | Record<string, Bestuurder[]>
   | { naam: string; aantal: number }[]
   | { soort: string; tekst: string }[]
   | Record<string, number>;
 export type Waarden = Record<string, Waarde>;
 
 const naam = z.string().trim().min(1).max(80);
+const tijd = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Vul een tijd in als UU:MM.");
+const bestuurder = z.union([naam, z.object({ naam, van: tijd.optional(), tot: tijd.optional() }).strict()]);
 const centen = z.number().int().min(0).max(100_000_000);
 
 /** Zod-schema voor de waarde van één veld; `null` voor velden zonder invoer. */
@@ -135,7 +153,7 @@ function waardeSchema(v: Veld): z.ZodType | null {
     case "namen":
       return z.array(naam).max(100);
     case "voertuigen":
-      return z.record(z.string().max(80), z.array(naam).max(30));
+      return z.record(z.string().max(80), z.array(bestuurder).max(30));
     case "aantallen":
       return z.array(z.object({ naam, aantal: z.number().int().min(0).max(100_000) }).strict()).max(100);
     case "notities":
@@ -251,9 +269,9 @@ export function toonWaarde(v: Veld, w: Waarde | undefined): string {
       return (w as string[]).join(", ") || "—";
     case "voertuigen":
       return (
-        Object.entries(w as Record<string, string[]>)
+        Object.entries(w as Record<string, Bestuurder[]>)
           .filter(([, n]) => n.length > 0)
-          .map(([auto, n]) => `${auto}: ${n.join(", ")}`)
+          .map(([auto, n]) => `${auto}: ${n.map(toonBestuurder).join(", ")}`)
           .join("; ") || "—"
       );
     case "aantallen":
@@ -283,7 +301,7 @@ export function samenvatting(d: Definitie, w: Waarden, uitkomsten: Record<string
   for (const v of alleVelden(d)) {
     const x = w[v.sleutel];
     if (v.type === "voertuigen" && x) {
-      const n = Object.values(x as Record<string, string[]>).filter((a) => a.length > 0).length;
+      const n = Object.values(x as Record<string, Bestuurder[]>).filter((a) => a.length > 0).length;
       if (n) delen.push(`${n} ${n === 1 ? "voertuig" : "voertuigen"}`);
     } else if (v.type === "namen" && Array.isArray(x) && x.length) {
       delen.push(`${v.label} ${x.length}`);

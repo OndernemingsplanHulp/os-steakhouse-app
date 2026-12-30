@@ -1,12 +1,18 @@
 import {
+  Banknote,
   BookOpen,
   ChefHat,
   Clock,
   ConciergeBell,
   Info,
   ListChecks,
+  MessagesSquare,
+  Monitor,
+  Package,
   ShieldCheck,
   SprayCan,
+  Store,
+  UserRound,
   Users,
   Wine,
   type LucideIcon,
@@ -24,6 +30,12 @@ const ICONEN: Record<Naam, LucideIcon> = {
   klok: Clock,
   lijst: ListChecks,
   info: Info,
+  rol: UserRound,
+  systemen: Monitor,
+  locatie: Store,
+  gast: MessagesSquare,
+  voorraad: Package,
+  geld: Banknote,
 };
 
 export function HoofdstukIcoon({ naam, className }: { naam: string; className?: string }) {

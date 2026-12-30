@@ -134,6 +134,20 @@
       "when": 1798042112514,
       "tag": "0018_accounts",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798044218665,
+      "tag": "0019_bestanden",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798638017326,
+      "tag": "0020_tegelvolgorde",
+      "breakpoints": true
     }
   ]
 }

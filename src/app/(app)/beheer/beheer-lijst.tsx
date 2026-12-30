@@ -193,7 +193,7 @@ export function BeheerLijst({
     const isOpen = open.has(sleutel(r)) || (!!term && kinderen.length > 0);
     return (
       <li key={sleutel(r)} className="border-t border-border first:border-t-0">
-        <div className={cn("flex min-h-18 flex-wrap items-center gap-x-3 gap-y-1 py-2 pr-2", kind ? "bg-background/40 pl-19" : "pl-4")}>
+        <div className={cn("flex min-h-16 flex-wrap items-center gap-x-3 gap-y-1 py-2 pr-2", kind ? "bg-background/40 pl-19" : "pl-4")}>
           {selecteren && r.magVerbergen && (
             <button
               type="button"
@@ -228,16 +228,16 @@ export function BeheerLijst({
             <span className="font-semibold">{r.naam}</span>
             {r.sub && <span className="text-sm text-muted-foreground">{r.sub}</span>}
             {(r.label || r.concept || r.waarschuwing || toonVerborgen) && (
-              <span className="flex flex-wrap gap-1.5">
-                {r.label && <span className="rounded-md border border-border px-2 py-0.5 text-xs text-muted-foreground">{r.label}</span>}
-                {r.concept && <span className="rounded-md border border-messing/60 px-2 py-0.5 text-xs text-messing">{r.concept}</span>}
+              <span className="flex flex-wrap gap-2">
+                {r.label && <span className="rounded-full border border-border px-2 py-0.5 text-xs text-muted-foreground">{r.label}</span>}
+                {r.concept && <span className="rounded-full border border-messing/60 px-2 py-0.5 text-xs text-messing">{r.concept}</span>}
                 {toonVerborgen && (
-                  <span className="rounded-md border border-dashed border-muted-foreground px-2 py-0.5 text-xs">
+                  <span className="rounded-full border border-dashed border-muted-foreground px-2 py-0.5 text-xs">
                     {ouderVerborgen && !v ? "Verborgen via hoofdstuk" : "Verborgen voor managers"}
                   </span>
                 )}
                 {r.waarschuwing && (
-                  <span className="rounded-md border border-waarschuwing/50 px-2 py-0.5 text-xs text-waarschuwing">{r.waarschuwing}</span>
+                  <span className="rounded-full border border-waarschuwing/50 px-2 py-0.5 text-xs text-waarschuwing">{r.waarschuwing}</span>
                 )}
               </span>
             )}
@@ -290,7 +290,7 @@ export function BeheerLijst({
                   aria-checked={a}
                   aria-label={`Afvinken voor ${r.naam}`}
                   onClick={() => zetAfvinken([r], !a)}
-                  className={cn("flex min-h-12 items-center gap-2.5 rounded-xl px-2 text-sm hover:bg-secondary", a ? "text-foreground" : "text-muted-foreground")}
+                  className={cn("flex min-h-12 items-center gap-3 rounded-xl px-2 text-sm hover:bg-secondary", a ? "text-foreground" : "text-muted-foreground")}
                 >
                   <span className={cn("relative h-6 w-10 rounded-full border border-border bg-secondary transition-colors", a && "border-messing bg-messing")}>
                     <span
@@ -351,7 +351,7 @@ export function BeheerLijst({
                   if (f === "concept") setOpen(new Set(metKinderen.map(sleutel)));
                 }}
                 className={cn(
-                  "flex min-h-11 items-center gap-1.5 rounded-xl px-3.5 text-[15px] text-muted-foreground",
+                  "flex min-h-12 items-center gap-2 rounded-xl px-4 text-sm text-muted-foreground",
                   filter === f && "bg-secondary font-semibold text-foreground shadow-[inset_0_-2px_0_var(--messing)]",
                 )}
               >
@@ -383,8 +383,8 @@ export function BeheerLijst({
 
       {zichtbareGroepen.length === 0 && <p className="text-muted-foreground">{filter === "alle" && !term ? leeg : "Niets gevonden."}</p>}
       {zichtbareGroepen.map((g) => (
-        <section key={g.titel ?? g.gi} aria-label={g.titel}>
-          {g.titel && <h2 className="mb-2 ml-1 text-[13px] font-semibold tracking-wider text-muted-foreground uppercase">{g.titel}</h2>}
+        <section key={g.titel ?? g.gi} aria-label={g.titel} className={g.titel && "mt-2 first:mt-0"}>
+          {g.titel && <h2 className="mb-3 text-xl font-semibold">{g.titel}</h2>}
           <ul className="overflow-hidden rounded-2xl bg-card">{g.rijen.map((r, i) => rij(r, false, false, { gi: g.gi, rijen: g.rijen, i }))}</ul>
         </section>
       ))}
@@ -435,7 +435,7 @@ export function BeheerLijst({
 
       <div role="status" aria-live="polite" className={cn("fixed inset-x-0 z-40 flex justify-center px-4", selecteren ? "bottom-24" : "bottom-4")}>
         {melding && (
-          <div className="flex max-w-xl items-center gap-3 rounded-2xl border border-border bg-secondary py-1.5 pr-1.5 pl-4 shadow-2xl">
+          <div className="flex max-w-xl items-center gap-3 rounded-2xl border border-border bg-secondary py-2 pr-2 pl-4 shadow-2xl">
             <span className="flex-1">{melding.tekst}</span>
             {melding.terug && (
               <button
@@ -445,7 +445,7 @@ export function BeheerLijst({
                   setMelding(null);
                   void t();
                 }}
-                className="min-h-11 rounded-xl px-3 font-semibold whitespace-nowrap text-messing hover:bg-card"
+                className="min-h-12 rounded-xl px-3 font-semibold whitespace-nowrap text-messing hover:bg-card"
               >
                 Ongedaan maken
               </button>

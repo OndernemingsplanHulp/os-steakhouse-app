@@ -17,6 +17,8 @@ export const RECHTEN = [
   "registraties.bekijken",
   "registraties.corrigeren",
   "formulieren.beheren",
+  // Volgorde van de tegels op het startscherm, per vestiging (besluit eigenaar 2026-12-30).
+  "startscherm.ordenen",
 ] as const;
 export type Recht = (typeof RECHTEN)[number];
 
@@ -32,6 +34,7 @@ const ROL_RECHTEN: Record<Rol, readonly Recht[]> = {
     "registraties.bekijken",
     "registraties.corrigeren",
     "formulieren.beheren",
+    "startscherm.ordenen",
   ],
   // Registraties invullen: tot besluit over §13.18 alleen managers en beheerders (bevestigd door de eigenaar).
   medewerker: ["algemeen.bekijken", "vestiging.bekijken"],

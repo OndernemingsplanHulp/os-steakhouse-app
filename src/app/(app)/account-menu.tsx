@@ -43,7 +43,7 @@ export function AccountMenu({ naam }: { naam: string }) {
         onClick={() => setOpen((o) => !o)}
         className="grid size-12 place-items-center rounded-xl outline-none hover:bg-card focus-visible:ring-3 focus-visible:ring-ring/60"
       >
-        <span className="grid size-9 place-items-center rounded-full bg-secondary text-sm text-muted-foreground">
+        <span className="grid size-10 place-items-center rounded-full bg-secondary text-base text-muted-foreground sm:size-11">
           {initialen(naam)}
         </span>
       </button>

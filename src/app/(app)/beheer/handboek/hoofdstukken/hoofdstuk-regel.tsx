@@ -4,8 +4,8 @@ import { ChevronDown, ChevronUp, Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/kern/ui/button";
 import { StatusLabel } from "@/kern/ui/labels";
 import type { HoofdstukIcoon as IcoonNaam } from "@/modules/handboek/iconen";
-import { ActieKnop } from "@/app/(app)/handboek/actie-knop";
-import { terugUitArchiefHoofdstukActie, verplaatsHoofdstukActie, verwijderHoofdstukActie } from "@/app/(app)/handboek/acties";
+import { ActieKnop } from "../actie-knop";
+import { terugUitArchiefHoofdstukActie, verplaatsHoofdstukActie, verwijderHoofdstukActie } from "../acties";
 import { HoofdstukIcoon } from "@/app/(app)/handboek/icoon";
 import { HoofdstukFormulier } from "./hoofdstuk-formulier";
 
@@ -29,7 +29,7 @@ export function HoofdstukRegel({
 }) {
   const [bewerken, setBewerken] = useState(false);
   return (
-    <li className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4">
+    <li className="flex flex-col gap-4 rounded-2xl bg-card p-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
           <HoofdstukIcoon naam={h.icoon} className="size-6 shrink-0 text-messing" />
@@ -67,7 +67,7 @@ export function HoofdstukRegel({
           <Button variant="ghost" onClick={() => setBewerken(!bewerken)} aria-expanded={bewerken}>
             <Pencil aria-hidden /> Wijzigen
           </Button>
-                    {h.gearchiveerd ? (
+          {h.gearchiveerd ? (
             <ActieKnop actie={terugUitArchiefHoofdstukActie.bind(null, h.id)} variant="ghost">
               Terugzetten
             </ActieKnop>

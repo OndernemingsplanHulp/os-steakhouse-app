@@ -26,7 +26,9 @@ import {
   definitieSchema,
   passendeWaarden,
   samenvatting,
+  leesBestuurder,
   toonWaarde,
+  type Bestuurder,
   type Definitie,
   type Waarden,
 } from "./definitie";
@@ -157,7 +159,7 @@ export async function vestigingFormulieren(gebruikerId: string, code: string) {
       ...f,
       vandaag: klaar.has(f.id) ? "afgerond" : metConcept.has(f.id) ? "concept" : null,
     }));
-    return { vestiging: v, formulieren: tegels, magBeheren: magFormulierBeheren(t, v.id) };
+    return { vestiging: v, formulieren: tegels, magBeheren: magFormulierBeheren(t, v.id), magBekijken: kan(t, "registraties.bekijken", v.id) };
   });
 }
 
@@ -293,7 +295,9 @@ async function bekendeNamen(tx: Tx, formulierId: string, vestigingId: string, d:
     for (const v of alleVelden(d)) {
       const x = w[v.sleutel];
       if (v.type === "namen" && Array.isArray(x)) x.forEach(tel);
-      if (v.type === "voertuigen" && x && typeof x === "object") Object.values(x).flat().forEach(tel);
+      if (v.type === "voertuigen" && x && typeof x === "object") {
+        Object.values(x as Record<string, Bestuurder[]>).flat().forEach((b) => tel(leesBestuurder(b).naam));
+      }
     }
   }
   return [...namen.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([n]) => n).slice(0, 60);

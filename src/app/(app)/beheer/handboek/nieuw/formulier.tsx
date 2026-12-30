@@ -8,10 +8,13 @@ import { Foutmelding } from "@/kern/ui/merk";
 import { maakPaginaActie } from "../acties";
 
 export function NieuwePagina({
-  hoofdstukId,
+  hoofdstukken,
+  gekozen,
   bereik,
 }: {
-  hoofdstukId: string;
+  hoofdstukken: { id: string; naam: string }[];
+  /** Hoofdstuk dat alvast gekozen is. */
+  gekozen?: string;
   /** Algemeen alleen voor de beheerder; vestigingen waarvoor je pagina's mag maken. */
   bereik: { algemeen: boolean; vestigingen: { id: string; naam: string }[] };
 }) {
@@ -21,26 +24,40 @@ export function NieuwePagina({
 
   return (
     <form
-      className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5"
+      className="flex flex-col gap-4 rounded-2xl bg-card p-4 sm:p-6"
       action={(fd) =>
         start(async () => {
           setFout(null);
           const bereik = String(fd.get("bereik") ?? "");
           const res = await maakPaginaActie({
-            hoofdstukId,
+            hoofdstukId: String(fd.get("hoofdstukId") ?? ""),
             vestigingId: bereik === "algemeen" ? null : bereik,
             titel: String(fd.get("titel") ?? ""),
           });
           if (!res.ok) return setFout(res.fout);
-          router.push(`/handboek/pagina/${res.data.id}/bewerken`);
+          router.push(`/beheer/handboek/pagina/${res.data.id}/bewerken`);
         })
       }
     >
-      <h2 className="text-lg font-semibold">Nieuwe pagina</h2>
-      <div className="grid gap-4 sm:grid-cols-[2fr_1fr]">
-        <div className="flex flex-col gap-2">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="flex flex-col gap-2 sm:col-span-2">
           <Label htmlFor="titel">Titel</Label>
           <Input id="titel" name="titel" required maxLength={150} />
+        </div>
+        <div className="flex min-w-0 flex-col gap-2">
+          <Label htmlFor="hoofdstukId">Hoofdstuk</Label>
+          <select
+            id="hoofdstukId"
+            name="hoofdstukId"
+            defaultValue={gekozen}
+            className="h-12 rounded-xl border border-input bg-input/30 px-3 text-base"
+          >
+            {hoofdstukken.map((h) => (
+              <option key={h.id} value={h.id}>
+                {h.naam}
+              </option>
+            ))}
+          </select>
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor="bereik">Geldt voor</Label>
@@ -48,7 +65,7 @@ export function NieuwePagina({
             id="bereik"
             name="bereik"
             defaultValue={bereik.algemeen ? "algemeen" : bereik.vestigingen[0]?.id}
-            className="h-12 rounded-lg border border-input bg-input/30 px-3 text-base"
+            className="h-12 rounded-xl border border-input bg-input/30 px-3 text-base"
           >
             {bereik.algemeen && <option value="algemeen">Algemeen (alle vestigingen)</option>}
             {bereik.vestigingen.map((v) => (

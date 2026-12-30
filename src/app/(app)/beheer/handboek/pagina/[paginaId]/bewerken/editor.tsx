@@ -79,7 +79,7 @@ export function Editor({ paginaId, titel: beginTitel, inhoud, basisVersie }: Pro
       });
       if (!res.ok) return setFout(res.fout);
       setGewijzigd(false);
-      router.push(`/handboek/pagina/${paginaId}`);
+      router.push(`/beheer/handboek/pagina/${paginaId}`);
       router.refresh();
     });
   }
@@ -120,12 +120,12 @@ export function Editor({ paginaId, titel: beginTitel, inhoud, basisVersie }: Pro
             variant="ghost"
             vraag="Wijzigingen niet opslaan?"
             bevestigLabel="Ja, weggooien"
-            onBevestig={() => router.push(`/handboek/pagina/${paginaId}`)}
+            onBevestig={() => router.push(`/beheer/handboek/pagina/${paginaId}`)}
           >
             Annuleren
           </BevestigKnop>
         ) : (
-          <Button variant="ghost" onClick={() => router.push(`/handboek/pagina/${paginaId}`)}>
+          <Button variant="ghost" onClick={() => router.push(`/beheer/handboek/pagina/${paginaId}`)}>
             Annuleren
           </Button>
         )}
@@ -197,7 +197,7 @@ function Werkbalk({
     <div
       role="toolbar"
       aria-label="Opmaak"
-      className="sticky top-16 z-10 flex flex-wrap gap-1 rounded-t-xl border border-border bg-card p-1.5"
+      className="sticky top-(--balk) z-10 flex flex-wrap gap-1 rounded-t-xl border border-border bg-card p-1"
     >
       <Knop label="Kop" actief={s.h2} onClick={() => c().toggleHeading({ level: 2 }).run()}>
         <Heading2 />

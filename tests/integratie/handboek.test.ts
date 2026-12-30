@@ -1,7 +1,7 @@
 /**
  * Handboek (M1): beheerders schrijven alles; een vestigingsmanager alleen de vestigingspagina's
  * van de eigen vestiging, nooit algemeen, andere vestigingen of hoofdstukken (code én RLS, SPEC
- * §13.22). Lezers zien alleen gepubliceerde pagina's binnen bereik, versies zijn append-only.
+ * §13.22). Het leesscherm toont iedereen alleen gepubliceerde pagina's binnen bereik; concepten staan in Beheer; versies zijn append-only.
  */
 import { eq, inArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -27,6 +27,7 @@ import {
   maakHoofdstuk,
   maakPagina,
   navigatie,
+  paginaBeheer,
   paginaWeergave,
   publiceer,
   slaPaginaOp,
@@ -55,10 +56,10 @@ const tekst = (t: string) => ({
 
 const opslag: Opslag & { bestanden: Map<string, Uint8Array> } = {
   bestanden: new Map(),
-  async bewaar(s, d) {
+  async bewaar(_tx, s, d) {
     this.bestanden.set(s, d);
   },
-  async lees(s) {
+  async lees(_tx, s) {
     return this.bestanden.get(s)!;
   },
 };
@@ -129,13 +130,12 @@ describe("lezen per bereik", () => {
 
 describe("zijbalk-navigatie per bereik", () => {
   const sectie = async (gebruiker: string) =>
-    (await navigatie(gebruiker)).secties.find((s) => s.id === hoofdstuk);
+    (await navigatie(gebruiker)).find((s) => s.id === hoofdstuk);
 
   it("manager HHW: algemeen + HHW, geen HEI, geen concept", async () => {
     const s = await sectie(b.managerHhw);
     expect(s!.paginas.map((p) => p.titel).sort()).toEqual(["Huisregels", "Sluitlijst HHW"]);
     expect(s!.paginas.find((p) => p.titel === "Sluitlijst HHW")!.vestigingCode).toBe("HHW");
-    expect(s!.paginas.every((p) => !p.concept)).toBe(true);
   });
 
   it("manager HEI: algemeen + HEI", async () => {
@@ -143,15 +143,28 @@ describe("zijbalk-navigatie per bereik", () => {
     expect(s!.paginas.map((p) => p.titel).sort()).toEqual(["Huisregels", "Sluitlijst HEI"]);
   });
 
-  it("beheerder: alles, concept herkenbaar", async () => {
+  it("beheerder: alle gepubliceerde pagina's, geen concept", async () => {
     const s = await sectie(b.beheerder);
-    expect(s!.paginas).toHaveLength(4);
-    expect(s!.paginas.find((p) => p.id === concept)!.concept).toBe(true);
-    expect(s!.paginas.find((p) => p.id === algemeen)!.concept).toBe(false);
+    expect(s!.paginas.map((p) => p.titel).sort()).toEqual(["Huisregels", "Sluitlijst HEI", "Sluitlijst HHW"]);
+  });
+
+  it("een sectie zonder gepubliceerde pagina staat er voor niemand in; de inleiding wel bij de sectie", async () => {
+    const inleiding = "Testinleiding. ".repeat(40).trim();
+    const leeg = await maakHoofdstuk(b.beheerder, { naam: "Testhoofdstuk leeg", icoon: "boek", omschrijving: inleiding });
+    try {
+      const p = await maakPagina(b.beheerder, { hoofdstukId: leeg.id, vestigingId: null, titel: "Eerste pagina" });
+      for (const g of [b.beheerder, b.managerHhw]) expect((await navigatie(g)).map((s) => s.id)).not.toContain(leeg.id);
+      const v = await slaPaginaOp(b.beheerder, p.id, { titel: "Eerste pagina", inhoud: tekst("x"), basisVersie: 1 });
+      await publiceer(b.beheerder, p.id, v.id, true);
+      expect((await navigatie(b.managerHhw)).find((s) => s.id === leeg.id)!.omschrijving).toBe(inleiding);
+    } finally {
+      await verwijder(b.beheerder, { hoofdstukken: [leeg.id] });
+    }
+    expect((await navigatie(b.beheerder)).map((s) => s.id)).not.toContain(leeg.id);
   });
 
   it("gebruiker zonder rol: geen secties", async () => {
-    expect((await navigatie(b.zonderRol)).secties).toEqual([]);
+    expect(await navigatie(b.zonderRol)).toEqual([]);
   });
 });
 
@@ -165,9 +178,8 @@ describe("zoeken per bereik", () => {
     expect(await titels(b.beheerder, "sluitlijst")).toEqual(["Sluitlijst HEI", "Sluitlijst HHW"]);
   });
 
-  it("concepten zijn alleen vindbaar voor de beheerder", async () => {
-    expect(await titels(b.managerHhw, "goedgekeurd")).toEqual([]);
-    expect(await titels(b.beheerder, "goedgekeurd")).toEqual(["Nog niet goedgekeurd"]);
+  it("concepten zijn voor niemand vindbaar, ook niet voor de beheerder", async () => {
+    for (const g of [b.managerHhw, b.managerHei, b.beheerder]) expect(await titels(g, "goedgekeurd")).toEqual([]);
   });
 
   it("zoekt ook in de tekst en geeft een fragment", async () => {
@@ -181,6 +193,27 @@ describe("zoeken per bereik", () => {
     expect(await zoek(b.beheerder, "__")).toEqual([]);
     expect(await zoek(b.beheerder, "a")).toBeNull();
     expect(await zoek(b.zonderRol, "sluitlijst")).toEqual([]);
+  });
+});
+
+describe("pagina in Beheer (paginaBeheer)", () => {
+  it("mag wel: beheerder elke pagina, manager een pagina van de eigen vestiging", async () => {
+    for (const p of [algemeen, paginaHhw, paginaHei, concept]) expect(await paginaBeheer(b.beheerder, p)).not.toBeNull();
+    expect(await paginaBeheer(b.managerHhw, paginaHhw)).toMatchObject({ magWijzigen: true, isConcept: false });
+  });
+
+  it("mag niet: algemene pagina, andere vestiging, concept van een ander of zonder rol", async () => {
+    for (const p of [algemeen, paginaHei, concept, "geen-uuid"]) expect(await paginaBeheer(b.managerHhw, p)).toBeNull();
+    expect(await paginaBeheer(b.managerHei, paginaHhw)).toBeNull();
+    for (const p of [algemeen, paginaHhw]) expect(await paginaBeheer(b.zonderRol, p)).toBeNull();
+  });
+
+  it("leesscherm toont ook de beheerder nooit een concept, ook niet via vorige/volgende", async () => {
+    expect(await paginaWeergave(b.beheerder, concept)).toBeNull();
+    for (const p of [algemeen, paginaHhw, paginaHei]) {
+      const w = (await paginaWeergave(b.beheerder, p))!;
+      expect([w.vorige?.id, w.volgende?.id]).not.toContain(concept);
+    }
   });
 });
 
@@ -332,8 +365,13 @@ describe("versies, publiceren en herstellen", () => {
     expect(v3.versienummer).toBe(3);
     const lezer = await paginaWeergave(b.managerHhw, algemeen);
     expect(JSON.stringify(lezer!.versie.inhoud)).toContain("Inhoud Huisregels");
-    const beheer = await paginaWeergave(b.beheerder, algemeen);
+    // Leesscherm: ook de beheerder ziet nog de gepubliceerde tekst en vindt het concept niet; Beheer toont het wel.
+    const lezend = await paginaWeergave(b.beheerder, algemeen);
+    expect(JSON.stringify(lezend!.versie.inhoud)).toContain("Inhoud Huisregels");
+    expect(await zoek(b.beheerder, "Nieuwe regels")).toEqual([]);
+    const beheer = await paginaBeheer(b.beheerder, algemeen);
     expect(beheer!.isConcept).toBe(true);
+    expect(JSON.stringify(beheer!.versie.inhoud)).toContain("Nieuwe regels");
 
     await publiceer(b.beheerder, algemeen, v3.id, true);
     expect(JSON.stringify((await paginaWeergave(b.managerHhw, algemeen))!.versie.inhoud)).toContain(
@@ -463,14 +501,17 @@ describe("manager wijzigt vestigingspagina's van de eigen vestiging (mag wel)", 
       basisVersie: 1,
     });
 
-    // Concept: zichtbaar en vindbaar voor de manager zelf, niet voor HEI.
+    // Concept: voor de manager zelf alleen in Beheer (niet in leesscherm of zoeken); voor HEI nergens.
     const h = await hoofdstukMetPaginas(m, hoofdstuk);
     expect(h!.paginas.find((p) => p.id === eigen)).toMatchObject({
       heeftConcept: true,
       magWijzigen: true,
     });
     expect(h!.paginas.find((p) => p.id === algemeen)!.magWijzigen).toBe(false);
-    expect((await zoek(m, "kassa tellen"))!.map((r) => r.paginaId)).toEqual([eigen]);
+    expect(await paginaBeheer(m, eigen)).toMatchObject({ isConcept: true });
+    expect(await paginaWeergave(m, eigen)).toBeNull();
+    expect(await zoek(m, "kassa tellen")).toEqual([]);
+    expect(await paginaBeheer(b.managerHei, eigen)).toBeNull();
     expect(await paginaWeergave(b.managerHei, eigen)).toBeNull();
     expect(await zoek(b.managerHei, "kassa tellen")).toEqual([]);
 
@@ -478,6 +519,7 @@ describe("manager wijzigt vestigingspagina's van de eigen vestiging (mag wel)", 
     await publiceer(m, eigen, v2.id, true);
     const w = await paginaWeergave(m, eigen);
     expect(w).toMatchObject({ magWijzigen: true, isConcept: false });
+    expect((await zoek(m, "kassa tellen"))!.map((r) => r.paginaId)).toEqual([eigen]);
     expect(await paginaWeergave(b.managerHei, eigen)).toBeNull();
     expect((await paginaWeergave(b.beheerder, eigen))!.versie.versienummer).toBe(2);
   });
@@ -494,15 +536,16 @@ describe("manager wijzigt vestigingspagina's van de eigen vestiging (mag wel)", 
     await publiceer(m, eigen, v3.id, true);
 
     await trekIn(m, eigen);
-    expect((await paginaWeergave(m, eigen))!.pagina.gepubliceerdeVersieId).toBeNull();
+    expect(await paginaWeergave(m, eigen)).toBeNull();
+    expect((await paginaBeheer(m, eigen))!.pagina.gepubliceerdeVersieId).toBeNull();
     // Verwijderen en terugzetten is alleen aan de beheerder (BESLUITEN 2026-12-14).
     await expect(zetPaginaGearchiveerd(m, eigen, true)).rejects.toThrow(GeenToegangFout);
     await zetPaginaGearchiveerd(b.beheerder, eigen, true);
-    expect(await paginaWeergave(m, eigen)).toBeNull();
+    expect(await paginaBeheer(m, eigen)).toBeNull();
     expect((await hoofdstukMetPaginas(m, hoofdstuk))?.paginas.some((p) => p.id === eigen) ?? false).toBe(false);
     await expect(zetPaginaGearchiveerd(m, eigen, false)).rejects.toThrow(GeenToegangFout);
     await zetPaginaGearchiveerd(b.beheerder, eigen, false);
-    expect(await paginaWeergave(m, eigen)).not.toBeNull();
+    expect(await paginaBeheer(m, eigen)).not.toBeNull();
   });
 
   it("uploadt een afbeelding bij de eigen pagina; HEI kan hem niet ophalen", async () => {
@@ -522,6 +565,7 @@ describe("manager wijzigt vestigingspagina's van de eigen vestiging (mag wel)", 
       titel: "Kassa HEI",
     });
     expect(await paginaWeergave(b.managerHhw, hei)).toBeNull();
+    expect(await paginaBeheer(b.managerHhw, hei)).toBeNull();
     await expect(
       slaPaginaOp(b.managerHhw, hei, { titel: "X", inhoud: tekst("x"), basisVersie: 1 }),
     ).rejects.toThrow(GeenToegangFout);
@@ -537,10 +581,11 @@ describe("verbergen (SPEC §13.28)", () => {
     await zetPaginaVerborgen(b.beheerder, { ids: [paginaHhw], verborgen: true });
     try {
       expect(await paginaWeergave(b.managerHhw, paginaHhw)).toBeNull();
+      expect(await paginaBeheer(b.managerHhw, paginaHhw)).toBeNull();
       expect((await hoofdstukMetPaginas(b.managerHhw, hoofdstuk))!.paginas.map((p) => p.id)).not.toContain(paginaHhw);
       expect((await zoek(b.managerHhw, "Sluitlijst"))!.map((r) => r.paginaId)).not.toContain(paginaHhw);
       const nav = await navigatie(b.managerHhw);
-      expect(nav.secties.flatMap((s) => s.paginas.map((p) => p.id))).not.toContain(paginaHhw);
+      expect(nav.flatMap((s) => s.paginas.map((p) => p.id))).not.toContain(paginaHhw);
       await expect(versies(b.managerHhw, paginaHhw)).rejects.toThrow(GeenToegangFout);
       const w = await paginaWeergave(b.beheerder, paginaHhw);
       expect(w!.pagina.verborgen).toBe(true);
@@ -562,7 +607,7 @@ describe("verbergen (SPEC §13.28)", () => {
       expect(await paginaWeergave(b.managerHhw, algemeen)).toBeNull();
       expect(await paginaWeergave(b.managerHhw, paginaHhw)).toBeNull();
       expect(await zoek(b.managerHhw, "Huisregels")).toEqual([]);
-      expect((await navigatie(b.managerHhw)).secties.map((s) => s.id)).not.toContain(hoofdstuk);
+      expect((await navigatie(b.managerHhw)).map((s) => s.id)).not.toContain(hoofdstuk);
       expect(await handboekBeheer(b.managerHhw)).toMatchObject({ hoofdstukken: [] });
       expect((await hoofdstukken(b.beheerder)).hoofdstukken.find((h) => h.id === hoofdstuk)?.verborgen).toBe(true);
       expect(await paginaWeergave(b.beheerder, algemeen)).not.toBeNull();
@@ -649,14 +694,14 @@ describe("sectienummering", () => {
     const h = await maakHoofdstuk(b.beheerder, { naam: "Testnummering", icoon: "boek" });
     try {
       const p = await maakPagina(b.beheerder, { hoofdstukId: h.id, vestigingId: null, titel: "Testonderwerp" });
-      const nav = await navigatie(b.beheerder);
-      const s = nav.secties.find((x) => x.id === h.id)!;
+      const nav = (await handboekBeheer(b.beheerder))!;
+      const s = nav.hoofdstukken.find((x) => x.id === h.id)!;
       expect(s.nummer).toMatch(/^\d+$/);
       expect(s.paginas.find((x) => x.id === p.id)!.nummer).toBe(`${s.nummer}.1`);
       // Een gewone gebruiker kan de nummering niet zelf bijwerken (geen beheerder): verandert niets.
       await withGebruiker(b.managerHhw, (tx) => hernummer(tx, b.managerHhw));
-      const na = await navigatie(b.beheerder);
-      expect(na.secties.find((x) => x.id === h.id)!.nummer).toBe(s.nummer);
+      const na = (await handboekBeheer(b.beheerder))!;
+      expect(na.hoofdstukken.find((x) => x.id === h.id)!.nummer).toBe(s.nummer);
     } finally {
       await verwijder(b.beheerder, { hoofdstukken: [h.id] });
     }

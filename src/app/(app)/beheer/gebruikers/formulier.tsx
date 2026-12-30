@@ -10,8 +10,8 @@ import { hefBlokkadeOpActie, maakGebruikerActie, maakLinkActie, resetTweeStapsAc
 
 type Vestiging = { id: string; naam: string };
 type Gegevens = { naam: string; email: string; rol: "org_beheerder" | "vestigingsmanager"; vestigingId: string | null };
-const KOP = "text-[17px] font-semibold";
-const KEUZE = "h-12 w-full rounded-lg border border-input bg-background px-3 text-base disabled:opacity-60";
+const KOP = "text-xl font-semibold";
+const KEUZE = "h-12 w-full rounded-xl border border-input bg-background px-3 text-base disabled:opacity-60";
 
 /** Velden voor naam, e-mail, rol en vestiging; gedeeld door aanmaken en wijzigen. */
 function Velden({ begin, vestigingen, rolVast }: { begin?: Gegevens; vestigingen: Vestiging[]; rolVast?: boolean }) {
@@ -19,16 +19,16 @@ function Velden({ begin, vestigingen, rolVast }: { begin?: Gegevens; vestigingen
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <div>
-        <label htmlFor="g-naam" className="mb-1.5 block">Voor- en achternaam</label>
+        <label htmlFor="g-naam" className="mb-1 block">Voor- en achternaam</label>
         <Input id="g-naam" name="naam" defaultValue={begin?.naam} minLength={3} maxLength={60} required autoComplete="off" />
         <p className="mt-1 text-sm text-muted-foreground">Met deze naam logt de gebruiker in.</p>
       </div>
       <div>
-        <label htmlFor="g-email" className="mb-1.5 block">E-mailadres</label>
+        <label htmlFor="g-email" className="mb-1 block">E-mailadres</label>
         <Input id="g-email" name="email" type="email" defaultValue={begin?.email} maxLength={200} required autoComplete="off" />
       </div>
       <div>
-        <label htmlFor="g-rol" className="mb-1.5 block">Rol</label>
+        <label htmlFor="g-rol" className="mb-1 block">Rol</label>
         <select id="g-rol" name="rol" value={rol} onChange={(e) => setRol(e.target.value as Gegevens["rol"])} disabled={rolVast} className={KEUZE}>
           <option value="vestigingsmanager">Manager (eigen vestiging)</option>
           <option value="org_beheerder">Beheerder (alles)</option>
@@ -37,7 +37,7 @@ function Velden({ begin, vestigingen, rolVast }: { begin?: Gegevens; vestigingen
       </div>
       {rol === "vestigingsmanager" && (
         <div>
-          <label htmlFor="g-vestiging" className="mb-1.5 block">Vestiging</label>
+          <label htmlFor="g-vestiging" className="mb-1 block">Vestiging</label>
           <select id="g-vestiging" name="vestiging" defaultValue={begin?.vestigingId ?? ""} required disabled={rolVast} className={KEUZE}>
             <option value="" disabled>Kies een vestiging</option>
             {vestigingen.map((v) => (
@@ -65,13 +65,13 @@ function leesVelden(form: HTMLFormElement, vast?: Gegevens): Gegevens {
 function LinkVak({ naam, link, onKlaar }: { naam: string; link: string; onKlaar: () => void }) {
   const [gekopieerd, setGekopieerd] = useState(false);
   return (
-    <section aria-labelledby="link-kop" className="flex flex-col gap-3 rounded-2xl border border-messing/50 bg-card p-5">
+    <section aria-labelledby="link-kop" className="flex flex-col gap-3 rounded-2xl border border-messing/50 bg-card p-4 sm:p-6">
       <h2 id="link-kop" className={KOP}>Stuur deze link naar {naam}</h2>
       <p className="text-muted-foreground">
         Met de link kiest {naam} zelf een wachtwoord. Hij werkt één keer en is 7 dagen geldig. Je ziet hem alleen nu; kwijt is niet erg, dan maak je een nieuwe.
       </p>
       <Input readOnly aria-label="Persoonlijke link" value={link} onFocus={(e) => e.target.select()} />
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-2">
         <Button
           type="button"
           onClick={async () => {
@@ -111,7 +111,7 @@ export function NieuweGebruiker({ vestigingen }: { vestigingen: Vestiging[] }) {
   return (
     <form
       aria-labelledby="nieuw-kop"
-      className="flex flex-col gap-4 rounded-2xl bg-card p-5"
+      className="flex flex-col gap-4 rounded-2xl bg-card p-4 sm:p-6"
       onSubmit={(e) => {
         e.preventDefault();
         const invoer = leesVelden(e.currentTarget);
@@ -128,12 +128,30 @@ export function NieuweGebruiker({ vestigingen }: { vestigingen: Vestiging[] }) {
       <h2 id="nieuw-kop" className={KOP}>Nieuwe gebruiker</h2>
       <Velden vestigingen={vestigingen} />
       <Foutmelding tekst={fout} />
-      <div className="flex gap-3">
+      <div className="flex gap-2">
         <Button type="submit" disabled={bezig}>Aanmaken</Button>
         <Button type="button" variant="ghost" onClick={() => { setOpen(false); setFout(null); }}>Annuleren</Button>
       </div>
     </form>
   );
+}
+
+/** Tekst van het wachtwoordblok; hangt af van de stand van het account. */
+function wachtwoordTekst(status: string) {
+  if (status === "wacht")
+    return {
+      kop: "Nog geen wachtwoord",
+      uitleg: "Is de uitnodigingslink kwijt of verlopen? Maak een nieuwe; de oude werkt dan niet meer.",
+      knop: "Nieuwe uitnodigingslink maken",
+    };
+  const knop = "Link voor nieuw wachtwoord maken";
+  if (status === "geblokkeerd")
+    return {
+      kop: "Inloggen geblokkeerd",
+      uitleg: "Er is te vaak een verkeerd wachtwoord ingevuld. Hef de blokkade op, of maak een link waarmee de gebruiker een nieuw wachtwoord kiest.",
+      knop,
+    };
+  return { kop: "Wachtwoord vergeten?", uitleg: "Maak een link waarmee de gebruiker zelf een nieuw wachtwoord kiest.", knop };
 }
 
 type Props = {
@@ -149,6 +167,7 @@ export function GebruikerBeheer({ gebruiker: g, vestigingen }: Props) {
   const [link, setLink] = useState<{ naam: string; link: string } | null>(null);
   const [bezig, start] = useTransition();
   const dicht = bezig || !klaar;
+  const ww = wachtwoordTekst(g.status);
 
   function doe<T>(actie: () => Promise<{ ok: true; data: T } | { ok: false; fout: string }>, gelukt: string, daarna?: (data: T) => void) {
     start(async () => {
@@ -167,7 +186,7 @@ export function GebruikerBeheer({ gebruiker: g, vestigingen }: Props) {
       <Foutmelding tekst={fout} />
       <form
         aria-label="Gegevens"
-        className="flex flex-col gap-4 rounded-2xl bg-card p-5"
+        className="flex flex-col gap-4 rounded-2xl bg-card p-4 sm:p-6"
         onSubmit={(e) => {
           e.preventDefault();
           const invoer = leesVelden(e.currentTarget, g.ikzelf ? g : undefined);
@@ -183,15 +202,14 @@ export function GebruikerBeheer({ gebruiker: g, vestigingen }: Props) {
         <LinkVak {...link} onKlaar={() => setLink(null)} />
       ) : (
         g.status !== "uitgezet" && (
-          <section aria-labelledby="ww-kop" className="flex flex-col gap-3 rounded-2xl bg-card p-5">
-            <h2 id="ww-kop" className={KOP}>Wachtwoord</h2>
+          <section aria-labelledby="ww-kop" className="flex flex-col gap-3 rounded-2xl bg-card p-4 sm:p-6">
+            <h2 id="ww-kop" className={KOP}>{ww.kop}</h2>
             <p className="text-muted-foreground">
-              {g.status === "wacht"
-                ? "Heeft nog geen wachtwoord gekozen. Link kwijt of verlopen? Maak een nieuwe; de oude werkt dan niet meer."
-                : "Wachtwoord vergeten? Maak een link waarmee de gebruiker zelf een nieuw wachtwoord kiest."}
+              {ww.uitleg}
+              {g.tweeStaps && !g.ikzelf && " Nieuwe telefoon? Reset dan de tweestapsverificatie."}
             </p>
-            <div className="flex flex-wrap gap-3">
-              <Button type="button" variant="outline" disabled={dicht} onClick={() => doe(() => maakLinkActie(g.id), "", setLink)}>Nieuwe link maken</Button>
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" variant="outline" disabled={dicht} onClick={() => doe(() => maakLinkActie(g.id), "", setLink)}>{ww.knop}</Button>
               {g.status === "geblokkeerd" && (
                 <Button type="button" variant="outline" disabled={dicht} onClick={() => doe(() => hefBlokkadeOpActie(g.id), "Blokkade opgeheven.")}>Blokkade opheffen</Button>
               )}
@@ -206,7 +224,7 @@ export function GebruikerBeheer({ gebruiker: g, vestigingen }: Props) {
       )}
 
       {!g.ikzelf && (
-        <section aria-labelledby="toegang-kop" className="flex flex-col items-start gap-3 rounded-2xl bg-card p-5">
+        <section aria-labelledby="toegang-kop" className="flex flex-col items-start gap-3 rounded-2xl bg-card p-4 sm:p-6">
           <h2 id="toegang-kop" className={KOP}>Toegang</h2>
           {g.status === "uitgezet" ? (
             <>

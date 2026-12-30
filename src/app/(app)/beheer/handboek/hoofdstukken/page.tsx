@@ -16,12 +16,12 @@ export default async function HoofdstukkenBeheren() {
   return (
     <>
       <Werkbalk terug="/beheer/handboek" titel="Hoofdstukken beheren" />
-      <Inhoudsvlak smal>
+      <Inhoudsvlak>
         <Paginakop
           titel="Hoofdstukken"
           onder={
             <p className="text-muted-foreground">
-              De volgorde hier is de volgorde van de tegels in het handboek.
+              De volgorde hier is de volgorde in het handboek.
             </p>
           }
         />
@@ -37,13 +37,13 @@ export default async function HoofdstukkenBeheren() {
             ))}
           </ul>
         )}
-        <section className="flex flex-col gap-4 rounded-2xl bg-card p-5">
-          <h2 className="text-lg font-semibold">Nieuw hoofdstuk</h2>
+        <section className="flex flex-col gap-3 rounded-2xl bg-card p-4 sm:p-6">
+          <h2 className="text-xl font-semibold">Nieuw hoofdstuk</h2>
           <HoofdstukFormulier />
         </section>
         {verwijderd.length > 0 && (
-          <section className="flex flex-col gap-2">
-            <h2 className="ml-1 text-sm font-semibold text-muted-foreground">Verwijderd</h2>
+          <section className="flex flex-col gap-3">
+            <h2 className="text-xl font-semibold">Verwijderd</h2>
             <ul className="flex flex-col gap-2" aria-label="Verwijderde hoofdstukken">
               {verwijderd.map((h) => (
                 <HoofdstukRegel key={h.id} h={h} eerste={false} laatste={false} />

@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { vereisGebruiker } from "@/kern/auth/sessie";
 import { Inhoudsvlak } from "@/kern/ui/kop";
 import { registratieDetail } from "@/modules/registraties/service";
-import { Werkbalk } from "../../../../../../werkbalk";
+import { RegistratiesSchil } from "../../../../../registraties-schil";
 import { CorrectieFormulier } from "../../../../../correctie-formulier";
 import { dagNaam } from "../../../../../weergave";
 
@@ -18,10 +18,15 @@ export default async function Corrigeren({
   const v = data.gevraagd;
 
   return (
-    <>
-      <Werkbalk terug={`${basis}/registratie/${v.id}`} titel={`Correctie · ${data.formulier.naam}`} />
+    <RegistratiesSchil
+      gebruikerId={gebruiker.id}
+      code={data.vestiging.code}
+      formulier={data.formulier}
+      actief="eerder"
+      terug={`${basis}/registratie/${v.id}`}
+    >
       <Inhoudsvlak>
-        <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
+        <div className="flex w-full flex-col gap-4">
           <h1 className="text-[28px] leading-tight font-bold tracking-tight sm:text-[34px]">
             Correctie {data.formulier.naam}
             <span className="block text-base font-normal text-muted-foreground">
@@ -37,6 +42,6 @@ export default async function Corrigeren({
           />
         </div>
       </Inhoudsvlak>
-    </>
+    </RegistratiesSchil>
   );
 }

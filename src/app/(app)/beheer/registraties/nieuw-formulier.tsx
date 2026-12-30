@@ -16,7 +16,7 @@ export function NieuwFormulier({ bereiken }: { bereiken: { id: string | null; na
   const klaar = useGehydrateerd();
   return (
     <form
-      className="flex flex-col gap-3 rounded-2xl bg-card p-5"
+      className="flex flex-col gap-3 rounded-2xl bg-card p-4 sm:p-6"
       onSubmit={(e) => {
         e.preventDefault();
         start(async () => {
@@ -27,16 +27,16 @@ export function NieuwFormulier({ bereiken }: { bereiken: { id: string | null; na
         });
       }}
     >
-      <h2 className="text-[17px] font-semibold">Nieuw formulier</h2>
+      <h2 className="text-xl font-semibold">Nieuw formulier</h2>
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
-          <label htmlFor="nieuw-naam" className="mb-1.5 block">
+          <label htmlFor="nieuw-naam" className="mb-2 block">
             Naam
           </label>
           <Input id="nieuw-naam" value={naam} onChange={(e) => setNaam(e.target.value)} maxLength={80} required />
         </div>
         <div>
-          <label htmlFor="nieuw-bereik" className="mb-1.5 block">
+          <label htmlFor="nieuw-bereik" className="mb-2 block">
             Geldt voor
           </label>
           <select

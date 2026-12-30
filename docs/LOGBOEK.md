@@ -63,4 +63,13 @@ Eén regel per afgeronde taak. Nieuwste onderaan.
 | 2026-12-23 | M1 | Verwijderde hoofdstukken staan niet meer in het handboek van de beheerder, alleen onder Verwijderd bij Hoofdstukken beheren |
 | 2026-12-23 | M5 | App op het beginscherm te zetten (manifest, icoon met de stierenschedel uit het logo, volledig scherm) en een Nederlandse foutpagina met "Probeer opnieuw" en foutcode |
 | 2026-12-23 | M1 | Beheer → Gebruikers: accounts aanmaken met eenmalige link, wijzigen, uitzetten, wachtwoord opnieuw kiezen; blokkade per naam, sessieduur per apparaat, wachtwoord min. 8 tekens, accountlogboek; tweestapsverificatie voorlopig uit |
+| 2026-12-23 | M5 | Klaargemaakt voor Scalingo: foto's in de database, uitrolstap met rechtencontrole, script om gegevens over te zetten met eerste beheerder, lichtere start; geoefend op een wegwerpdatabase |
 | 2026-12-30 | M1 | Wachtwoord kiezen: regels vooraf bij het veld en per fout een eigen melding met wat je moet aanpassen |
+| 2026-12-30 | Ontwerp | Feedback na doorloop vastgelegd; onderzoek, drie klikbare voorstellen voor Taken en Registraties en voorstel voor vaste stijlregels |
+| 2026-12-30 | M1 | Handboek: bovenbalk toont sectie en pagina ("sectie – pagina") |
+| 2026-12-30 | M1 | Vaste bovenbalk en stijlregels op elk scherm; handboek lezen en beheren gescheiden, Leeswijzer als start, zoekknop, passende iconen |
+| 2026-12-30 | M3 | Taken en Registraties met linkerkolom; knop "Nieuwe registratie"; waarschuwing bij weggaan met niet-opgeslagen werk |
+| 2026-12-30 | M3 | FOH-logboek: namen onder het veld, tijden bij meer bestuurders, voertuigen in Beheer toevoegen, aanpassen en verwijderen |
+| 2026-12-30 | M1 | Volgorde van de tegels op het startscherm per vestiging (migratie 0020), met slepen |
+| 2026-12-30 | M3 | Uitleg bij taken en registratiegeschiedenis inklapbaar, één zoekbalk voor de hele app |
+| 2026-12-30 | M1 | Bovenbalk groter, zijbalk-knop boven de linkerkolom, korte inleiding per handboeksectie, laatste afwijkingen van de stijlregels weg |

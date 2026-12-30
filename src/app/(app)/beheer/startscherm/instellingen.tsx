@@ -42,8 +42,8 @@ export function TegelInstellingen({ tegels }: { tegels: TegelRij[] }) {
   }
 
   return (
-    <section aria-labelledby="tegels" className="flex flex-col gap-2">
-      <h2 id="tegels" className="ml-1 text-[13px] font-semibold tracking-wider text-muted-foreground uppercase">
+    <section aria-labelledby="tegels" className="flex flex-col gap-3">
+      <h2 id="tegels" className="text-xl font-semibold">
         Tegels
       </h2>
       <ul className="overflow-hidden rounded-2xl bg-card">
@@ -71,7 +71,7 @@ export function TegelInstellingen({ tegels }: { tegels: TegelRij[] }) {
           </li>
         ))}
       </ul>
-      <p className="ml-1 text-sm text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         Verborgen betekent: de tegel staat niet op het startscherm en het onderdeel is voor die rol ook niet te openen. Jij als beheerder ziet altijd alles.
       </p>
       <div role="status" aria-live="polite">
@@ -79,7 +79,7 @@ export function TegelInstellingen({ tegels }: { tegels: TegelRij[] }) {
           <p className={cn("flex flex-wrap items-center gap-3 text-sm", melding.fout && "text-destructive")}>
             {melding.tekst}
             {melding.terug && (
-              <button type="button" onClick={melding.terug} className="min-h-11 rounded-xl px-3 font-semibold text-messing hover:bg-secondary">
+              <button type="button" onClick={melding.terug} className="min-h-12 rounded-xl px-3 font-semibold text-messing hover:bg-secondary">
                 Ongedaan maken
               </button>
             )}
@@ -109,12 +109,12 @@ export function InklokLinks({ vestigingen }: { vestigingen: { id: string; naam: 
         });
       }}
     >
-      <h2 id="inklokken" className="ml-1 scroll-mt-20 text-[13px] font-semibold tracking-wider text-muted-foreground uppercase">
+      <h2 id="inklokken" className="scroll-mt-20 text-xl font-semibold">
         Inklokken: link naar Nostradamus
       </h2>
-      <div className="flex flex-col gap-4 rounded-2xl bg-card p-4">
+      <div className="flex flex-col gap-4 rounded-2xl bg-card p-4 sm:p-6">
         {vestigingen.map((v) => (
-          <div key={v.id} className="flex flex-col gap-1.5">
+          <div key={v.id} className="flex flex-col gap-2">
             <label htmlFor={`link-${v.id}`} className="text-sm text-muted-foreground">
               {v.naam}
             </label>

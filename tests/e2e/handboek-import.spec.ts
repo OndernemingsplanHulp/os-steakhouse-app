@@ -35,8 +35,8 @@ test("beheerder importeert een Word-handboek; manager ziet alleen zijn bereik", 
   };
 
   await logIn(page, "beheerder");
-  await page.goto("/handboek");
-  await page.getByRole("link", { name: "Handboek importeren uit Word" }).click();
+  await page.goto("/beheer/handboek");
+  await page.getByRole("link", { name: "Importeren" }).click();
   await expect(page.getByRole("heading", { name: "Handboek importeren" })).toBeVisible();
 
   await page.getByLabel("Word-bestand (.docx)").setInputFiles(bestand);
@@ -86,12 +86,21 @@ test("beheerder importeert een Word-handboek; manager ziet alleen zijn bereik", 
   // De Heiloo-pagina bestaat (gepubliceerd), maar een manager van Heerhugowaard vindt hem niet.
   await page.goto(`/handboek/zoeken?q=${encodeURIComponent(`E2E testinstructie ${p}`)}`);
   await expect(page.getByRole("link", { name: /E2E testinstructie/ })).toHaveCount(0);
-  await page.goto("/handboek");
-  await expect(page.getByRole("link", { name: "Handboek importeren uit Word" })).toHaveCount(0);
+  await page.goto("/beheer/handboek");
+  await expect(page.getByRole("link", { name: "Importeren" })).toHaveCount(0);
   await page.goto("/beheer/handboek/importeren");
   await expect(page.getByRole("heading", { name: "Handboek importeren" })).toHaveCount(0);
   const api = await page.request.post("/api/handboek/import", {
     multipart: { stap: "voorbeeld", keuzes: "{}", bestand },
   });
   expect(api.status()).toBe(403);
+  await logUit(page);
+
+  // Opruimen: andere tests gaan ervan uit dat het testhoofdstuk het eerste is.
+  await logIn(page, "beheerder");
+  await page.goto("/beheer/handboek/hoofdstukken");
+  const regel = page.getByRole("list", { name: "Hoofdstukken", exact: true }).getByRole("listitem").filter({ hasText: hoofdstuk });
+  await regel.getByRole("button", { name: "Verwijderen" }).click();
+  await page.getByRole("button", { name: "Ja, verwijderen" }).click();
+  await expect(regel).toHaveCount(0);
 });

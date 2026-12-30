@@ -23,22 +23,22 @@ export function Startkaart({
   const inhoud = (
     <>
       <span
-        className={cn("mb-2 text-messing [&_svg]:size-7 sm:mb-2.5 sm:[&_svg]:size-8", !href && "opacity-45")}
+        className={cn("mb-2 text-messing [&_svg]:size-7 sm:mb-3 sm:[&_svg]:size-8", !href && "opacity-45")}
         aria-hidden
       >
         {icoon}
       </span>
       <h2 className="text-base font-semibold sm:text-xl">{titel}</h2>
-      <span className="max-w-[34ch] text-[13px] leading-snug text-muted-foreground sm:text-[15px]">{uitleg}</span>
+      <span className="max-w-[34ch] text-xs leading-snug text-muted-foreground sm:text-sm">{uitleg}</span>
       {!href && (
-        <span className="absolute top-2 right-2 rounded-full border border-border px-2 py-px text-[11px] text-muted-foreground sm:top-3.5 sm:right-3.5 sm:px-2.5 sm:text-xs">
+        <span className="absolute top-2 right-2 rounded-full border border-border px-2 py-px text-xs text-muted-foreground sm:top-3 sm:right-3">
           Binnenkort
         </span>
       )}
     </>
   );
   const basis =
-    "relative flex h-full min-h-37 flex-col items-center justify-center gap-1 rounded-2xl bg-card px-2.5 py-4 text-center sm:rounded-[20px] sm:gap-1.5 sm:px-6 sm:py-5";
+    "relative flex h-full min-h-37 flex-col items-center justify-center gap-1 rounded-2xl bg-card px-3 py-4 text-center sm:gap-2 sm:px-6 sm:py-6";
   if (!href) {
     return (
       <div className={basis} aria-disabled="true" data-testid="tegel">
@@ -56,7 +56,7 @@ export function Startkaart({
 /** Inklokken in Nostradamus (SPEC §10.4): zwart met gouden rand, opent een nieuw tabblad. Zonder href: "Binnenkort". */
 export function InklokKnop({ href, vestiging }: { href?: string; vestiging?: string }) {
   const basis =
-    "inline-flex h-12 w-full items-center justify-center gap-2.5 rounded-xl border-[1.5px] border-messing px-6 font-semibold text-messing sm:w-auto";
+    "inline-flex h-12 w-full items-center justify-center gap-3 rounded-xl border-[1.5px] border-messing px-6 font-semibold text-messing sm:w-auto";
   const icoon = <Clock aria-hidden className="size-5" strokeWidth={2} />;
   if (!href) {
     return (

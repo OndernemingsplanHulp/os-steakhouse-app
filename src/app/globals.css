@@ -29,10 +29,15 @@
   --color-waarschuwing: var(--waarschuwing);
   --color-succes: var(--succes);
   --color-zijbalk: var(--zijbalk);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
+  /* Vaste maten (docs/ontwerp/STIJLREGELS.md): knop, veld en rij 12; kaart en tegel 16 (2xl). */
+  --radius-sm: 6px;
+  --radius-md: 8px;
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-xl: var(--radius);
+  --radius-2xl: 16px;
+  /* Letters: 13 label, 14 bijschrift (sm), 16 tekst (base), 17 tegel, 20 blokkop (xl); paginatitel 28/34. */
+  --text-xs: 0.8125rem;
+  --text-lg: 1.0625rem;
 }
 
 :root {
@@ -61,7 +66,14 @@
   --zijbalk: #161616;
   --input: #3d3d3d;
   --ring: #b08d57;
-  --radius: 0.625rem;
+  --radius: 0.75rem;
+  /* Hoogte van de vaste bovenbalk. */
+  --balk: 4rem;
+}
+@media (min-width: 640px) {
+  :root {
+    --balk: 4.5rem;
+  }
 }
 
 @layer base {

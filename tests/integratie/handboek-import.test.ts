@@ -20,6 +20,7 @@ import {
 } from "@/modules/handboek/import/service";
 import {
   hoofdstukMetPaginas,
+  paginaBeheer,
   paginaWeergave,
   publiceer,
   slaPaginaOp,
@@ -30,10 +31,10 @@ import { maakDocx, NEP_PNG, type Blok } from "../helpers/docx";
 
 const opslag: Opslag & { bestanden: Map<string, Uint8Array> } = {
   bestanden: new Map(),
-  async bewaar(s, d) {
+  async bewaar(_tx, s, d) {
     this.bestanden.set(s, d);
   },
-  async lees(s) {
+  async lees(_tx, s) {
     return this.bestanden.get(s)!;
   },
 };
@@ -231,15 +232,15 @@ describe("eerste import", () => {
     expect((await paginaOpTitel("Testpagina Heiloo en Heerhugowaard"))!.vestigingId).toBeNull();
 
     // Inhoud: tussenkop (Kop 3 → kop niveau 2), lijst, tabel en afbeelding uit onze opslag.
-    const w = await paginaWeergave(b.beheerder, algemeen!.id);
+    const w = await paginaBeheer(b.beheerder, algemeen!.id);
     const json = JSON.stringify(w!.versie.inhoud);
     expect(
       w!.versie.inhoud.content!.some((n) => n.type === "heading" && n.attrs?.level === 2),
     ).toBe(true);
     expect(json).toContain('"bulletList"');
-    const tabel = await paginaWeergave(b.beheerder, (await paginaOpTitel("Testpagina tabel"))!.id);
+    const tabel = await paginaBeheer(b.beheerder, (await paginaOpTitel("Testpagina tabel"))!.id);
     expect(JSON.stringify(tabel!.versie.inhoud)).toContain('"table"');
-    const heiloo = await paginaWeergave(
+    const heiloo = await paginaBeheer(
       b.beheerder,
       (await paginaOpTitel("Testinstructie sauzen – Heiloo"))!.id,
     );
@@ -327,7 +328,7 @@ describe("herimport", () => {
   beforeAll(async () => {
     const p = (await paginaOpTitel("Testpagina sluiten Heerhugowaard"))!;
     sluiten = p.id;
-    const w = await paginaWeergave(b.beheerder, p.id);
+    const w = await paginaBeheer(b.beheerder, p.id);
     await slaPaginaOp(b.beheerder, p.id, {
       titel: p.titel,
       inhoud: {
@@ -371,7 +372,7 @@ describe("herimport", () => {
 
     // Iemand wijzigt intussen een pagina die de import zou bijwerken.
     const bakken = (await paginaOpTitel("Testpagina bakken"))!;
-    const w = await paginaWeergave(b.beheerder, bakken.id);
+    const w = await paginaBeheer(b.beheerder, bakken.id);
     await slaPaginaOp(b.beheerder, bakken.id, {
       titel: bakken.titel,
       inhoud: w!.versie.inhoud,
@@ -412,7 +413,7 @@ describe("herimport", () => {
     const geschiedenis = await versies(b.beheerder, bakken.id);
     expect(geschiedenis.versies[0]!.bron).toBe("import");
     // Conflict overgeslagen: de aanpassing in de app blijft de laatste versie.
-    const s = await paginaWeergave(b.beheerder, sluiten);
+    const s = await paginaBeheer(b.beheerder, sluiten);
     expect(JSON.stringify(s!.versie.inhoud)).toContain("Aangepast in de app.");
     // Verplaatst: tabelpagina hangt nu onder het tweede hoofdstuk, zelfde pagina.
     const tabel = (await paginaOpTitel("Testpagina tabel"))!;
@@ -429,7 +430,7 @@ describe("herimport", () => {
     expect(tabel.hoofdstukId).toBe(balie.id);
     // Hernoemd (gekoppeld na twijfel): zelfde pagina, nieuwe versie met nieuwe titel.
     const hernoemd = await paginaOpTitel("Testpagina wordt hernoemd");
-    const w = await paginaWeergave(b.beheerder, hernoemd!.id);
+    const w = await paginaBeheer(b.beheerder, hernoemd!.id);
     expect(w!.versie.titel).toBe("Testpagina is hernoemd");
 
     // Publiceren pakt alleen import-concepten; de in-app-wijziging van "sluiten" niet.
@@ -437,8 +438,8 @@ describe("herimport", () => {
     expect(
       JSON.stringify((await paginaWeergave(b.managerHhw, bakken.id))!.versie.inhoud),
     ).toContain("vier minuten");
-    // De manager HHW mag "sluiten" wijzigen en ziet dus de laatste versie: nog een concept.
-    const s2 = (await paginaWeergave(b.managerHhw, sluiten))!;
+    // De manager HHW mag "sluiten" wijzigen en ziet in Beheer dus de laatste versie: nog een concept.
+    const s2 = (await paginaBeheer(b.managerHhw, sluiten))!;
     expect(s2.isConcept).toBe(true);
     expect(JSON.stringify(s2.versie.inhoud)).toContain("Aangepast in de app.");
 
@@ -501,7 +502,7 @@ describe("publiceren na import", () => {
     const p = (await paginaOpTitel("Testpagina nieuw"))!;
     expect(p.gepubliceerdeVersieId).not.toBeNull();
     // Gewone publicatiefunctie blijft werken op geïmporteerde pagina's.
-    const w = await paginaWeergave(b.beheerder, p.id);
+    const w = await paginaBeheer(b.beheerder, p.id);
     await publiceer(b.beheerder, p.id, w!.versie.id, true);
   });
 });

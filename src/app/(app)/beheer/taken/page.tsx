@@ -46,7 +46,7 @@ export default async function TakenBeheer({ searchParams }: PageProps<"/beheer/t
   return (
     <>
       <Werkbalk terug="/beheer" titel="Beheer taken & checklists" />
-      <Inhoudsvlak smal>
+      <Inhoudsvlak>
         <Paginakop
           titel="Taken & checklists"
           onder={
@@ -63,7 +63,7 @@ export default async function TakenBeheer({ searchParams }: PageProps<"/beheer/t
                 href={`/beheer/taken?vestiging=${v.code.toLowerCase()}`}
                 aria-current={v.id === keuze.id ? "page" : undefined}
                 className={cn(
-                  "flex min-h-11 items-center rounded-xl px-4 text-[15px] text-muted-foreground",
+                  "flex min-h-12 items-center rounded-xl px-4 text-sm text-muted-foreground",
                   v.id === keuze.id && "bg-secondary font-semibold text-foreground shadow-[inset_0_-2px_0_var(--messing)]",
                 )}
               >

@@ -26,7 +26,7 @@ export default async function RegistratieBeheer() {
   return (
     <>
       <Werkbalk terug="/beheer" titel="Beheer registraties" />
-      <Inhoudsvlak smal>
+      <Inhoudsvlak>
         <Paginakop
           titel="Formulieren"
           onder={

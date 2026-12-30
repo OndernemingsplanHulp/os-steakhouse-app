@@ -28,7 +28,7 @@ export function HerstelKnop({
           start(async () => {
             const res = await herstelActie(paginaId, versieId);
             if (!res.ok) return setFout(res.fout);
-            router.push(`/handboek/pagina/${paginaId}`);
+            router.push(`/beheer/handboek/pagina/${paginaId}`);
             router.refresh();
           })
         }

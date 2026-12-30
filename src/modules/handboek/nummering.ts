@@ -11,7 +11,8 @@ import { normaliseer } from "./import/tekst";
 export type NummerHoofdstuk = { id: string; naam: string };
 export type NummerPagina = { id: string; hoofdstukId: string; titel: string; vestigingNaam: string | null };
 
-const ZONDER_NUMMER = new Set(["leeswijzer"]);
+/** De Leeswijzer is het begin van het handboek en krijgt geen nummer. */
+export const isLeeswijzer = (hoofdstukNaam: string) => normaliseer(hoofdstukNaam) === "leeswijzer";
 
 /** Onderwerp van een vestigingspagina: de titel zonder " – Vestiging". */
 function onderwerp(p: NummerPagina): string | null {
@@ -26,7 +27,7 @@ export function nummering(hoofdstukken: readonly NummerHoofdstuk[], paginas: rea
   const nummers = new Map<string, string>();
   let h = 0;
   for (const hfd of hoofdstukken) {
-    if (ZONDER_NUMMER.has(normaliseer(hfd.naam))) continue;
+    if (isLeeswijzer(hfd.naam)) continue;
     const hn = `${++h}`;
     nummers.set(hfd.id, hn);
     // Per onderwerp: nummer en hoeveel vestigingspagina's al genummerd zijn.

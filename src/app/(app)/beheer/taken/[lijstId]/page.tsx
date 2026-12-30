@@ -18,7 +18,7 @@ export default async function LijstBeheren({ params }: PageProps<"/beheer/taken/
   return (
     <>
       <Werkbalk terug={`/beheer/taken${l.vestigingCode ? `?vestiging=${l.vestigingCode.toLowerCase()}` : ""}`} titel={`Beheer · ${l.naam}`} />
-      <Inhoudsvlak>
+      <Inhoudsvlak breed>
         <Paginakop
           titel={l.naam}
           onder={

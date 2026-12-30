@@ -21,7 +21,7 @@ export function Tegel({
   extern?: boolean;
 }) {
   const basis =
-    "flex h-full min-h-22 items-center gap-4 rounded-2xl bg-card px-6 py-3 text-left text-[17px] font-semibold transition-colors";
+    "flex h-full min-h-22 items-center gap-4 rounded-2xl bg-card px-4 py-4 text-left text-lg font-semibold transition-colors sm:px-6";
   const inhoud = (
     <>
       <span className="text-messing [&_svg]:size-7" aria-hidden>
@@ -65,7 +65,7 @@ export function Tegel({
 export function Tegels({ label, children }: { label: string; children: ReactNode }) {
   return (
     <nav aria-label={label}>
-      <ul className="grid grid-cols-[repeat(auto-fit,minmax(15.5rem,1fr))] gap-3.5">{children}</ul>
+      <ul className="grid grid-cols-[repeat(auto-fit,minmax(15.5rem,1fr))] gap-4">{children}</ul>
     </nav>
   );
 }

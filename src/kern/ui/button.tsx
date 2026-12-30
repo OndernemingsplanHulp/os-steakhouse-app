@@ -20,11 +20,11 @@ const buttonVariants = cva(
         /** Werkbalk (Apple-stijl): icoon of tekst in goud, zonder rand. */
         werkbalk: "text-messing hover:bg-card aria-expanded:bg-card",
         /** Hoofdactie in de werkbalk als tekstknop, bijv. "Wijzig". */
-        tekst: "px-3 text-[17px] font-semibold text-messing hover:bg-card",
+        tekst: "text-lg max-sm:px-2 sm:px-3 font-semibold text-messing hover:bg-card",
       },
       size: {
         default:
-          "h-12 gap-2 px-5 text-base has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
+          "h-12 gap-2 px-6 text-base has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
         xs: "h-6 gap-1 rounded-[min(var(--radius-md),10px)] px-2 text-xs in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3",
         sm: "h-7 gap-1 rounded-[min(var(--radius-md),12px)] px-2.5 text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5",
         lg: "h-14 gap-2 px-6 text-lg has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",

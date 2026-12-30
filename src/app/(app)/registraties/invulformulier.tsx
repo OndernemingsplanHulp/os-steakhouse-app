@@ -5,10 +5,11 @@
  * server rekent bij afronden zelf opnieuw.
  */
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { BevestigKnop } from "@/kern/ui/bevestig-knop";
 import { Button } from "@/kern/ui/button";
 import { useGehydrateerd } from "@/kern/ui/gehydrateerd";
+import { useVerlaatWaarschuwing } from "@/kern/ui/verlaten";
 import type { Definitie, Waarde, Waarden } from "@/modules/registraties/definitie";
 import { bereken } from "@/modules/registraties/rekenen";
 import { rondAfActie, slaConceptOpActie, verwijderConceptActie } from "./acties";
@@ -18,7 +19,6 @@ import { tijd } from "./weergave";
 type Props = {
   basisUrl: string;
   vestigingId: string;
-  vestigingNaam: string;
   formulierId: string;
   versieId: string;
   rekenmodel: string | null;
@@ -45,12 +45,7 @@ export function Invulformulier(p: Props) {
   );
 
   // Waarschuwen bij weggaan met niet-opgeslagen wijzigingen.
-  useEffect(() => {
-    if (!gewijzigd) return;
-    const h = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener("beforeunload", h);
-    return () => window.removeEventListener("beforeunload", h);
-  }, [gewijzigd]);
+  useVerlaatWaarschuwing(gewijzigd);
 
   const zet = (sleutel: string, w: Waarde | undefined) => {
     setWaarden((oud) => {
@@ -99,33 +94,25 @@ export function Invulformulier(p: Props) {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid gap-4 rounded-2xl bg-card p-5 sm:grid-cols-2">
-        <div>
-          <label htmlFor="datum" className="mb-1.5 block text-base">
-            Datum
-          </label>
-          <input
-            id="datum"
-            type="date"
-            disabled={!klaar}
-            max={p.vandaag}
-            value={p.datum}
-            onChange={(e) => kiesDatum(e.target.value)}
-            className="h-12 w-full rounded-lg border border-input bg-background px-3 text-base [color-scheme:dark]"
-          />
-        </div>
-        <div>
-          <p className="mb-1.5 text-base">Vestiging</p>
-          <p className="flex h-12 items-center rounded-lg bg-secondary px-3 text-muted-foreground">{p.vestigingNaam}</p>
-        </div>
+      <div className="flex items-center justify-between gap-4 rounded-2xl bg-card p-4 sm:p-6">
+        <label htmlFor="datum">Datum</label>
+        <input
+          id="datum"
+          type="date"
+          disabled={!klaar}
+          max={p.vandaag}
+          value={p.datum}
+          onChange={(e) => kiesDatum(e.target.value)}
+          className="h-12 w-52 min-w-0 rounded-lg border border-input bg-background px-3 text-base [color-scheme:dark]"
+        />
       </div>
 
       <fieldset disabled={!klaar} className="contents">
         <FormulierVelden definitie={p.definitie} waarden={waarden} zet={zet} uitkomsten={uitkomsten} meldingen={meldingen} namen={p.namen} />
       </fieldset>
 
-      <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center gap-3 border-t border-border bg-background/95 px-4 py-3 backdrop-blur sm:-mx-12 sm:px-12">
-        <p className="min-w-0 flex-1 text-sm text-muted-foreground" aria-live="polite">
+      <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center gap-3 border-t border-border bg-background/95 px-4 py-3 backdrop-blur sm:-mx-8 sm:px-8">
+        <p className="min-w-0 flex-1 text-sm text-muted-foreground max-sm:basis-full" aria-live="polite">
           {fout ? (
             <span role="alert" className="text-destructive">
               {fout}

@@ -23,7 +23,7 @@ export function AfvinkSchakelaar({ lijstId, aan }: { lijstId: string; aan: boole
             router.refresh();
           })
         }
-        className={cn("flex min-h-12 items-center gap-2.5 text-sm", aan ? "text-foreground" : "text-muted-foreground")}
+        className={cn("flex min-h-12 items-center gap-3 text-sm", aan ? "text-foreground" : "text-muted-foreground")}
       >
         <span className={cn("relative h-6 w-10 rounded-full border border-border bg-secondary transition-colors", aan && "border-messing bg-messing")}>
           <span className={cn("absolute top-0.5 left-0.5 size-[18px] rounded-full bg-muted-foreground transition-transform", aan && "translate-x-4 bg-background")} />

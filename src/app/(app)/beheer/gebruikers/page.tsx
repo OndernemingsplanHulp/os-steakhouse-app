@@ -23,7 +23,7 @@ export default async function Gebruikers() {
   return (
     <>
       <Werkbalk terug="/beheer" titel="Beheer gebruikers" />
-      <Inhoudsvlak smal>
+      <Inhoudsvlak>
         <Paginakop titel="Gebruikers" onder={<p className="text-muted-foreground">Een manager ziet alleen de eigen vestiging. Een beheerder ziet en wijzigt alles.</p>} />
         <NieuweGebruiker vestigingen={data.vestigingen} />
         <ul aria-label="Gebruikers" className="overflow-hidden rounded-2xl bg-card">

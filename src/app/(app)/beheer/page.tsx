@@ -2,7 +2,7 @@ import Link from "next/link";
 import { BookOpen, ChevronRight, CircleAlert, ClipboardList, LayoutGrid, ListChecks, Users, type LucideIcon } from "lucide-react";
 import { vereisGebruiker } from "@/kern/auth/sessie";
 import { gebruikersOverzicht } from "@/kern/gebruikers/service";
-import { isBeheerder, magIetsBeheren } from "@/kern/rechten";
+import { isBeheerder, kan, magIetsBeheren } from "@/kern/rechten";
 import { mijnToewijzingen } from "@/kern/rechten/eigen";
 import { startscherm, tegelBeheer, TEGELS, type Tegel } from "@/kern/tegels";
 import { Inhoudsvlak, Paginakop } from "@/kern/ui/kop";
@@ -89,12 +89,16 @@ export default async function Beheer() {
               ...(wachtend > 0 ? [`${wachtend} zonder wachtwoord`] : []),
             ],
           },
+        ]
+      : []),
+    ...(beheerder || kan(toewijzingen, "startscherm.ordenen", null)
+      ? [
           {
             href: "/beheer/startscherm",
             icoon: LayoutGrid,
             titel: "Startscherm",
-            uitleg: "Tegels per rol tonen of verbergen; link voor Inklokken per vestiging",
-            tellers: [
+            uitleg: beheerder ? "Volgorde en zichtbaarheid van de tegels; link voor Inklokken per vestiging" : "Volgorde van de tegels van je vestiging",
+            tellers: !beheerder ? [] : [
               `${tegelInst?.tegels.filter((t) => t.verborgenVoor.length > 0).length ?? 0} van ${TEGELS.length} tegels verborgen voor een rol`,
               `Inklokken: ${inklokken.length} ${inklokken.length === 1 ? "link" : "links"}`,
             ],
@@ -122,14 +126,14 @@ export default async function Beheer() {
   return (
     <>
       <Werkbalk terug="/" titel="Beheer" />
-      <Inhoudsvlak smal>
+      <Inhoudsvlak>
         <Paginakop
           titel="Beheer"
           onder={<p className="text-muted-foreground">{beheerder ? "Alle vestigingen." : "Alleen je eigen vestiging."} Kies wat je wilt aanpassen.</p>}
         />
         {aandacht.length > 0 && (
-          <section aria-labelledby="aandacht" className="flex flex-col gap-2">
-            <h2 id="aandacht" className="ml-1 text-[13px] font-semibold tracking-wider text-muted-foreground uppercase">
+          <section aria-labelledby="aandacht" className="mt-2 flex flex-col gap-3">
+            <h2 id="aandacht" className="text-xl font-semibold">
               Aandacht nodig
             </h2>
             <ul className="overflow-hidden rounded-2xl border border-waarschuwing/30 bg-card">
@@ -150,7 +154,7 @@ export default async function Beheer() {
             <li key={k.href}>
               <Link
                 href={k.href}
-                className="flex min-h-22 items-center gap-4 rounded-2xl bg-card px-5 py-4 hover:bg-secondary focus-visible:ring-3 focus-visible:ring-ring/60 focus-visible:outline-none"
+                className="flex min-h-22 items-center gap-4 rounded-2xl bg-card px-4 sm:px-6 py-4 hover:bg-secondary focus-visible:ring-3 focus-visible:ring-ring/60 focus-visible:outline-none"
               >
                 <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-messing/15 text-messing">
                   <k.icoon aria-hidden className="size-6" />
@@ -158,9 +162,9 @@ export default async function Beheer() {
                 <span className="flex min-w-0 flex-1 flex-col gap-1">
                   <span className="text-lg font-semibold">{k.titel}</span>
                   <span className="text-sm text-muted-foreground">{k.uitleg}</span>
-                  <span className="mt-1 flex flex-wrap gap-1.5">
+                  <span className="mt-1 flex flex-wrap gap-2">
                     {k.tellers.map((t) => (
-                      <span key={t} className="rounded-full border border-border px-2.5 py-0.5 text-[13px] text-muted-foreground">
+                      <span key={t} className="rounded-full border border-border px-3 py-0.5 text-xs text-muted-foreground">
                         {t}
                       </span>
                     ))}

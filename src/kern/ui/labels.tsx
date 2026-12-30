@@ -5,7 +5,7 @@ export function BereikLabel({ vestigingNaam, className }: { vestigingNaam: strin
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center rounded-md border px-2 py-0.5 text-xs font-medium",
+        "inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-xs font-medium",
         vestigingNaam ? "border-messing/70 text-messing" : "border-border text-muted-foreground",
         className,
       )}
@@ -27,7 +27,7 @@ export function StatusLabel({ status }: { status: keyof typeof STATUS_STIJL }) {
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center rounded-md border border-dashed px-2 py-0.5 text-xs font-medium",
+        "inline-flex shrink-0 items-center rounded-full border border-dashed px-2 py-0.5 text-xs font-medium",
         STATUS_STIJL[status],
       )}
     >

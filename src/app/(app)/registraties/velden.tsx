@@ -11,12 +11,15 @@ import {
   coupureNaam,
   euro,
   leesBedrag,
+  leesBestuurder,
+  type Bestuurder,
   type Definitie,
   type Veld,
   type Waarde,
   type Waarden,
 } from "@/modules/registraties/definitie";
 import { tellingTotaal } from "@/modules/registraties/rekenen";
+import { invoer, LijstInvoer } from "./lijst-invoer";
 
 type Aantal = { naam: string; aantal: number };
 type Notitie = { soort: string; tekst: string };
@@ -30,9 +33,6 @@ export type VeldenProps = {
   namen: string[];
 };
 
-const invoer =
-  "h-12 w-full min-w-0 rounded-lg border border-input bg-background px-3 text-base outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive";
-
 /** Alle secties als kaarten; op brede schermen staan "halve" secties naast elkaar. */
 export function FormulierVelden(p: VeldenProps) {
   return (
@@ -41,9 +41,9 @@ export function FormulierVelden(p: VeldenProps) {
         <section
           key={s.sleutel}
           aria-labelledby={`sectie-${s.sleutel}`}
-          className={cn("flex flex-col gap-4 rounded-2xl bg-card p-5", s.breedte === "vol" && "lg:col-span-2")}
+          className={cn("flex flex-col gap-4 rounded-2xl bg-card p-4 sm:p-6", s.breedte === "vol" && "lg:col-span-2")}
         >
-          <h2 id={`sectie-${s.sleutel}`} className="text-[17px] font-semibold">
+          <h2 id={`sectie-${s.sleutel}`} className="text-xl font-semibold">
             {s.titel}
           </h2>
           {s.velden.map((v) => (
@@ -133,15 +133,26 @@ function VeldInvoer({ veld: v, waarden, zet, uitkomsten, meldingen, namen }: Vel
           </label>
         </div>
       );
-    case "namen":
+    case "namen": {
+      const lijst = (w as string[]) ?? [];
       return (
         <div>
           {kop}
-          <NamenInvoer id={id} label={v.label} waarde={(w as string[]) ?? []} zet={set} namen={namen} knop="Naam" />
+          <LijstInvoer
+            id={id}
+            label={verplicht ? `${v.label} (verplicht)` : v.label}
+            wat="Naam"
+            items={lijst}
+            max={100}
+            voegToe={(n) => set([...lijst, n])}
+            verwijder={(i) => set(lijst.filter((_, j) => j !== i))}
+            suggesties={namen}
+          />
         </div>
       );
+    }
     case "voertuigen": {
-      const per = (w as Record<string, string[]>) ?? {};
+      const per = (w as Record<string, Bestuurder[]>) ?? {};
       return (
         <div>
           <p className="mb-2 text-sm text-muted-foreground">{v.label}</p>
@@ -152,22 +163,19 @@ function VeldInvoer({ veld: v, waarden, zet, uitkomsten, meldingen, namen }: Vel
           ) : (
             <ul className="flex flex-col">
               {v.voertuigen.map((auto) => (
-                <li key={auto} className="flex flex-wrap items-center gap-3 border-t border-border py-2 first:border-t-0">
-                  <span className="w-28 shrink-0 font-semibold">{auto}</span>
-                  <div className="min-w-0 flex-1">
-                    <NamenInvoer
-                      id={`${id}-${auto}`}
-                      label={`Bestuurder ${auto}`}
-                      waarde={per[auto] ?? []}
-                      zet={(n) => {
-                        const nieuw = { ...per, [auto]: n as string[] };
-                        if ((n as string[]).length === 0) delete nieuw[auto];
-                        set(nieuw);
-                      }}
-                      namen={namen}
-                      knop="Bestuurder"
-                    />
-                  </div>
+                <li key={auto} className="border-t border-border py-3 first:border-t-0">
+                  <p className="mb-2 font-semibold wrap-anywhere">{auto}</p>
+                  <BestuurdersInvoer
+                    id={`${id}-${auto}`}
+                    auto={auto}
+                    waarde={per[auto] ?? []}
+                    zet={(b) => {
+                      const nieuw = { ...per, [auto]: b };
+                      if (b.length === 0) delete nieuw[auto];
+                      set(nieuw);
+                    }}
+                    namen={namen}
+                  />
                 </li>
               ))}
             </ul>
@@ -264,7 +272,7 @@ function VeldInvoer({ veld: v, waarden, zet, uitkomsten, meldingen, namen }: Vel
     }
     case "instructie":
       return (
-        <div className="flex gap-3 rounded-xl border border-messing/40 bg-messing/10 px-4 py-3 text-[15px] leading-relaxed">
+        <div className="flex gap-3 rounded-xl border border-messing/40 bg-messing/10 px-4 py-3 text-sm leading-relaxed">
           <Info aria-hidden className="mt-0.5 size-5 shrink-0 text-messing" />
           <span>
             {v.label && <strong className="block">{v.label}</strong>}
@@ -277,7 +285,7 @@ function VeldInvoer({ veld: v, waarden, zet, uitkomsten, meldingen, namen }: Vel
 
 function Kop({ htmlFor, label, hint, verplicht }: { htmlFor: string; label: string; hint?: string; verplicht?: boolean }) {
   return (
-    <label htmlFor={htmlFor} className="mb-1.5 block">
+    <label htmlFor={htmlFor} className="mb-2 block">
       <span className="text-base">
         {label}
         {verplicht && <span aria-hidden className="text-messing"> *</span>}
@@ -345,82 +353,61 @@ function BedragInvoer({
   );
 }
 
-/** Lijst met namen als knoppen; toevoegen door te typen of uit eerder gebruikte namen te kiezen. */
-function NamenInvoer({
+/** Bestuurders van één voertuig; pas bij twee of meer verschijnen er tijden (niet verplicht). */
+function BestuurdersInvoer({
   id,
-  label,
+  auto,
   waarde,
   zet,
   namen,
-  knop,
 }: {
   id: string;
-  label: string;
-  waarde: string[];
-  zet: (w: string[]) => void;
+  auto: string;
+  waarde: Bestuurder[];
+  zet: (b: Bestuurder[]) => void;
   namen: string[];
-  knop: string;
 }) {
-  const [nieuw, setNieuw] = useState("");
-  const voegToe = (naam: string) => {
-    const n = naam.trim().slice(0, 80);
-    if (!n || waarde.some((x) => x.toLowerCase() === n.toLowerCase())) return setNieuw("");
-    zet([...waarde, n]);
-    setNieuw("");
-  };
-  const suggesties = namen.filter((n) => !waarde.includes(n));
+  const metTijden = waarde.length > 1;
+  const zetTijd = (i: number, welke: "van" | "tot", tijd: string) =>
+    zet(waarde.map((b, j) => (j === i ? { ...leesBestuurder(b), [welke]: tijd || undefined } : b)));
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      {waarde.map((n) => (
-        <span key={n} className="inline-flex min-h-11 items-center gap-1 rounded-full bg-secondary pr-1 pl-4 text-[15px]">
-          {n}
-          <button
-            type="button"
-            aria-label={`${n} verwijderen`}
-            onClick={() => zet(waarde.filter((x) => x !== n))}
-            className="grid size-9 place-items-center rounded-full text-muted-foreground hover:bg-background hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-          >
-            <X aria-hidden className="size-4" />
-          </button>
-        </span>
-      ))}
-      <span className="flex min-w-48 flex-1 items-center gap-2">
-        <input
-          id={id}
-          aria-label={label}
-          list={`${id}-lijst`}
-          className={cn(invoer, "h-11 flex-1")}
-          placeholder={`${knop}…`}
-          value={nieuw}
-          onChange={(e) => {
-            // Een gekozen suggestie direct toevoegen.
-            if (suggesties.includes(e.target.value) && (e.nativeEvent as InputEvent).inputType !== "insertText") {
-              voegToe(e.target.value);
-            } else setNieuw(e.target.value);
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              e.preventDefault();
-              voegToe(nieuw);
+    <LijstInvoer
+      id={id}
+      label={`Bestuurder ${auto}`}
+      wat={`Bestuurder ${auto}`}
+      items={waarde.map((b) => leesBestuurder(b).naam)}
+      max={30}
+      voegToe={(n) => zet([...waarde, n])}
+      verwijder={(i) => {
+        const rest = waarde.filter((_, j) => j !== i);
+        zet(rest.length > 1 ? rest : rest.map((b) => leesBestuurder(b).naam));
+      }}
+      suggesties={namen}
+      uitleg={metTijden ? "Meer dan één bestuurder: vul in wie wanneer reed (mag leeg blijven)." : undefined}
+      extra={
+        metTijden
+          ? (i) => {
+              const b = leesBestuurder(waarde[i]!);
+              return (
+                <div className="flex gap-3">
+                  {(["van", "tot"] as const).map((welke) => (
+                    <label key={welke} className="flex min-w-0 flex-1 items-center gap-2 text-sm text-muted-foreground">
+                      {welke === "van" ? "Van" : "Tot"}
+                      <input
+                        type="time"
+                        aria-label={`${welke === "van" ? "Van" : "Tot"}, ${b.naam}`}
+                        value={b[welke] ?? ""}
+                        onChange={(e) => zetTijd(i, welke, e.target.value)}
+                        className={cn(invoer, "px-2 text-foreground [color-scheme:dark] @lg:w-28")}
+                      />
+                    </label>
+                  ))}
+                </div>
+              );
             }
-          }}
-          autoComplete="off"
-        />
-        <button
-          type="button"
-          onClick={() => voegToe(nieuw)}
-          aria-label={`${knop} toevoegen`}
-          className="grid size-11 shrink-0 place-items-center rounded-lg border border-input text-messing hover:bg-secondary focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-        >
-          <Plus aria-hidden className="size-5" />
-        </button>
-        <datalist id={`${id}-lijst`}>
-          {suggesties.map((n) => (
-            <option key={n} value={n} />
-          ))}
-        </datalist>
-      </span>
-    </div>
+          : undefined
+      }
+    />
   );
 }
 
@@ -493,7 +480,7 @@ function AantallenInvoer({
         <button
           type="button"
           onClick={() => zet([...waarde, { naam: "", aantal: 1 }])}
-          className="mt-2 inline-flex min-h-11 items-center gap-2 rounded-full border border-dashed border-input px-4 text-[15px] text-muted-foreground hover:text-foreground"
+          className="mt-2 inline-flex min-h-12 items-center gap-2 rounded-full border border-dashed border-input px-4 text-sm text-muted-foreground hover:text-foreground"
         >
           <Plus aria-hidden className="size-4" /> Ander product
         </button>
@@ -526,7 +513,7 @@ function NotitiesInvoer({
                 aria-checked={n.soort === s}
                 onClick={() => wijzig(i, { soort: s })}
                 className={cn(
-                  "min-h-10 rounded-lg px-3 text-sm",
+                  "min-h-12 rounded-lg px-3 text-sm",
                   n.soort === s ? "bg-secondary font-semibold text-foreground" : "text-muted-foreground",
                 )}
               >
@@ -555,7 +542,7 @@ function NotitiesInvoer({
       <button
         type="button"
         onClick={() => zet([...waarde, { soort: veld.soorten[0]!, tekst: "" }])}
-        className="inline-flex min-h-11 items-center gap-2 self-start rounded-full border border-dashed border-input px-4 text-[15px] text-muted-foreground hover:text-foreground"
+        className="inline-flex min-h-12 items-center gap-2 self-start rounded-full border border-dashed border-input px-4 text-sm text-muted-foreground hover:text-foreground"
       >
         <Plus aria-hidden className="size-4" /> {veld.soorten.join(" of ")} toevoegen
       </button>

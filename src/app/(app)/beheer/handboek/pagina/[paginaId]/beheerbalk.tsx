@@ -1,10 +1,11 @@
 "use client";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { EyeOff, Send, Settings2, Trash2 } from "lucide-react";
+import { EyeOff, History, Pencil, Send, Settings2, Trash2 } from "lucide-react";
 import { verwijderHandboekActie } from "@/app/(app)/beheer/acties";
 import { BevestigKnop } from "@/kern/ui/bevestig-knop";
-import { Button } from "@/kern/ui/button";
+import { Button, buttonVariants } from "@/kern/ui/button";
 import { Label } from "@/kern/ui/label";
 import { StatusLabel } from "@/kern/ui/labels";
 import { Foutmelding } from "@/kern/ui/merk";
@@ -30,7 +31,7 @@ type Props = {
 
 /**
  * Beheerbalk boven een handboekpagina (wie de pagina mag wijzigen; acties worden server-side opnieuw gecontroleerd).
- * Wijzig en Versies staan in de werkbalk; hier status, publiceren en de minder gebruikte acties.
+ * Status, wijzigen, versies, publiceren en de minder gebruikte acties.
  */
 export function Beheerbalk(p: Props) {
   const router = useRouter();
@@ -53,7 +54,7 @@ export function Beheerbalk(p: Props) {
   return (
     <section
       aria-label="Beheer van deze pagina"
-      className="flex flex-col gap-3 rounded-2xl bg-card p-4"
+      className="flex flex-col gap-4 rounded-2xl bg-card p-4 sm:p-6"
     >
       <div className="flex flex-wrap items-center gap-3">
         <StatusLabel status={status} />
@@ -71,6 +72,12 @@ export function Beheerbalk(p: Props) {
             <Send aria-hidden /> Publiceren
           </Button>
         )}
+        <Link href={`/beheer/handboek/pagina/${p.paginaId}/bewerken`} className={buttonVariants({ variant: "outline" })}>
+          <Pencil aria-hidden /> Wijzig
+        </Link>
+        <Link href={`/beheer/handboek/pagina/${p.paginaId}/versies`} className={buttonVariants({ variant: "ghost" })}>
+          <History aria-hidden /> Versies
+        </Link>
         <Button
           variant="ghost"
           onClick={() => setPaneel(paneel === "instellingen" ? null : "instellingen")}
@@ -150,7 +157,7 @@ export function Beheerbalk(p: Props) {
               id="hoofdstukId"
               name="hoofdstukId"
               defaultValue={p.hoofdstukId}
-              className="h-12 rounded-lg border border-input bg-input/30 px-3 text-base"
+              className="h-12 rounded-xl border border-input bg-input/30 px-3 text-base"
             >
               {p.hoofdstukken.map((h) => (
                 <option key={h.id} value={h.id}>
@@ -165,7 +172,7 @@ export function Beheerbalk(p: Props) {
               id="bereik"
               name="bereik"
               defaultValue={p.vestigingId ?? "algemeen"}
-              className="h-12 rounded-lg border border-input bg-input/30 px-3 text-base"
+              className="h-12 rounded-xl border border-input bg-input/30 px-3 text-base"
             >
               {p.bereik.algemeen && <option value="algemeen">Algemeen (alle vestigingen)</option>}
               {p.bereik.vestigingen.map((v) => (

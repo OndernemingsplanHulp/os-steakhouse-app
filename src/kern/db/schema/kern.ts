@@ -28,6 +28,21 @@ export const startschermTegel = pgTable("startscherm_tegel", {
   gewijzigdOp: timestamp({ withTimezone: true }).notNull().defaultNow(),
 });
 
+/**
+ * Volgorde van de tegels op het startscherm, per vestiging (besluit eigenaar 2026-12-30). NULL = voor
+ * wie bij meer vestigingen hoort (beheerders). Geen rij = standaardvolgorde.
+ */
+export const startschermVolgorde = pgTable(
+  "startscherm_volgorde",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    vestigingId: uuid().references(() => vestiging.id),
+    volgorde: text().array().notNull(),
+    gewijzigdOp: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [unique("startscherm_volgorde_vestiging_uniek").on(t.vestigingId).nullsNotDistinct()],
+);
+
 export const gebruikerRol = pgTable(
   "gebruiker_rol",
   {

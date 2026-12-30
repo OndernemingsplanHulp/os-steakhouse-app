@@ -1,14 +1,15 @@
 /**
  * Tegels van het startscherm (SPEC §13.29): de beheerder kiest per tegel voor welke rollen hij
  * verborgen is. Verbergen beperkt alleen: een verborgen onderdeel is voor die rol ook dicht
- * (pagina's, acties en downloads). De beheerder ziet altijd alles. Alleen de beheerder stelt in.
+ * (pagina's, acties en downloads). De beheerder ziet altijd alles. Alleen de beheerder stelt dat in.
+ * De volgorde van de tegels stelt een manager in voor de eigen vestiging en een beheerder voor alle.
  */
 import "server-only";
-import { asc, eq, inArray } from "drizzle-orm";
+import { asc, eq, inArray, isNull } from "drizzle-orm";
 import { z } from "zod";
-import { startschermTegel, vestiging } from "@/kern/db/schema";
+import { startschermTegel, startschermVolgorde, vestiging } from "@/kern/db/schema";
 import { withGebruiker, type Tx } from "@/kern/db/withGebruiker";
-import { GeenToegangFout, isBeheerder, type Rol, type RolToewijzing } from "@/kern/rechten";
+import { GeenToegangFout, isBeheerder, kan, vereisRecht, type Rol, type RolToewijzing } from "@/kern/rechten";
 import { rolToewijzingen } from "@/kern/rechten/toewijzingen";
 
 export const TEGELS = ["inklokken", "handboek", "taken", "registraties"] as const;
@@ -19,6 +20,16 @@ export const TEGEL_NAAM: Record<Tegel, string> = {
   taken: "Taken & checklists",
   registraties: "Registraties",
 };
+/** Tegels met een plek in de volgorde (Inklokken staat vast bovenaan). Dit is ook de standaardvolgorde. */
+export const ORDENBAAR = ["handboek", "taken", "registraties", "financieel"] as const;
+export type Ordenbaar = (typeof ORDENBAAR)[number];
+const ORDENBAAR_NAAM: Record<Ordenbaar, string> = { handboek: "Handboek", taken: "Taken & checklists", registraties: "Registraties", financieel: "Financieel dashboard" };
+
+/** Bewaarde volgorde, zonder onbekende of dubbele tegels en aangevuld met wat ontbreekt. */
+function volledig(volgorde: readonly string[] = []): Ordenbaar[] {
+  return [...new Set([...volgorde, ...ORDENBAAR])].filter((k): k is Ordenbaar => (ORDENBAAR as readonly string[]).includes(k));
+}
+
 /** Rollen waarvoor je een tegel kunt verbergen (de beheerder ziet altijd alles). */
 export const VERBERGBARE_ROLLEN = ["vestigingsmanager", "medewerker"] as const satisfies readonly Rol[];
 
@@ -53,7 +64,7 @@ export async function magOnderdeel(gebruikerId: string, tegel: Tegel): Promise<b
   );
 }
 
-/** Startscherm: zichtbare tegels en de Nostradamus-links van de eigen vestigingen. */
+/** Startscherm: zichtbare tegels, hun volgorde en de Nostradamus-links van de eigen vestigingen. */
 export async function startscherm(gebruikerId: string) {
   return withGebruiker(gebruikerId, async (tx) => {
     const tegels = await zichtbareTegels(tx, gebruikerId);
@@ -67,7 +78,15 @@ export async function startscherm(gebruikerId: string) {
             .orderBy(asc(vestiging.naam))
         ).flatMap((v) => (v.url ? [{ naam: v.naam, url: v.url }] : []))
       : [];
-    return { tegels, inklokken };
+    // Eén vestiging: de volgorde van die vestiging; anders (beheerder) die voor alle vestigingen.
+    const t = await rolToewijzingen(tx, gebruikerId);
+    const eigen = [...new Set(t.map((x) => x.vestigingId))];
+    const van = eigen.length === 1 ? eigen[0]! : null;
+    const [rij] = await tx
+      .select({ volgorde: startschermVolgorde.volgorde })
+      .from(startschermVolgorde)
+      .where(van ? eq(startschermVolgorde.vestigingId, van) : isNull(startschermVolgorde.vestigingId));
+    return { tegels, inklokken, volgorde: volledig(rij?.volgorde) };
   });
 }
 
@@ -120,6 +139,46 @@ export async function zetNostradamusLinks(gebruikerId: string, invoer: { vestigi
     const bestaand = await tx.select({ id: vestiging.id }).from(vestiging).where(inArray(vestiging.id, i.map((x) => x.vestigingId)));
     if (bestaand.length !== new Set(i.map((x) => x.vestigingId)).size) throw new GeenToegangFout();
     for (const x of i) await tx.update(vestiging).set({ nostradamusUrl: x.url || null }).where(eq(vestiging.id, x.vestigingId));
+    return null;
+  });
+}
+
+// ---------------------------------------------------------------- volgorde (manager: eigen vestiging)
+
+/** Volgordes die deze gebruiker mag aanpassen; leeg = geen recht. Verborgen tegels noemen we niet. */
+export async function volgordeBeheer(gebruikerId: string) {
+  return withGebruiker(gebruikerId, async (tx) => {
+    const t = await rolToewijzingen(tx, gebruikerId);
+    const beheerder = isBeheerder(t);
+    const vestigingen = (
+      await tx.select({ id: vestiging.id, naam: vestiging.naam }).from(vestiging).where(eq(vestiging.actief, true)).orderBy(asc(vestiging.naam))
+    ).filter((v) => kan(t, "startscherm.ordenen", v.id));
+    const rijen = await tx.select().from(startschermVolgorde);
+    const zichtbaar = await zichtbareTegels(tx, gebruikerId);
+    const voor = (vestigingId: string | null, naam: string) => ({
+      vestigingId,
+      naam,
+      tegels: volledig(rijen.find((r) => r.vestigingId === vestigingId)?.volgorde)
+        // Financieel dashboard is er alleen voor beheerders.
+        .filter((k) => (k === "financieel" ? vestigingId === null : zichtbaar.has(k)))
+        .map((k) => ({ sleutel: k, naam: ORDENBAAR_NAAM[k] })),
+    });
+    return [...vestigingen.map((v) => voor(v.id, v.naam)), ...(beheerder ? [voor(null, "Beheerders")] : [])];
+  });
+}
+
+const volgordeInvoer = z.object({ vestigingId: z.uuid().nullable(), volgorde: z.array(z.enum(ORDENBAAR)).min(1).max(ORDENBAAR.length) });
+
+export async function zetVolgorde(gebruikerId: string, invoer: z.input<typeof volgordeInvoer>) {
+  const i = volgordeInvoer.parse(invoer);
+  const volgorde = volledig(i.volgorde);
+  return withGebruiker(gebruikerId, async (tx) => {
+    if (i.vestigingId) vereisRecht(await rolToewijzingen(tx, gebruikerId), "startscherm.ordenen", i.vestigingId);
+    else await vereisBeheerder(tx, gebruikerId);
+    await tx
+      .insert(startschermVolgorde)
+      .values({ vestigingId: i.vestigingId, volgorde })
+      .onConflictDoUpdate({ target: startschermVolgorde.vestigingId, set: { volgorde, gewijzigdOp: new Date() } });
     return null;
   });
 }
