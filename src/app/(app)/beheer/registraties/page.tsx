@@ -18,7 +18,7 @@ export default async function RegistratieBeheer({ searchParams }: PageProps<"/be
   if (!data.magAlgemeen && data.vestigingen.length === 0) {
     return (
       <>
-        <Werkbalk terug="/beheer" titel="Beheer – Registraties" />
+        <Werkbalk app="/registraties" terug="/beheer" titel="Registraties" />
         <NietGevonden />
       </>
     );
@@ -71,7 +71,7 @@ export default async function RegistratieBeheer({ searchParams }: PageProps<"/be
 
   return (
     <>
-      <Werkbalk terug="/beheer" titel="Beheer – Registraties" />
+      <Werkbalk app={`/registraties${keuze ? `/${keuze.code.toLowerCase()}` : ""}`} terug="/beheer" titel="Registraties" />
       <Inhoudsvlak>
         <Paginakop
           titel="Registraties"

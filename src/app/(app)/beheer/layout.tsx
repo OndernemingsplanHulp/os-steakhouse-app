@@ -4,6 +4,9 @@ import { Schil } from "../schil";
 import { BeheerZijbalk } from "./beheer-zijbalk";
 import { beheerOverzicht } from "./overzicht";
 
+/** Titel in het browsertabblad: "Beheer – onderdeel". */
+export const metadata = { title: { default: "Beheer", template: "Beheer – %s" } };
+
 /** Beheer: linkerkolom met de onderdelen die je mag beheren + inhoud. Zonder rechten tonen de schermen zelf "niet gevonden". */
 export default async function BeheerLayout({ children }: { children: ReactNode }) {
   const gebruiker = await vereisGebruiker();

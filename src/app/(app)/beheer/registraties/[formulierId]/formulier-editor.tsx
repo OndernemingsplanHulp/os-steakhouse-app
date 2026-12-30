@@ -247,7 +247,7 @@ export function FormulierEditor(p: Props) {
                     <BevestigKnop
                       vraag={`Sectie verwijderen?${s.velden.length ? " De velden erin gaan mee." : ""}`}
                       bevestigLabel="Ja, verwijderen"
-                      variant="ghost"
+                      variant="destructive"
                       size="icon"
                       label={`Sectie ${s.titel} verwijderen`}
                       disabled={heeftVast || def.secties.length === 1}
@@ -394,7 +394,7 @@ function VeldEditor({
         type="button"
         aria-expanded={open}
         onClick={wissel}
-        className="flex min-h-16 w-full items-center gap-3 rounded-xl px-4 py-2 text-left outline-none hover:bg-secondary focus-visible:ring-3 focus-visible:ring-ring/50"
+        className="flex min-h-16 w-full items-center gap-3 rounded-xl px-4 py-2 text-left hover:bg-secondary"
       >
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate font-medium">{veldNaam(v)}</span>
@@ -503,7 +503,7 @@ function VeldEditor({
             <p className="text-sm text-muted-foreground">Berekening: {REKENMODELLEN[rekenmodel]?.uitkomsten[v.uitkomst] ?? v.uitkomst}</p>
           )}
           <div className="flex justify-end">
-            <BevestigKnop vraag="Veld verwijderen?" bevestigLabel="Ja, verwijderen" variant="ghost" label={`${naam} verwijderen`} disabled={vast} onBevestig={verwijder}>
+            <BevestigKnop vraag="Veld verwijderen?" bevestigLabel="Ja, verwijderen" variant="destructive" label={`${naam} verwijderen`} disabled={vast} onBevestig={verwijder}>
               <Trash2 aria-hidden className="size-5" /> Verwijderen
             </BevestigKnop>
           </div>

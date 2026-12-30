@@ -17,7 +17,7 @@ test("A: manager vinkt af, bestelt en rondt af", async ({ page }, info) => {
   await tegel(page, /Taken & checklists/).click();
   // Eén vestiging: geen vestigingskeuze, direct de eerste lijst van vandaag.
   await expect(page).toHaveURL(/\/taken\/hei\/[0-9a-f-]{36}$/);
-  await expect(page.getByRole("group", { name: "Dag" })).toContainText("Vandaag");
+  await expect(page.getByRole("group", { name: "Dag kiezen" })).toContainText("Vandaag");
   await expect(page.getByRole("navigation", { name: "Vestiging" })).toHaveCount(0);
 
   await kolom(page).getByRole("link", { name: /Test openlijst/ }).click();
@@ -56,6 +56,26 @@ test("A: manager vinkt af, bestelt en rondt af", async ({ page }, info) => {
   await expect(page.getByRole("region", { name: "Test leverancier B" })).toContainText("Test product B");
   await expect(page.getByRole("button", { name: "Bestelling Test leverancier A kopiëren" })).toBeEnabled();
   await expect(page.getByText(/Automatisch bewaard om/)).toBeVisible();
+});
+
+test("G: een andere dag is alleen te bekijken; Naar vandaag brengt je terug", async ({ page }) => {
+  await logIn(page, "managerHei");
+  await page.goto("/taken/hei?afd=foh");
+  await kolom(page).getByRole("link", { name: /Test openlijst/ }).click();
+  await expect(page.getByRole("heading", { name: "Test openlijst" })).toBeVisible();
+  const balk = page.getByRole("group", { name: "Dag kiezen" });
+  await expect(balk).toContainText("Vandaag, ");
+  await expect(balk.getByRole("link", { name: "Naar vandaag" })).toHaveCount(0);
+  for (const pijl of ["Vorige dag", "Volgende dag"]) {
+    await balk.getByRole("link", { name: pijl }).click();
+    await expect(page).toHaveURL(/\?datum=\d{4}-\d{2}-\d{2}$/);
+    await expect(balk).toContainText("Je bekijkt een andere dag. Alleen vandaag kun je invullen.");
+    await expect(page.getByRole("checkbox", { name: /Test taak licht/ })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Afronden", exact: true })).toHaveCount(0);
+    await balk.getByRole("link", { name: "Naar vandaag" }).click();
+    await expect(page).toHaveURL(/\/taken\/hei\/[0-9a-f-]{36}$/);
+    await expect(balk).toContainText("Vandaag, ");
+  }
 });
 
 test("B: manager HHW komt niet bij de lijsten van HEI", async ({ page }) => {
@@ -170,4 +190,39 @@ test("D: werkdocument zonder afvinken: geen vinkjes of Afronden", async ({ page 
   await expect(page.getByRole("button", { name: "Afronden", exact: true })).toHaveCount(0);
   // Afvinken aan- of uitzetten kan alleen in Beheer.
   await expect(page.getByRole("switch")).toHaveCount(0);
+});
+
+test("G: Beheer is herkenbaar en je gaat heen en weer naar dezelfde takenlijst", async ({ page }) => {
+  const balk = page.getByRole("banner");
+  const sluiten = balk.getByRole("link", { name: "Beheer sluiten" });
+  await logIn(page, "beheerder");
+  await page.goto("/taken/hei?afd=foh");
+  const lijst = kolom(page).getByRole("link", { name: /Test openlijst/ });
+  const href = (await lijst.getAttribute("href"))!;
+  await page.goto(href);
+  await expect(sluiten).toHaveCount(0);
+  await balk.getByRole("link", { name: "Beheer", exact: true }).click();
+  // Meteen deze lijst, met de bovenbalk van Beheer: het woord Beheer in plaats van het logo.
+  await expect(page).toHaveURL(new RegExp(`/beheer/taken/${href.split("/").at(-1)}`));
+  await expect(page).toHaveTitle("Beheer – Taken & checklists");
+  await expect(balk.getByRole("link", { name: "Beheer", exact: true })).toHaveAttribute("href", "/beheer");
+  await expect(balk.getByRole("link", { name: "Naar het startscherm" })).toHaveCount(0);
+  const beheerUrl = page.url();
+  await sluiten.click();
+  await expect(page).toHaveURL(new RegExp(`${href}$`));
+  // De lijst met takenlijsten: zelfde vestiging. Wat geen plek in de app heeft, gaat naar het startscherm.
+  await page.goto("/beheer/taken?vestiging=hei");
+  await expect(sluiten).toHaveAttribute("href", "/taken/hei");
+  await page.goto("/beheer/gebruikers");
+  await expect(sluiten).toHaveAttribute("href", "/");
+  await logUit(page);
+
+  // Mag niet: de manager van een andere vestiging opent deze lijst niet en krijgt er ook geen link naartoe.
+  await logIn(page, "managerHhw");
+  await page.goto(beheerUrl);
+  await expect(page.getByRole("heading", { name: "Pagina niet gevonden" })).toBeVisible();
+  await expect(sluiten).toHaveAttribute("href", "/");
+  await page.goto("/beheer/taken?vestiging=hei");
+  await expect(sluiten).toHaveAttribute("href", "/taken");
+  await expect(page.locator('a[href*="/hei"]')).toHaveCount(0);
 });

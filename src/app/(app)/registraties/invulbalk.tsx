@@ -3,7 +3,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { Button } from "@/kern/ui/button";
 import { Tekstvak } from "@/kern/ui/input";
-import { Melding } from "@/kern/ui/melding";
+import { Melding, MeldingIcoon } from "@/kern/ui/melding";
 import { cn } from "@/kern/ui/utils";
 import { tijd } from "./weergave";
 
@@ -38,12 +38,15 @@ export function BewaarStand({ status, onrustig, opnieuw }: { status: BewaarStatu
   return (
     <p className="flex min-w-32 flex-1 items-center gap-2 text-sm text-muted-foreground" aria-live="polite">
       {status.soort === "fout" ? (
-        <span role="alert" className="text-destructive">
-          Niet bewaard: {status.fout}{" "}
-          <button type="button" onClick={opnieuw} className="underline underline-offset-2">
-            Opnieuw proberen
-          </button>
-        </span>
+        <>
+          <MeldingIcoon soort="fout" className="size-4" />
+          <span role="alert" className="text-destructive">
+            Niet bewaard: {status.fout}{" "}
+            <button type="button" onClick={opnieuw} className="underline underline-offset-2">
+              Opnieuw proberen
+            </button>
+          </span>
+        </>
       ) : (
         <>
           <span className={cn("size-2 shrink-0 rounded-full", bezig ? "bg-waarschuwing" : "bg-succes")} aria-hidden />
@@ -109,7 +112,7 @@ export function AfrondPaneel(p: {
           </Melding>
         )}
         <div className="mt-4 flex flex-wrap gap-2">
-          <Button type="button" bezig={p.bezig} disabled={p.uit} onClick={p.rondAf}>
+          <Button type="button" variant="laatste" bezig={p.bezig} disabled={p.uit} onClick={p.rondAf}>
             Ja, afronden
           </Button>
           <Button type="button" variant="ghost" autoFocus onClick={p.sluit}>

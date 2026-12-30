@@ -4,6 +4,7 @@ import { Inhoudsvlak, TITEL } from "@/kern/ui/kop";
 import { BereikLabel } from "@/kern/ui/labels";
 import { paginaBeheer } from "@/modules/handboek/service";
 import { Werkbalk } from "../../../../../werkbalk";
+import { appPagina } from "../../../../naar-app";
 import { Editor } from "./editor";
 
 export default async function Bewerken({
@@ -18,7 +19,7 @@ export default async function Bewerken({
 
   return (
     <>
-      <Werkbalk terug={`/beheer/handboek/pagina/${pagina.id}`} titel={`Beheer – ${versie.titel}`} />
+      <Werkbalk app={await appPagina(gebruiker.id, pagina.id)} terug={`/beheer/handboek/pagina/${pagina.id}`} titel={versie.titel} />
       <Inhoudsvlak>
         <div className="flex items-center gap-3">
           <h1 className={TITEL}>Pagina wijzigen</h1>

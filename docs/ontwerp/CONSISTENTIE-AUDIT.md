@@ -42,7 +42,7 @@ Regelnummers horen bij de stand van 15:25. Anderen werkten toen nog in Beheer, d
 
 Totaal: 9 hoog, 14 middel, 7 laag.
 
-**Bewust niet genoemd als fout:** bij takenlijsten en registratieformulieren is er geen knop Verwijderen, alleen verbergen (besluit 2026-12-14). Het startscherm, de inlogschermen en de printweergave hebben een eigen opmaak (STIJLREGELS).
+**Bewust niet genoemd als fout:** bij takenlijsten en registratieformulieren is er geen knop Verwijderen, alleen verbergen (besluit 2026-12-14). Het startscherm, de inlogschermen en de printweergave hebben een eigen opmaak (STIJLBOEK.md).
 
 ## Vragen aan de eigenaar
 
@@ -64,7 +64,7 @@ Totaal: 9 hoog, 14 middel, 7 laag.
 
 ## Voorgestelde vaste regels
 
-Deze ontbreken nog in STIJLREGELS. Regels met een * hangen af van een antwoord hierboven.
+Deze staan inmiddels in STIJLBOEK.md. Regels met een * hangen af van een antwoord hierboven.
 
 1. **Beheren:** instellingen wijzig je alleen in Beheer, nooit op een lees- of invulscherm.
 2. **Wat meteen geldt:** schakelaars en volgorde gelden meteen, met "Herstel". Inhoud (lijst, formulier, pagina) geldt pas na Publiceren.

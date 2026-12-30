@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { cn } from "./utils";
 
-/** Paginatitel: 34 px, op de telefoon 28. */
-export const TITEL = "text-[28px] leading-tight font-bold tracking-tight sm:text-[34px]";
+/** Paginatitel: goud, 34 px, op de telefoon 28. Eén per scherm. */
+export const TITEL = "text-[28px] leading-tight font-bold tracking-tight text-messing sm:text-[34px]";
 
 /**
  * Breedte en plek: elke pagina 768 px, alleen de tabellen in Beheer (weeklijst, formulier) 1280. Midden in de
@@ -34,7 +34,7 @@ export function Paginakop({
   );
 }
 
-/** Inhoudsvlak onder de werkbalk: de enige plek voor paginamarges (docs/ontwerp/STIJLREGELS.md). */
+/** Inhoudsvlak onder de werkbalk: de enige plek voor paginamarges (docs/ontwerp/STIJLBOEK.md). */
 export function Inhoudsvlak({
   children,
   breed,

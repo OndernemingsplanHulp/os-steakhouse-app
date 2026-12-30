@@ -305,7 +305,7 @@ export function BeheerLijst({
     const viaHoofdstuk = weg(r) && !v;
     const sub = [r.sub, afvinken(r) && "Afvinken aan"].filter(Boolean).join(" · ");
     const vlak = cn("min-h-16", kind && "pr-2 pl-12", (weg(r) || r.gearchiveerd) && "text-muted-foreground");
-    const los = cn("flex min-w-0 flex-1 items-center rounded-2xl py-2", !kind && "px-4", vlak);
+    const los = cn("flex min-w-0 flex-1 items-center rounded-xl py-2", !kind && "px-4", vlak);
     const tekst = (
       <span className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="font-semibold break-words hyphens-auto">{r.naam}</span>
@@ -364,6 +364,7 @@ export function BeheerLijst({
               <Bevestiging
                 vraag={`Hoofdstuk "${r.naam}" verwijderen${kinderenVan(r).some((k) => !k.gearchiveerd) ? `, met ${r.sub}` : ""}? Het verdwijnt voor iedereen.`}
                 bevestigLabel="Ja, verwijderen"
+                soort="destructive"
                 bezig={bezig}
                 onBevestig={() => void verwijder([r], `"${r.naam}" is verwijderd.`)}
                 onAnnuleer={() => setPaneel(null)}
@@ -433,6 +434,7 @@ export function BeheerLijst({
             </Button>
             {handboek && (
               <BevestigKnop
+                variant="destructive"
                 disabled={!selectie.length || bezig}
                 vraag={`${selectie.length} ${selectie.length === 1 ? "onderdeel" : "onderdelen"} verwijderen? Een hoofdstuk neemt zijn pagina's mee. Het verdwijnt voor iedereen.`}
                 bevestigLabel="Ja, verwijderen"

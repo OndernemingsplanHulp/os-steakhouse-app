@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { LETTER } from "./fonts";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -10,13 +11,13 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#131313",
+  themeColor: "#0a1114",
   colorScheme: "dark",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="nl">
+    <html lang="nl" className={LETTER}>
       <body className="min-h-dvh">{children}</body>
     </html>
   );

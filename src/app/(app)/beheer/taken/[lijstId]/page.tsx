@@ -6,18 +6,23 @@ import { BereikLabel, StatusLabel } from "@/kern/ui/labels";
 import { TYPE_NAAM } from "@/modules/registraties/taken";
 import { lijstVoorBeheer } from "@/modules/registraties/taken-service";
 import { Werkbalk } from "../../../werkbalk";
+import { appTakenlijst } from "../../naar-app";
 import { WeeklijstEditor } from "./weeklijst-editor";
 
 /** Eén lijst aanpassen in de weeklijst-editor en publiceren. */
-export default async function LijstBeheren({ params }: PageProps<"/beheer/taken/[lijstId]">) {
+export default async function LijstBeheren({ params, searchParams }: PageProps<"/beheer/taken/[lijstId]">) {
   const gebruiker = await vereisGebruiker();
-  const { lijstId } = await params;
+  const [{ lijstId }, { vestiging }] = await Promise.all([params, searchParams]);
   const data = await lijstVoorBeheer(gebruiker.id, lijstId);
   if (!data) notFound();
   const l = data.lijst;
   return (
     <>
-      <Werkbalk terug={`/beheer/taken${l.vestigingCode ? `?vestiging=${l.vestigingCode.toLowerCase()}` : ""}`} titel={`Beheer – ${l.naam}`} />
+      <Werkbalk
+        app={await appTakenlijst(gebruiker.id, l.id, l.vestigingCode ?? String(vestiging))}
+        terug={`/beheer/taken${l.vestigingCode ? `?vestiging=${l.vestigingCode.toLowerCase()}` : ""}`}
+        titel={l.naam}
+      />
       <Inhoudsvlak breed>
         <Paginakop
           titel={l.naam}

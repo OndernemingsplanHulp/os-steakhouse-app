@@ -89,7 +89,7 @@ export function TweeStapsInstellen() {
         <Input id="code" name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required />
       </div>
       <Foutmelding tekst={fout} />
-      <Button type="submit" size="lg" disabled={bezig}>
+      <Button type="submit" variant="laatste" size="lg" disabled={bezig}>
         Bevestigen
       </Button>
     </form>

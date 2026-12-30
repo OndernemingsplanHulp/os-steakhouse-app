@@ -13,7 +13,7 @@ import { HIER } from "../navigatie";
 import { HandboekZoeken } from "../zoekveld";
 
 const rij =
-  "flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-base outline-none hover:bg-card focus-visible:ring-3 focus-visible:ring-ring/60";
+  "flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-base hover:bg-card";
 
 /** Welke sectie en pagina horen bij de huidige URL? */
 function plek(pad: string, secties: NavigatieSectie[]) {
@@ -97,7 +97,7 @@ export function Zijbalk({ secties }: { secties: NavigatieSectie[] }) {
                           href={`/handboek/pagina/${p.id}`}
                           aria-current={actief ? "page" : undefined}
                           className={cn(
-                            "flex min-h-12 items-center gap-2 rounded-xl pr-3 pl-12 text-base text-muted-foreground outline-none hover:bg-card hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/60",
+                            "flex min-h-12 items-center gap-2 rounded-xl pr-3 pl-12 text-base text-muted-foreground hover:bg-card hover:text-foreground",
                             actief && HIER,
                           )}
                         >

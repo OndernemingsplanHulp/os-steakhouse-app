@@ -8,7 +8,7 @@ export function Uitklap({ kop, open, className, kopClass, children }: { kop: Rea
     <details open={open} className={cn("group/uitklap", className)}>
       <summary
         className={cn(
-          "flex min-h-12 cursor-pointer list-none items-center gap-3 rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/60 [&::-webkit-details-marker]:hidden",
+          "flex min-h-12 cursor-pointer list-none items-center gap-3 rounded-xl [&::-webkit-details-marker]:hidden",
           kopClass,
         )}
       >

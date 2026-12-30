@@ -83,6 +83,8 @@ export function Beheerbalk(p: Props) {
       <div className="flex flex-wrap gap-2">
         {p.isConcept && !p.gearchiveerd && (
           <Button
+            // Staat de vraag open, dan is alleen "Ja, publiceren" rood.
+            variant={paneel === "publiceren" ? "outline" : "laatste"}
             onClick={() => {
               setGoedgekeurd(false);
               setPaneel("publiceren");
@@ -113,6 +115,7 @@ export function Beheerbalk(p: Props) {
         <Bevestiging
           vraag="Pagina verwijderen? Hij verdwijnt voor iedereen; de versies blijven bewaard."
           bevestigLabel="Ja, verwijderen"
+          soort="destructive"
           bezig={bezig}
           onBevestig={() =>
             voer(
@@ -128,6 +131,7 @@ export function Beheerbalk(p: Props) {
         <Bevestiging
           vraag="Weet je zeker dat je dit wilt publiceren? Het is meteen zichtbaar voor managers."
           bevestigLabel="Ja, publiceren"
+          soort="laatste"
           bezig={bezig}
           uit={!goedgekeurd}
           onBevestig={() => voer(() => publiceerActie(p.paginaId, p.versieId, goedgekeurd))}

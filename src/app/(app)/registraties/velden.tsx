@@ -6,7 +6,8 @@
 import { useId, useState, type ReactNode } from "react";
 import { Info, Minus, Plus, X } from "lucide-react";
 import { Input, Tekstvak } from "@/kern/ui/input";
-import { Melding } from "@/kern/ui/melding";
+import { KleurLabel } from "@/kern/ui/labels";
+import { Foutregel, Melding } from "@/kern/ui/melding";
 import { Schakelaar } from "@/kern/ui/schakelaar";
 import { ToevoegKnop } from "@/kern/ui/toevoeg-knop";
 import { cn } from "@/kern/ui/utils";
@@ -231,7 +232,7 @@ function VeldInvoer({ veld: v, waarden, zet, uitkomsten, meldingen, namen }: Vel
               <span className="flex flex-col">
                 <span className="text-base">
                   {v.label}{" "}
-                  <span className="ml-1 rounded-full border border-border px-2 py-0.5 text-xs text-muted-foreground">berekend</span>
+                  <KleurLabel kleur="grijs" className="ml-1">berekend</KleurLabel>
                 </span>
                 {v.hint && <span className="text-sm text-muted-foreground">{v.hint}</span>}
               </span>
@@ -333,9 +334,9 @@ function BedragInvoer({
         }}
       />
       {ongeldig && (
-        <span id={`${id}-fout`} className="mt-1 block text-sm text-destructive">
-          Geen geldig bedrag voor {label}.
-        </span>
+        <div className="mt-1">
+          <Foutregel id={`${id}-fout`}>Geen geldig bedrag voor {label}.</Foutregel>
+        </div>
       )}
     </div>
   );
@@ -401,7 +402,7 @@ function BestuurdersInvoer({
 
 function Stapper({ label, waarde, zet }: { label: string; waarde: number; zet: (n: number) => void }) {
   const knop =
-    "grid size-12 place-items-center rounded-lg border border-input bg-background hover:bg-secondary focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-40";
+    "grid size-12 place-items-center rounded-lg border border-input bg-background hover:bg-secondary disabled:opacity-40";
   return (
     <span className="flex shrink-0 items-center gap-1" role="group" aria-label={label}>
       <button type="button" className={knop} aria-label={`Minder ${label}`} disabled={waarde <= 0} onClick={() => zet(Math.max(0, waarde - 1))}>

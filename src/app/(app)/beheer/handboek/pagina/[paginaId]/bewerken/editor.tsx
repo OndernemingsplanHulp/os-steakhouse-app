@@ -29,6 +29,7 @@ import { BevestigKnop } from "@/kern/ui/bevestig-knop";
 import { Button } from "@/kern/ui/button";
 import { Input } from "@/kern/ui/input";
 import { Label } from "@/kern/ui/label";
+import { Foutregel } from "@/kern/ui/melding";
 import { cn } from "@/kern/ui/utils";
 import { useVerlaatWaarschuwing } from "@/kern/ui/verlaten";
 import { handboekExtensies } from "@/modules/handboek/extensies";
@@ -115,6 +116,7 @@ export function Editor({ paginaId, titel: beginTitel, inhoud, basisVersie }: Pro
             variant="ghost"
             vraag="Wijzigingen weggooien?"
             bevestigLabel="Ja, weggooien"
+            soort="destructive"
             onBevestig={() => router.push(`/beheer/handboek/pagina/${paginaId}`)}
           >
             Annuleren
@@ -294,9 +296,7 @@ function Werkbalk({
             Annuleren
           </Button>
           {linkFout && (
-            <p id="link-fout" role="alert" className="w-full text-sm text-destructive">
-              Een link begint met https://, mailto: of /.
-            </p>
+            <Foutregel id="link-fout">Een link begint met https://, mailto: of /.</Foutregel>
           )}
         </form>
       )}
@@ -336,7 +336,7 @@ function Knop({
       onMouseDown={(e) => e.preventDefault()}
       onClick={onClick}
       className={cn(
-        "inline-flex size-12 items-center justify-center rounded-lg text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/60 disabled:opacity-40 [&_svg]:size-5",
+        "inline-flex size-12 items-center justify-center rounded-lg text-foreground transition-colors hover:bg-muted disabled:opacity-40 [&_svg]:size-5",
         actief && "bg-muted text-messing",
       )}
     >
@@ -351,7 +351,7 @@ function TekstKnop({ onClick, children }: { onClick: () => void; children: React
       type="button"
       onMouseDown={(e) => e.preventDefault()}
       onClick={onClick}
-      className="inline-flex h-12 items-center rounded-lg px-3 text-sm hover:bg-muted focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/60"
+      className="inline-flex h-12 items-center rounded-lg px-3 text-sm hover:bg-muted"
     >
       {children}
     </button>

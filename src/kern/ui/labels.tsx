@@ -10,10 +10,10 @@ const KLEUR = {
 } as const;
 export type LabelKleur = keyof typeof KLEUR;
 
-/** Rond label met tekst; `stippel` voor een stand die nog kan veranderen. De basis van alle labels. */
+/** Label met tekst; `stippel` voor een stand die nog kan veranderen. De basis van alle labels. */
 export function KleurLabel({ kleur, stippel, className, children }: { kleur: LabelKleur; stippel?: boolean; className?: string; children: ReactNode }) {
   return (
-    <span className={cn("inline-flex max-w-full shrink-0 items-center rounded-full border px-2 py-0.5 text-xs font-medium", stippel && "border-dashed", KLEUR[kleur], className)}>
+    <span className={cn("inline-flex max-w-full shrink-0 items-center rounded-lg border px-2 py-0.5 text-xs font-medium", stippel && "border-dashed", KLEUR[kleur], className)}>
       {children}
     </span>
   );

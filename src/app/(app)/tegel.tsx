@@ -50,10 +50,7 @@ export function Tegel({
     <Link
       href={href}
       data-testid="tegel"
-      className={cn(
-        basis,
-        "hover:bg-secondary focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/60",
-      )}
+      className={cn(basis, "hover:bg-secondary")}
       {...(extern ? { target: "_blank", rel: "noopener noreferrer" } : {})}
     >
       {inhoud}

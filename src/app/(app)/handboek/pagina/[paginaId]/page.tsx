@@ -8,7 +8,7 @@ import { HandboekWerkbalk } from "../../handboek-werkbalk";
 import { PaginaArtikel } from "../../pagina-artikel";
 
 const bladerLink =
-  "flex min-h-12 min-w-0 items-center rounded-xl px-1 text-messing outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/60";
+  "flex min-h-12 min-w-0 items-center rounded-xl px-1 text-messing hover:underline";
 
 /** Eén handboekpagina (Kop 2) om te lezen: voor iedereen de gepubliceerde versie. Wijzigen kan in Beheer. */
 export default async function Pagina({ params }: PageProps<"/handboek/pagina/[paginaId]">) {

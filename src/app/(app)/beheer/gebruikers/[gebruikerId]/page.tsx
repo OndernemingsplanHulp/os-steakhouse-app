@@ -6,13 +6,15 @@ import { Werkbalk } from "../../../werkbalk";
 import { GebruikerBeheer } from "../formulier";
 import { StatusLabel } from "../status";
 
+export const metadata = { title: "Gebruikers" };
+
 export default async function Gebruiker({ params }: PageProps<"/beheer/gebruikers/[gebruikerId]">) {
   const [{ gebruikerId }, ik] = await Promise.all([params, vereisGebruiker()]);
   const data = await gebruikersOverzicht(ik.id);
   const g = data?.gebruikers.find((x) => x.id === gebruikerId);
   return (
     <>
-      <Werkbalk terug="/beheer/gebruikers" titel={`Beheer – ${g?.naam ?? "Gebruikers"}`} />
+      <Werkbalk app="/" terug="/beheer/gebruikers" titel={g?.naam ?? "Gebruikers"} />
       {!data || !g ? (
         <NietGevonden />
       ) : (

@@ -7,6 +7,8 @@ import { VestigingKeuze } from "../../navigatie";
 import { InklokLinks, TegelInstellingen } from "./instellingen";
 import { TegelVolgorde } from "./volgorde";
 
+export const metadata = { title: "Startscherm" };
+
 /** Beheer van het startscherm (SPEC §13.29): volgorde van de tegels (manager: eigen vestiging); alleen beheerder: tegels per rol en de Nostradamus-links. */
 export default async function StartschermBeheer({ searchParams }: PageProps<"/beheer/startscherm">) {
   const [{ vestiging }, gebruiker] = await Promise.all([searchParams, vereisGebruiker()]);
@@ -14,7 +16,7 @@ export default async function StartschermBeheer({ searchParams }: PageProps<"/be
   if (volgordes.length === 0) {
     return (
       <>
-        <Werkbalk terug="/beheer" titel="Beheer – Startscherm" />
+        <Werkbalk app="/" terug="/beheer" titel="Startscherm" />
         <NietGevonden />
       </>
     );
@@ -22,7 +24,7 @@ export default async function StartschermBeheer({ searchParams }: PageProps<"/be
   const keuze = volgordes.find((v) => v.code.toLowerCase() === vestiging) ?? volgordes[0]!;
   return (
     <>
-      <Werkbalk terug="/beheer" titel="Beheer – Startscherm" />
+      <Werkbalk app="/" terug="/beheer" titel="Startscherm" />
       <Inhoudsvlak>
         <Paginakop titel="Startscherm" />
         <TegelVolgorde key={keuze.code} v={keuze}>

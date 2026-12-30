@@ -3,6 +3,7 @@ import { vereisGebruiker } from "@/kern/auth/sessie";
 import { isBeheerder } from "@/kern/rechten";
 import { mijnToewijzingen } from "@/kern/rechten/eigen";
 import { begroeting } from "@/kern/ui/datum";
+import { TITEL } from "@/kern/ui/kop";
 import { startscherm } from "@/kern/tegels";
 import { cn } from "@/kern/ui/utils";
 import { InklokKnop, Startkaart } from "./startkaart";
@@ -29,11 +30,12 @@ export default async function Startscherm() {
   // Volgorde per vestiging, ingesteld in Beheer → Startscherm.
   const kaarten = volgorde.flatMap((s) => alle.find((k) => k.sleutel === s) ?? []);
 
+  const [groet, naam] = begroeting(gebruiker.naam).split(" ");
   return (
     <>
       <Werkbalk />
       {/* Op tablet en desktop midden op het scherm (pb compenseert de werkbalk), op de telefoon bovenaan. */}
-      <main className="flex w-full flex-1 flex-col px-4 pb-6 sm:justify-center sm:px-8 sm:pb-(--balk)">
+      <main className="flex w-full flex-1 flex-col px-4 pt-2 pb-6 sm:justify-center sm:px-8 sm:pt-0 sm:pb-(--balk)">
         <div data-testid="startvak" className="mx-auto flex w-full max-w-[820px] flex-col">
           <div className="flex flex-col items-center text-center">
             <Image
@@ -44,8 +46,9 @@ export default async function Startscherm() {
               priority
               className="mb-4 h-12 w-auto sm:h-14"
             />
-            <h1 className="text-[28px] leading-tight font-bold tracking-tight sm:text-[34px]">
-              {begroeting(gebruiker.naam)}
+            <h1 className={TITEL}>
+              {/* De groet in goud, de naam in wit. */}
+              {groet} {naam && <span className="text-foreground">{naam}</span>}
             </h1>
             {tegels.has("inklokken") && (
               <div className="mt-4 flex w-full flex-wrap justify-center gap-3 sm:w-auto">

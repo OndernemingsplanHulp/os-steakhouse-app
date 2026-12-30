@@ -5,19 +5,20 @@ import { Inhoudsvlak, Paginakop } from "@/kern/ui/kop";
 import { BereikLabel, StatusLabel } from "@/kern/ui/labels";
 import { formulierVoorBeheer } from "@/modules/registraties/service";
 import { Werkbalk } from "../../../werkbalk";
+import { appFormulier } from "../../naar-app";
 import { FormulierEditor } from "./formulier-editor";
 
 /** Eén registratieformulier aanpassen en publiceren. */
-export default async function FormulierBeheren({ params }: PageProps<"/beheer/registraties/[formulierId]">) {
+export default async function FormulierBeheren({ params, searchParams }: PageProps<"/beheer/registraties/[formulierId]">) {
   const gebruiker = await vereisGebruiker();
-  const { formulierId } = await params;
+  const [{ formulierId }, { vestiging }] = await Promise.all([params, searchParams]);
   const data = await formulierVoorBeheer(gebruiker.id, formulierId);
   if (!data) notFound();
   const f = data.formulier;
 
   return (
     <>
-      <Werkbalk terug="/beheer/registraties" titel={`Beheer – ${f.naam}`} />
+      <Werkbalk app={await appFormulier(gebruiker.id, f.id, f.vestigingNaam ?? String(vestiging))} terug="/beheer/registraties" titel={f.naam} />
       <Inhoudsvlak breed>
         <div className="flex w-full flex-col gap-4">
           <Paginakop

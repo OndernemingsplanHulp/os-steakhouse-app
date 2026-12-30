@@ -18,7 +18,7 @@ export default async function TakenBeheer({ searchParams }: PageProps<"/beheer/t
   if (data.vestigingen.length === 0) {
     return (
       <>
-        <Werkbalk terug="/beheer" titel="Beheer – Taken & checklists" />
+        <Werkbalk app="/taken" terug="/beheer" titel="Taken & checklists" />
         <NietGevonden />
       </>
     );
@@ -64,7 +64,7 @@ export default async function TakenBeheer({ searchParams }: PageProps<"/beheer/t
         ];
   return (
     <>
-      <Werkbalk terug="/beheer" titel="Beheer – Taken & checklists" />
+      <Werkbalk app={`/taken${keuze ? `/${keuze.code.toLowerCase()}` : ""}`} terug="/beheer" titel="Taken & checklists" />
       <Inhoudsvlak>
         <Paginakop
           titel="Taken & checklists"

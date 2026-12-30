@@ -32,7 +32,7 @@ export default async function HandboekBeheer({ searchParams }: PageProps<"/behee
   if (!data) {
     return (
       <>
-        <Werkbalk terug="/beheer" titel="Beheer – Handboek" />
+        <Werkbalk app="/handboek" terug="/beheer" titel="Handboek" />
         <NietGevonden />
       </>
     );
@@ -82,7 +82,7 @@ export default async function HandboekBeheer({ searchParams }: PageProps<"/behee
 
   return (
     <>
-      <Werkbalk terug="/beheer" titel="Beheer – Handboek" />
+      <Werkbalk app="/handboek" terug="/beheer" titel="Handboek" />
       <Inhoudsvlak>
         <Paginakop
           titel="Handboek"

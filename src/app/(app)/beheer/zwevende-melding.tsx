@@ -1,6 +1,6 @@
 "use client";
 import { useEffect } from "react";
-import { cn } from "@/kern/ui/utils";
+import { MeldingIcoon } from "@/kern/ui/melding";
 
 export type Gemeld = { tekst: string; fout?: boolean; terug?: () => unknown };
 
@@ -20,7 +20,8 @@ export function ZwevendeMelding({ melding, sluit }: { melding: Gemeld | null; sl
     <div role="status" aria-live="polite">
       {melding && (
         <div className="flex min-h-16 max-w-xl items-center gap-3 rounded-2xl border border-input bg-secondary px-4 py-2 shadow-2xl">
-          <span className={cn("min-w-0 flex-1", melding.fout && "text-destructive")}>{melding.tekst}</span>
+          <MeldingIcoon soort={melding.fout ? "fout" : "gelukt"} />
+          <span className="min-w-0 flex-1">{melding.tekst}</span>
           {melding.terug && (
             <button
               type="button"
@@ -28,7 +29,7 @@ export function ZwevendeMelding({ melding, sluit }: { melding: Gemeld | null; sl
                 sluit();
                 void melding.terug!();
               }}
-              className="-mr-2 min-h-12 rounded-xl px-3 font-semibold whitespace-nowrap text-messing outline-none hover:bg-card focus-visible:ring-3 focus-visible:ring-ring/60"
+              className="-mr-2 min-h-12 rounded-xl px-3 font-semibold whitespace-nowrap text-messing hover:bg-card"
             >
               Ongedaan maken
             </button>

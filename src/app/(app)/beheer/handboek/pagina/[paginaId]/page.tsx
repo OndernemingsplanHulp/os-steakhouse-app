@@ -4,6 +4,7 @@ import { Inhoudsvlak } from "@/kern/ui/kop";
 import { hoofdstukken, paginaBeheer, vestigingenVoorBereik } from "@/modules/handboek/service";
 import { PaginaArtikel } from "@/app/(app)/handboek/pagina-artikel";
 import { Werkbalk } from "../../../../werkbalk";
+import { appPagina } from "../../../naar-app";
 import { Beheerbalk } from "./beheerbalk";
 
 /** Handboekpagina in Beheer, met het concept. Alleen voor wie hem mag wijzigen; anders "niet gevonden". */
@@ -20,7 +21,7 @@ export default async function PaginaBeheren({ params }: PageProps<"/beheer/handb
 
   return (
     <>
-      <Werkbalk terug="/beheer/handboek" titel={`Beheer – ${versie.titel}`} />
+      <Werkbalk app={await appPagina(gebruiker.id, pagina.id)} terug="/beheer/handboek" titel={versie.titel} />
       <Inhoudsvlak>
         <Beheerbalk
           paginaId={pagina.id}

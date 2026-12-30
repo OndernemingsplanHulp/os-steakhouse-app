@@ -6,10 +6,10 @@ import { datumTijd } from "@/kern/ui/datum";
 import { Inhoudsvlak, TITEL } from "@/kern/ui/kop";
 import { Melding } from "@/kern/ui/melding";
 import { cn } from "@/kern/ui/utils";
-import { registratieDetail } from "@/modules/registraties/service";
+import { registratieDetail, vandaag } from "@/modules/registraties/service";
+import { Dagbalk } from "../../../../../dagbalk";
 import { BalkTekst, Invulbalk } from "../../../../invulbalk";
 import { RegistratiesSchil } from "../../../../registraties-schil";
-import { dagNaam } from "../../../../weergave";
 import { RegistratieWeergave } from "../../../../weergave-registratie";
 
 /** Een afgeronde registratie terugkijken: alleen-lezen, met de volledige correctiegeschiedenis. */
@@ -40,10 +40,17 @@ export default async function RegistratieDetail({
         {afgerond === "1" && (
           <Melding soort="gelukt">Registratie afgerond en bewaard.</Melding>
         )}
+        {/* Is een andere dag ook afgerond, dan opent het invulscherm vanzelf die registratie. */}
+        <Dagbalk
+          datum={data.datum}
+          vandaag={vandaag()}
+          basisUrl={data.formulier.verwijderd ? undefined : `${basis}/invullen`}
+          zin="Je bekijkt een eerdere dag."
+        />
         <h1 className={TITEL}>
           {data.formulier.naam}
           <span className="mt-2 block text-sm font-normal tracking-normal text-muted-foreground">
-            {dagNaam(data.datum)} · {data.vestiging.naam}
+            {data.vestiging.naam}
           </span>
         </h1>
         {!isLaatste && (

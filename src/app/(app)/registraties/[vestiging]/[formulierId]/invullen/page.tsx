@@ -5,7 +5,6 @@ import { invulGegevens, vandaag } from "@/modules/registraties/service";
 import { Invulformulier } from "../../../invulformulier";
 import { RegistratiesSchil } from "../../../registraties-schil";
 import { NIEUW } from "../../../teksten";
-import { dagNaam } from "../../../weergave";
 
 /** Registratie invullen voor vandaag (of een eerdere dag via ?datum=). */
 export default async function Invullen({ params, searchParams }: PageProps<"/registraties/[vestiging]/[formulierId]/invullen">) {
@@ -21,12 +20,11 @@ export default async function Invullen({ params, searchParams }: PageProps<"/reg
     <RegistratiesSchil gebruikerId={gebruiker.id} code={vestiging} formulier={data.formulier} actief="vandaag" terug={basisUrl}>
       <Inhoudsvlak className="pb-0">
         <Invulformulier
-          key={`${data.vestiging.id}-${data.versieId}-${data.datum}`}
           titel={
             <h1 className={TITEL}>
               {data.concept ? NIEUW.concept : NIEUW.geen}
               <span className="mt-2 block text-sm font-normal tracking-normal text-muted-foreground">
-                {data.formulier.naam} · {data.vestiging.naam} · {dagNaam(data.datum)}
+                {data.formulier.naam} · {data.vestiging.naam}
               </span>
             </h1>
           }

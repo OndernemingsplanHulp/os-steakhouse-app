@@ -25,7 +25,7 @@ export default async function Beheer() {
   if (!data) {
     return (
       <>
-        <Werkbalk terug="/" titel="Beheer" />
+        <Werkbalk app="/" terug="/" titel="Overzicht" />
         <NietGevonden />
       </>
     );
@@ -33,7 +33,7 @@ export default async function Beheer() {
   const nieuw = data.onderdelen.flatMap((o) => NIEUW[o.sleutel] ?? []);
   return (
     <>
-      <Werkbalk terug="/" titel="Beheer" />
+      <Werkbalk app="/" terug="/" titel="Overzicht" />
       <Inhoudsvlak>
         <Paginakop titel="Beheer" />
         <nav aria-label="Onderdelen" className="rounded-2xl bg-card p-2 md:hidden">
@@ -47,7 +47,7 @@ export default async function Beheer() {
             <ul className="overflow-hidden rounded-2xl border border-waarschuwing/30 bg-card">
               {data.aandacht.map((a) => (
                 <li key={a.tekst} className="border-t border-border first:border-t-0">
-                  <Link href={a.href} className="flex min-h-14 items-center gap-3 px-4 py-2 hover:bg-secondary focus-visible:ring-3 focus-visible:ring-ring/60 focus-visible:outline-none">
+                  <Link href={a.href} className="flex min-h-14 items-center gap-3 px-4 py-2 -outline-offset-2 hover:bg-secondary">
                     <CircleAlert aria-hidden className="size-5 shrink-0 text-waarschuwing" />
                     <span className="flex-1">{a.tekst}</span>
                     <ChevronRight aria-hidden className="size-5 text-muted-foreground" />

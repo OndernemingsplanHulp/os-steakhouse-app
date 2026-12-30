@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { MIN_WACHTWOORD } from "@/kern/auth/wachtwoord";
 import { Button } from "@/kern/ui/button";
 import { useGehydrateerd } from "@/kern/ui/gehydrateerd";
-import { Input } from "@/kern/ui/input";
+import { Input, Vinkje } from "@/kern/ui/input";
 import { Label } from "@/kern/ui/label";
 import { Foutmelding } from "@/kern/ui/merk";
 import { kiesWachtwoordActie } from "./acties";
@@ -48,11 +48,11 @@ export function WachtwoordKiezen({ token, naam }: { token: string; naam: string 
         <Input id="herhaal" name="herhaal" type={soort} autoComplete="new-password" maxLength={128} required />
       </div>
       <label className="flex min-h-12 cursor-pointer items-center gap-3">
-        <input type="checkbox" checked={toon} onChange={(e) => setToon(e.target.checked)} className="size-6 accent-messing" />
+        <Vinkje checked={toon} onChange={(e) => setToon(e.target.checked)} />
         Wachtwoord tonen
       </label>
       <Foutmelding tekst={fout} />
-      <Button type="submit" size="lg" disabled={bezig || !klaar}>{bezig ? "Bezig…" : "Wachtwoord instellen"}</Button>
+      <Button type="submit" variant="laatste" size="lg" disabled={bezig || !klaar}>{bezig ? "Bezig…" : "Wachtwoord instellen"}</Button>
     </form>
   );
 }

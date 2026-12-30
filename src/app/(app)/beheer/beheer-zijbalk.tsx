@@ -16,12 +16,12 @@ export function BeheerOnderdelen({ onderdelen, overzicht = false }: { onderdelen
       <Link
         href={href}
         aria-current={actief ? "page" : undefined}
-        className={cn("flex min-h-12 items-center gap-3 rounded-xl px-3 font-semibold outline-none hover:bg-card focus-visible:ring-3 focus-visible:ring-ring/60", actief && HIER)}
+        className={cn("flex min-h-12 items-center gap-3 rounded-xl px-3 font-semibold hover:bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground", actief && HIER)}
       >
         <Icoon aria-hidden className="size-5.5 shrink-0 text-messing" strokeWidth={1.75} />
         <span className="min-w-0 flex-1 truncate">{titel}</span>
         {aandacht > 0 && (
-          <span className="grid size-6 shrink-0 place-items-center rounded-full border border-waarschuwing text-xs text-waarschuwing">
+          <span className="grid size-6 shrink-0 place-items-center rounded-lg border border-waarschuwing text-xs text-waarschuwing">
             {aandacht}
             <span className="sr-only"> keer aandacht nodig</span>
           </span>

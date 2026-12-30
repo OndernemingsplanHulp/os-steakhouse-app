@@ -2,6 +2,7 @@
 import { Children, useState, type ReactNode } from "react";
 import { Bevestiging } from "@/kern/ui/bevestig-knop";
 import { Button } from "@/kern/ui/button";
+import { MeldingIcoon } from "@/kern/ui/melding";
 import { cn } from "@/kern/ui/utils";
 
 type Props = { fout?: string; melding: string | null; gewijzigd: boolean; uitleg?: string | false; children?: ReactNode };
@@ -16,7 +17,8 @@ export function Publiceerbalk({ fout, melding, gewijzigd, uitleg, children }: Pr
         (tekst || Children.toArray(children).length > 0) && "rounded-2xl border border-input bg-secondary p-3 pl-4 shadow-2xl",
       )}
     >
-      <p aria-live="polite" className={cn("min-w-40 flex-1 text-sm", fout ? "text-destructive" : melding && "text-succes")}>
+      <p aria-live="polite" className="flex min-w-40 flex-1 items-center gap-2 text-sm">
+        {(fout || melding) && <MeldingIcoon soort={fout ? "fout" : "gelukt"} />}
         {tekst}
       </p>
       {children}
@@ -29,7 +31,7 @@ export function PubliceerKnop(p: { controleer: () => boolean; publiceer: () => v
   const [vraag, setVraag] = useState(false);
   if (!vraag) {
     return (
-      <Button type="button" bezig={p.bezig} disabled={p.uit} onClick={() => setVraag(p.controleer())}>
+      <Button type="button" variant="laatste" bezig={p.bezig} disabled={p.uit} onClick={() => setVraag(p.controleer())}>
         Publiceren
       </Button>
     );
@@ -38,6 +40,7 @@ export function PubliceerKnop(p: { controleer: () => boolean; publiceer: () => v
     <Bevestiging
       vraag="Weet je zeker dat je dit wilt publiceren? Het is meteen zichtbaar voor managers."
       bevestigLabel="Ja, publiceren"
+      soort="laatste"
       onBevestig={() => {
         setVraag(false);
         p.publiceer();

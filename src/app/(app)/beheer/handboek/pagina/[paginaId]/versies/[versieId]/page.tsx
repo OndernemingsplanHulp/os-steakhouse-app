@@ -6,6 +6,7 @@ import { GeenToegangFout } from "@/kern/rechten";
 import { versieBekijken } from "@/modules/handboek/service";
 import { Inhoud } from "@/app/(app)/handboek/inhoud";
 import { Werkbalk } from "../../../../../../werkbalk";
+import { appPagina } from "../../../../../naar-app";
 import { HerstelKnop } from "../herstel-knop";
 
 export default async function Versie({
@@ -21,8 +22,9 @@ export default async function Versie({
   return (
     <>
       <Werkbalk
+        app={await appPagina(gebruiker.id, pagina.id)}
         terug={`/beheer/handboek/pagina/${pagina.id}/versies`}
-        titel={`Beheer – ${pagina.titel}`}
+        titel={pagina.titel}
       />
       <Inhoudsvlak>
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dashed border-messing/60 p-4 sm:p-6">

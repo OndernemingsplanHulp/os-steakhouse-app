@@ -36,6 +36,7 @@ import {
   type Regeltype,
   type TaakWaarden,
 } from "@/modules/registraties/taken";
+import { Dagbalk } from "../../../dagbalk";
 import { AfrondPaneel, BalkKnoppen, BalkTekst, BewaarStand, Invulbalk, probeer, RedenVeld, WACHTTIJD, type BewaarStatus } from "../../../registraties/invulbalk";
 import { tijd } from "../../../registraties/weergave";
 import { STAND_GEWIJZIGD, type StandGewijzigd } from "../../blokken";
@@ -43,8 +44,6 @@ import { bewaarRegelActie, bewaarToelichtingActie, corrigeerActie, rondAfActie }
 
 type Props = {
   modus: "invullen" | "bekijken" | "corrigeren";
-  /** De dagkiezer naast de titel. */
-  kop: ReactNode;
   /** Vorige en volgende lijst, onder de regels. */
   onder: ReactNode;
   afdeling: string;
@@ -52,6 +51,7 @@ type Props = {
   vestigingId: string;
   lijst: Lijst & { id: string; naam: string; versieId: string; afvinken: boolean; verborgen: boolean };
   datum: string;
+  vandaag: string;
   morgen: string;
   dagkaart: string;
   regels: DagRegel[];
@@ -112,7 +112,28 @@ function MeerUitleg({ tekst, className }: { tekst: string; className?: string })
   );
 }
 
+/** De dagbalk blijft staan bij het wisselen van dag (focus en voorlezen); de lijst eronder begint opnieuw. */
 export function LijstInvullen(p: Props) {
+  // Afvinken uit (SPEC §13.28): werkdocument; invulvelden (bestel, voorraad) blijven en worden per dag bewaard.
+  const velden = p.lijst.afvinken || p.lijst.type === "inventaris" || p.regels.some((r) => regelType(p.lijst, r) === "bestel");
+  const corrigeren = p.modus === "corrigeren";
+  return (
+    <Inhoudsvlak className={cn("gap-0", (velden || corrigeren) && "pb-0")}>
+      <Dagbalk
+        className="mb-4 sm:mb-6"
+        datum={p.datum}
+        vandaag={p.vandaag}
+        // Tijdens corrigeren geen andere dag kiezen: dan raak je de correctie kwijt.
+        basisUrl={corrigeren ? undefined : p.basisUrl}
+        toekomst
+        zin={corrigeren ? "Je corrigeert een andere dag." : `Je bekijkt een andere dag.${velden ? " Alleen vandaag kun je invullen." : ""}`}
+      />
+      <LijstVanDag key={`${p.lijst.versieId}-${p.datum}-${p.modus}`} {...p} velden={velden} />
+    </Inhoudsvlak>
+  );
+}
+
+function LijstVanDag({ velden, ...p }: Props & { velden: boolean }) {
   const router = useRouter();
   const klaarVoorGebruik = useGehydrateerd();
   const bewerk = p.modus !== "bekijken";
@@ -233,10 +254,8 @@ export function LijstInvullen(p: Props) {
     window.dispatchEvent(new CustomEvent<StandGewijzigd>(STAND_GEWIJZIGD, { detail: { id: p.lijst.id, klaar } }));
   }, [p.lijst.id, klaar]);
   const isBestel = p.lijst.type === "bestel";
-  // Afvinken uit (SPEC §13.28): werkdocument; invulvelden (bestel, voorraad) blijven en worden per dag bewaard.
   const afv = p.lijst.afvinken;
   const heeftBestel = p.regels.some((r) => type(r) === "bestel");
-  const velden = afv || heeftBestel || p.lijst.type === "inventaris";
 
   const rondAf = () =>
     start(async () => {
@@ -274,11 +293,8 @@ export function LijstInvullen(p: Props) {
   const bestelTekst = (naam: string, r: DagRegel[]) => `${naam} voor ${p.morgen}\n${r.map((x) => `- ${x.tekst}: ${regels[x.id]!.bestel}`).join("\n")}`;
 
   return (
-    <Inhoudsvlak className={cn("gap-0", (velden || p.modus === "corrigeren") && "pb-0")}>
-      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
-        <h1 className={TITEL}>{p.lijst.naam}</h1>
-        {p.kop}
-      </div>
+    <>
+      <h1 className={TITEL}>{p.lijst.naam}</h1>
       <div className="mt-2 mb-4 flex flex-wrap items-center gap-x-4">
         <p className="flex-1 text-sm text-muted-foreground">
           {[p.afdeling, !afv && "Werkdocument, zonder afvinken", kopregel].filter(Boolean).join(" · ")}
@@ -286,8 +302,8 @@ export function LijstInvullen(p: Props) {
         {p.lijst.verborgen && <StatusLabel status="verborgen" />}
       </div>
       {afv && (
-        // Voortgang blijft in beeld tijdens het scrollen.
-        <div className="sticky top-(--balk) z-10 mb-4 bg-background/95 pb-2 backdrop-blur">
+        // Voortgang blijft in beeld tijdens het scrollen, onder de dagbalk.
+        <div className={cn("mb-4 bg-background/95 pb-2 backdrop-blur", p.modus === "invullen" && "sticky top-[calc(var(--balk)+3.5rem)] z-10")}>
           <div className="flex min-h-12 items-center gap-4">
             <p className="flex-1 text-sm text-muted-foreground" aria-live="polite">
               {klaar} van {p.regels.length} {isBestel ? "ingevuld" : "klaar"}
@@ -304,15 +320,11 @@ export function LijstInvullen(p: Props) {
 
       {p.modus === "bekijken" &&
         velden &&
-        (p.afgerond ? (
+        p.afgerond && (
           <Melding soort="gelukt" className="mb-4 text-sm">
             Afgerond om {tijd(p.afgerond.op)} door {p.afgerond.door}. Afgevinkte regels liggen vast; een manager kan corrigeren.
           </Melding>
-        ) : (
-          <p className="mb-4 text-sm text-muted-foreground" role="status">
-            Alleen te bekijken. Je kunt alleen de takenlijsten van vandaag invullen.
-          </p>
-        ))}
+        )}
 
       {p.melding && (
         <Melding soort="waarschuwing" className="mb-4 text-sm">
@@ -451,7 +463,7 @@ export function LijstInvullen(p: Props) {
             <>
               <BewaarStand status={status} onrustig={onrustig} opnieuw={opnieuw} />
               {afv && (
-                <Button type="button" disabled={!klaarVoorGebruik || bezig} onClick={() => setAfronden(true)}>
+                <Button type="button" variant={afronden ? "outline" : "laatste"} disabled={!klaarVoorGebruik || bezig} onClick={() => setAfronden(true)}>
                   Afronden
                 </Button>
               )}
@@ -520,7 +532,7 @@ export function LijstInvullen(p: Props) {
           />
         </AfrondPaneel>
       )}
-    </Inhoudsvlak>
+    </>
   );
 }
 
@@ -541,7 +553,7 @@ const BESTEL = "w-20 shrink-0 @md:w-24 @xl:w-32";
 
 function Kolommen(p: { type: Regeltype; kolom: string; afvinken: boolean; groep: string; onder: string; nummers: boolean }) {
   return (
-    <div className="flex flex-wrap justify-end gap-x-3 px-4 pt-3 pb-1 text-xs tracking-wider text-muted-foreground uppercase" aria-hidden>
+    <div className="flex flex-wrap justify-end gap-x-3 px-4 pt-3 pb-1 text-xs text-muted-foreground" aria-hidden>
       {p.nummers && <span className="w-6 shrink-0 text-right">{!p.groep && "#"}</span>}
       <span className={cn("min-w-0 flex-1", p.groep && "text-sm font-semibold text-foreground")}>
         {p.groep || "Product"}
@@ -639,7 +651,7 @@ function Rij({
         aria-checked={aan}
         onClick={() => zet(regel.id, { klaar: !aan })}
         className={cn(
-          "group flex min-h-16 w-full items-center gap-3 rounded-xl px-4 py-2 text-left text-base outline-none focus-visible:ring-3 focus-visible:ring-ring/60 enabled:cursor-pointer enabled:hover:bg-secondary enabled:active:scale-[.995] disabled:opacity-100",
+          "group flex min-h-16 w-full items-center gap-3 rounded-xl px-4 py-2 text-left text-base enabled:cursor-pointer enabled:hover:bg-secondary enabled:active:scale-[.995] disabled:opacity-100",
           rand,
           !bewerk && "cursor-default",
         )}

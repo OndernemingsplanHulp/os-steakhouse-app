@@ -5,7 +5,7 @@ import { cn } from "@/kern/ui/utils";
 /** Zoekbalk voor de hele app: veld met een knop rechts, zodat zoeken ook zonder Enter-toets kan. Staat zelf in een form. */
 export function Zoekveld({ naam, label, waarde, autoFocus, verplicht, className }: { naam: string; label: string; waarde?: string; autoFocus?: boolean; verplicht?: boolean; className?: string }) {
   return (
-    <div className={cn("flex min-w-0 items-center rounded-xl bg-card focus-within:ring-3 focus-within:ring-ring/60", className)}>
+    <div className={cn("flex min-w-0 items-center rounded-xl bg-card has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-ring", className)}>
       <input
         type="search"
         name={naam}

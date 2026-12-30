@@ -1,9 +1,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Clock, ExternalLink } from "lucide-react";
+import { KleurLabel } from "@/kern/ui/labels";
 import { cn } from "@/kern/ui/utils";
-
-const focus = "focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/60";
 
 /**
  * Hoofdonderdeel op het startscherm (variant 3): icoon, titel en één regel uitleg, gecentreerd.
@@ -31,9 +30,9 @@ export function Startkaart({
       <h2 className="text-base font-semibold sm:text-xl">{titel}</h2>
       <span className="max-w-[34ch] text-xs leading-snug text-muted-foreground sm:text-sm">{uitleg}</span>
       {!href && (
-        <span className="mt-1 rounded-full border border-border px-2 py-px text-xs text-muted-foreground sm:absolute sm:top-3 sm:right-3 sm:mt-0">
+        <KleurLabel kleur="grijs" className="mt-1 sm:absolute sm:top-3 sm:right-3 sm:mt-0">
           Binnenkort
-        </span>
+        </KleurLabel>
       )}
     </>
   );
@@ -47,7 +46,7 @@ export function Startkaart({
     );
   }
   return (
-    <Link href={href} data-testid="tegel" className={cn(basis, "transition-colors hover:bg-secondary", focus)}>
+    <Link href={href} data-testid="tegel" className={cn(basis, "transition-colors hover:bg-secondary")}>
       {inhoud}
     </Link>
   );
@@ -71,7 +70,7 @@ export function InklokKnop({ href, vestiging }: { href?: string; vestiging?: str
       target="_blank"
       rel="noopener noreferrer"
       data-testid="inklokken"
-      className={cn(basis, "transition-colors hover:bg-messing/12", focus)}
+      className={cn(basis, "transition-colors hover:bg-messing/12")}
     >
       {icoon} Inklokken{vestiging && ` ${vestiging}`}
       <ExternalLink aria-hidden className="size-4 opacity-80" strokeWidth={2} />

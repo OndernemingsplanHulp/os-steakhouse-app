@@ -45,7 +45,7 @@ Gebouwd op 2026-12-30, behalve wat hieronder nog open staat.
 - [x] E2. Zelfde regels als het handboek voor de linkerkolom (Taken én Registraties): één sectie tegelijk open, een andere openen sluit de vorige, klikken op de tekst opent én sluit.
 
 **F. Vaste stijlregels**
-- [x] F1. Regels voor marges, ruimte tussen tegels, hoeken en letters: voorstel in `ontwerp/STIJLREGELS.md`; toegepast.
+- [x] F1. Regels voor marges, ruimte tussen tegels, hoeken en letters: voorstel in `ontwerp/STIJLBOEK.md`; toegepast.
 - [x] F2. Alle schermen gelijk trekken volgens die regels (tegelijk met A).
 
 **G. Tweede ronde (2026-12-30)**

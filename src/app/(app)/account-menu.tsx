@@ -41,7 +41,7 @@ export function AccountMenu({ naam }: { naam: string }) {
         aria-expanded={open}
         aria-controls={menuId}
         onClick={() => setOpen((o) => !o)}
-        className="grid size-12 place-items-center rounded-xl outline-none hover:bg-card focus-visible:ring-3 focus-visible:ring-ring/60"
+        className="grid size-12 place-items-center rounded-xl hover:bg-card"
       >
         <span className="grid size-10 place-items-center rounded-full bg-secondary text-base text-muted-foreground sm:size-11">
           {initialen(naam)}
@@ -60,7 +60,7 @@ export function AccountMenu({ naam }: { naam: string }) {
               router.replace("/inloggen");
               router.refresh();
             }}
-            className="flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-left hover:bg-secondary focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/60"
+            className="flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-left hover:bg-secondary"
           >
             <LogOut aria-hidden className="size-5 text-messing" strokeWidth={1.75} />
             Uitloggen

@@ -47,7 +47,7 @@ export function Inlogformulier() {
         <Input id="wachtwoord" name="wachtwoord" type="password" autoComplete="current-password" required />
       </div>
       <Foutmelding tekst={fout} />
-      <Button type="submit" size="lg" disabled={bezig}>
+      <Button type="submit" variant="laatste" size="lg" disabled={bezig}>
         {bezig ? "Bezig…" : "Inloggen"}
       </Button>
     </form>

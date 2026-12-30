@@ -3,7 +3,8 @@
  * A. manager vult het FOH-logboek in (concept → afronden) en corrigeert met reden;
  * B. beheerder kiest eerst de vestiging en rondt een kastelling af (berekening loopt mee);
  * C. manager past het formulier van de eigen vestiging aan; manager HHW komt niet bij HEI;
- * D. automatisch bewaren als concept, ook met twee schermen tegelijk.
+ * D. automatisch bewaren als concept, ook met twee schermen tegelijk;
+ * E. de dagbalk: niet na vandaag, en van dag wisselen bewaart eerst.
  * Elk project gebruikt een eigen datum, zodat de gedeelde testdatabase niet botst.
  */
 import type { Page, TestInfo } from "@playwright/test";
@@ -87,9 +88,15 @@ test("A: manager vult het FOH-logboek in, rondt af en corrigeert", async ({ page
   await expect(page.getByText("Registratie afgerond en bewaard.")).toBeVisible();
   await expect(page.getByTestId("registratie-weergave")).toContainText("Test Bezorger A (17:00-19:30), Test Bezorger B (vanaf 19:30)");
   await expect(page.getByTestId("registratie-weergave")).toContainText("E2E testklacht");
+  const balk = page.getByRole("group", { name: "Dag kiezen" });
+  await expect(balk).toContainText("Je bekijkt een eerdere dag.");
+  await expect(balk.getByRole("link", { name: "Vorige dag" })).toBeVisible();
 
-  // Corrigeren: reden verplicht, origineel zichtbaar in de geschiedenis.
+  // Corrigeren: reden verplicht, origineel zichtbaar in de geschiedenis. Geen andere dag kiezen.
   await page.getByRole("link", { name: "Corrigeren" }).click();
+  await expect(balk).toContainText("Je corrigeert een eerdere dag.");
+  await expect(balk.getByRole("link")).toHaveCount(0);
+  await expect(balk.getByRole("button")).toHaveCount(0);
   await page.getByRole("button", { name: "Meer Spareribs" }).click();
   await page.getByLabel(/Reden van de correctie/).fill("Eén sparerib vergeten");
   await page.getByRole("button", { name: "Correctie bewaren" }).click();
@@ -184,11 +191,45 @@ test("D: een registratie bewaart zichzelf; leeg openen maakt niets aan; twee sch
   await logUit(page);
 });
 
+test("E: dagbalk: niet na vandaag, en van dag wisselen bewaart eerst", async ({ page }, info) => {
+  await logIn(page, "managerHei");
+  await page.goto("/registraties/hei");
+  await expect(page).toHaveURL(/\/registraties\/hei\/[0-9a-f-]{36}$/);
+  const invullen = `${page.url()}/invullen`;
+  const balk = page.getByRole("group", { name: "Dag kiezen" });
+  const naam = page.getByRole("textbox", { name: "Naam (verplicht)", exact: true });
+
+  // Een datum na vandaag in de url opent gewoon vandaag; verder kan niet.
+  await page.goto(`${invullen}?datum=${datum(info, -30)}`);
+  await expect(balk).toContainText("Vandaag, ");
+  await expect(balk.getByRole("button", { name: "Volgende dag" })).toBeDisabled();
+  await expect(balk.getByRole("button", { name: "Naar vandaag" })).toHaveCount(0);
+
+  // Meteen na het typen van dag wisselen: de invoer is bewaard en komt niet op de andere dag terecht.
+  await page.goto(`${invullen}?datum=${datum(info, 20)}`);
+  await expect(balk).toContainText("Je vult een eerdere dag in.");
+  await naam.fill("Test Leidinggevende");
+  await balk.getByRole("button", { name: "Vorige dag" }).click();
+  await expect(page).toHaveURL(new RegExp(`datum=${datum(info, 21)}$`));
+  await expect(naam).toHaveValue("");
+  await balk.getByRole("button", { name: "Volgende dag" }).click();
+  await expect(page).toHaveURL(new RegExp(`datum=${datum(info, 20)}$`));
+  await expect(naam).toHaveValue("Test Leidinggevende");
+  await page.getByRole("button", { name: "Concept weggooien" }).click();
+  await page.getByRole("button", { name: "Ja, weggooien" }).click();
+  await expect(page).toHaveURL(/\/registraties\/hei\/[0-9a-f-]{36}$/);
+
+  await page.goto(`${invullen}?datum=${datum(info, 20)}`);
+  await balk.getByRole("button", { name: "Naar vandaag" }).click();
+  await expect(page).toHaveURL(/\/invullen$/);
+  await expect(balk).toContainText("Vandaag, ");
+  await logUit(page);
+});
+
 test("C: manager past het eigen formulier aan; andere vestiging is niet bereikbaar", async ({ page }, info) => {
   const auto = `E2E Auto ${info.project.name}`;
   await logIn(page, "managerHhw");
-  await page.goto("/registraties/hhw");
-  await page.getByRole("banner").getByRole("link", { name: "Beheer" }).click();
+  await page.goto("/beheer/registraties");
   await expect(page.getByRole("heading", { name: "Registraties", level: 1 })).toBeVisible();
   // Alleen formulieren van de eigen vestiging.
   await expect(page.getByRole("link", { name: /Heiloo/ })).toHaveCount(0);

@@ -1,5 +1,7 @@
 import { OnderdeelSlot } from "../../onderdeel-slot";
 
+export const metadata = { title: "Registraties" };
+
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return <OnderdeelSlot tegel="registraties">{children}</OnderdeelSlot>;
+  return <OnderdeelSlot inBeheer tegel="registraties">{children}</OnderdeelSlot>;
 }

@@ -5,7 +5,7 @@
  * rekent bij afronden zelf opnieuw.
  */
 import { useRouter } from "next/navigation";
-import { useMemo, useState, useTransition, type ReactNode } from "react";
+import { useImperativeHandle, useMemo, useRef, useState, useTransition, type ReactNode, type Ref } from "react";
 import { BevestigKnop } from "@/kern/ui/bevestig-knop";
 import { Button } from "@/kern/ui/button";
 import { useGehydrateerd } from "@/kern/ui/gehydrateerd";
@@ -13,16 +13,14 @@ import { Melding } from "@/kern/ui/melding";
 import { useVerlaatWaarschuwing } from "@/kern/ui/verlaten";
 import { alleVelden, isIngevuld, type Definitie, type Waarden } from "@/modules/registraties/definitie";
 import { bereken } from "@/modules/registraties/rekenen";
-import { verschuif } from "@/modules/registraties/taken";
-import { DatumKiezer } from "../taken/datum-kiezer";
+import { Dagbalk } from "../dagbalk";
 import { rondAfActie } from "./acties";
 import { useConcept } from "./gebruik-concept";
 import { AfrondPaneel, BalkKnoppen, BewaarStand, Invulbalk, probeer } from "./invulbalk";
 import { FormulierVelden, opschonen } from "./velden";
-import { dagNaam } from "./weergave";
 
 type Props = {
-  /** De titel; de dagkiezer staat ernaast. */
+  /** De titel, onder de dagbalk. */
   titel: ReactNode;
   basisUrl: string;
   vestigingId: string;
@@ -37,10 +35,31 @@ type Props = {
   namen: string[];
 };
 
+type Bewaar = () => Promise<boolean>;
+
+/** De dagbalk blijft staan bij het wisselen van dag (focus en voorlezen); het formulier eronder begint opnieuw. */
 export function Invulformulier(p: Props) {
+  const bewaar = useRef<Bewaar>(null);
+  return (
+    <>
+      <Dagbalk
+        datum={p.datum}
+        vandaag={p.vandaag}
+        basisUrl={`${p.basisUrl}/invullen`}
+        zin="Je vult een eerdere dag in."
+        eerst={async () => (await bewaar.current?.()) ?? true}
+      />
+      {p.titel}
+      <FormulierVanDag key={`${p.vestigingId}-${p.versieId}-${p.datum}`} {...p} bewaar={bewaar} />
+    </>
+  );
+}
+
+function FormulierVanDag(p: Props & { bewaar: Ref<Bewaar> }) {
   const router = useRouter();
   const c = useConcept(p);
   const { waarden, status, botsing } = c;
+  useImperativeHandle(p.bewaar, () => c.bewaar, [c.bewaar]);
   const [afronden, setAfronden] = useState(false);
   const [fout, setFout] = useState<string | null>(null);
   const [bezig, start] = useTransition();
@@ -68,22 +87,8 @@ export function Invulformulier(p: Props) {
       router.push(`${p.basisUrl}/registratie/${r.data.id}?afgerond=1`);
     });
 
-  const isVandaag = p.datum === p.vandaag;
   return (
     <>
-      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
-        {p.titel}
-        <DatumKiezer
-          datum={p.datum}
-          label={isVandaag ? `Vandaag, ${dagNaam(p.datum, true).toLowerCase()}` : dagNaam(p.datum, true)}
-          vorige={verschuif(p.datum, -1)}
-          volgende={isVandaag ? undefined : verschuif(p.datum, 1)}
-          max={p.vandaag}
-          basisUrl={`${p.basisUrl}/invullen`}
-          eerst={c.bewaar}
-        />
-      </div>
-
       <fieldset disabled={!klaar || bezig} className="contents">
         <FormulierVelden definitie={p.definitie} waarden={waarden} zet={c.zet} uitkomsten={uitkomsten} meldingen={meldingen} namen={p.namen} />
       </fieldset>
@@ -118,6 +123,7 @@ export function Invulformulier(p: Props) {
             <BevestigKnop
               vraag="Concept weggooien?"
               bevestigLabel="Ja, weggooien"
+              soort="destructive"
               variant="ghost"
               disabled={bezig}
               onBevestig={() => start(async () => void ((await c.gooiWeg()) && router.push(p.basisUrl)))}
@@ -125,7 +131,7 @@ export function Invulformulier(p: Props) {
               Concept weggooien
             </BevestigKnop>
           )}
-          <Button type="button" disabled={bezig || !klaar || !!botsing} onClick={() => setAfronden(true)}>
+          <Button type="button" variant={afronden ? "outline" : "laatste"} disabled={bezig || !klaar || !!botsing} onClick={() => setAfronden(true)}>
             Afronden
           </Button>
         </BalkKnoppen>

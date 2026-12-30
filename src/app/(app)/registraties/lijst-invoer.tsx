@@ -7,6 +7,7 @@
 import { useId, useRef, useState, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { Input } from "@/kern/ui/input";
+import { Foutregel } from "@/kern/ui/melding";
 import { ToevoegKnop } from "@/kern/ui/toevoeg-knop";
 
 export function LijstInvoer({
@@ -97,11 +98,7 @@ export function LijstInvoer({
           </datalist>
         )}
       </div>
-      {fout && (
-        <p id={foutId} role="alert" className="text-sm text-destructive">
-          {fout}
-        </p>
-      )}
+      {fout && <Foutregel id={foutId}>{fout}</Foutregel>}
       {uitleg && <p className="text-sm text-muted-foreground">{uitleg}</p>}
       {items.length > 0 && (
         <ul>
@@ -122,7 +119,7 @@ export function LijstInvoer({
                   // De knop verdwijnt; focus op de lijst (niet op het veld, anders springt het toetsenbord open).
                   vak.current?.focus();
                 }}
-                className="grid size-12 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                className="grid size-12 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground"
               >
                 <X aria-hidden className="size-5" />
               </button>

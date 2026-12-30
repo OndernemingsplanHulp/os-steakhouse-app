@@ -58,7 +58,7 @@ export function PubliceerImport({
     });
 
   return (
-    <section className="flex flex-col gap-3 rounded-2xl border border-messing/50 bg-card p-4 sm:p-6" aria-label="Import publiceren">
+    <section className="flex flex-col gap-3 rounded-2xl bg-card p-4 sm:p-6" aria-label="Import publiceren">
       <h2 className="text-xl font-semibold">
         {aantal === 0
           ? "Geen geïmporteerde pagina's klaar om te publiceren"
@@ -76,6 +76,7 @@ export function PubliceerImport({
           <Bevestiging
             vraag="Weet je zeker dat je dit wilt publiceren? Het is meteen zichtbaar voor managers."
             bevestigLabel="Ja, publiceren"
+            soort="laatste"
             bezig={bezig}
             uit={!goedgekeurd}
             onBevestig={publiceer}
@@ -89,6 +90,7 @@ export function PubliceerImport({
         ) : (
           <Button
             type="button"
+            variant="laatste"
             className="self-start"
             onClick={() => {
               setGoedgekeurd(false);

@@ -65,6 +65,7 @@ Altijd het hele werkwoord: "Corrigeren", niet "Corrigeer". Bij een bevestiging "
 | **Herstel** (B) | Wijzigingen die nog niet bewaard zijn terugdraaien; staat naast Bewaren en verdwijnt na het bewaren | Standaardvolgorde |
 | **Ongedaan maken** | In de melding na iets dat meteen geldt, zoals verbergen | Herstel |
 | **Annuleren** | Stoppen zonder iets te doen | Sluiten |
+| **Beheer sluiten** (B), op de telefoon "Sluiten" | Van Beheer terug naar dezelfde plek in de gewone app | Naar de app, Terug naar gebruik |
 | **Bekijken, Printen, Importeren, Kopiëren** | Zoals het er staat | |
 
 Bij een botsing: "… is intussen gewijzigd. Laad de pagina opnieuw." (niet "aangepast", niet "herlaad").

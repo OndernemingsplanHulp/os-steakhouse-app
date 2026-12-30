@@ -31,6 +31,8 @@ function indelen({ gebruikers, vestigingen }: Data): GebruikerGroep[] {
   return zonder.length > 0 ? [...groepen, { id: "zonder", naam: "Zonder vestiging", blokken: [{ gebruikers: zonder }] }] : groepen;
 }
 
+export const metadata = { title: "Gebruikers" };
+
 /** Accounts beheren (alleen beheerder). */
 export default async function Gebruikers({ searchParams }: PageProps<"/beheer/gebruikers">) {
   const [{ nieuw }, ik] = await Promise.all([searchParams, vereisGebruiker()]);
@@ -38,14 +40,14 @@ export default async function Gebruikers({ searchParams }: PageProps<"/beheer/ge
   if (!data) {
     return (
       <>
-        <Werkbalk terug="/beheer" titel="Beheer – Gebruikers" />
+        <Werkbalk app="/" terug="/beheer" titel="Gebruikers" />
         <NietGevonden />
       </>
     );
   }
   return (
     <>
-      <Werkbalk terug="/beheer" titel="Beheer – Gebruikers" />
+      <Werkbalk app="/" terug="/beheer" titel="Gebruikers" />
       <Inhoudsvlak>
         <NieuweGebruiker beginOpen={nieuw === "1"} vestigingen={data.vestigingen} />
         <GebruikersLijst groepen={indelen(data)} />

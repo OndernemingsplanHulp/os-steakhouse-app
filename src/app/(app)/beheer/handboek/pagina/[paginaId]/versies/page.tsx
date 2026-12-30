@@ -8,6 +8,7 @@ import { StatusLabel } from "@/kern/ui/labels";
 import { GeenToegangFout } from "@/kern/rechten";
 import { versies } from "@/modules/handboek/service";
 import { Werkbalk } from "../../../../../werkbalk";
+import { appPagina } from "../../../../naar-app";
 import { HerstelKnop } from "./herstel-knop";
 
 const BRON = {
@@ -30,7 +31,7 @@ export default async function Versies({
 
   return (
     <>
-      <Werkbalk terug={`/beheer/handboek/pagina/${pagina.id}`} titel={`Beheer – ${pagina.titel}`} />
+      <Werkbalk app={await appPagina(gebruiker.id, pagina.id)} terug={`/beheer/handboek/pagina/${pagina.id}`} titel={pagina.titel} />
       <Inhoudsvlak>
         <Paginakop titel="Versies" />
         <ol className="flex flex-col gap-2" aria-label="Versies">

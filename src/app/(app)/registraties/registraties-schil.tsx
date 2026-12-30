@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { registratieVestigingen, vestigingFormulieren } from "@/modules/registraties/service";
+import { formulierVoorBeheer, registratieVestigingen, vestigingFormulieren } from "@/modules/registraties/service";
 import { Schil } from "../schil";
 import { Werkbalk } from "../werkbalk";
 import { ZijbalkKnop } from "../zijbalk-schil";
@@ -25,6 +25,9 @@ export async function RegistratiesSchil({
 }) {
   const [data, vestigingen] = await Promise.all([vestigingFormulieren(gebruikerId, code), registratieVestigingen(gebruikerId)]);
   if (!data) return null;
+  // Beheer opent meteen dit formulier als je het mag wijzigen, anders de lijst van deze vestiging.
+  const wijzigbaar = data.magBeheren && (await formulierVoorBeheer(gebruikerId, formulier.id));
+  const beheer = `/beheer/registraties${wijzigbaar ? `/${formulier.id}` : ""}?vestiging=${data.vestiging.code.toLowerCase()}`;
   return (
     <Schil
       label="Registraties"
@@ -44,7 +47,7 @@ export async function RegistratiesSchil({
         links={<ZijbalkKnop />}
         terug={terug}
         titel={`Registraties – ${formulier.naam}`}
-        beheer={data.magBeheren ? `/beheer/registraties?vestiging=${data.vestiging.code.toLowerCase()}` : undefined}
+        beheer={data.magBeheren ? beheer : undefined}
         acties={acties}
       />
       {children}

@@ -7,8 +7,6 @@ import { cn } from "@/kern/ui/utils";
 
 /** Bouwstenen voor de linkerkolom van Taken en Registraties, in de stijl van het handboek. */
 
-const focus = "outline-none focus-visible:ring-3 focus-visible:ring-ring/60";
-
 /** Wat open staat: één zachte gouden tint, overal hetzelfde (ook in het handboek). */
 export const HIER = "bg-messing/15 hover:bg-messing/15 font-semibold text-foreground";
 
@@ -22,7 +20,7 @@ export function NavSectie({ naam, icoon, open, onWissel, children }: { naam: str
         onClick={onWissel}
         aria-expanded={open}
         aria-controls={id}
-        className={cn("flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-left font-semibold hover:bg-card", focus)}
+        className="flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-left font-semibold hover:bg-card"
       >
         <span aria-hidden className="text-messing [&_svg]:size-5.5">
           {icoon}
@@ -46,7 +44,6 @@ export function NavItem({ href, actief, einde, inBlok, children }: { href: strin
         aria-current={actief ? "page" : undefined}
         className={cn(
           "flex min-h-12 items-center gap-2 rounded-xl py-1 pr-3 text-base leading-snug hover:bg-secondary",
-          focus,
           inBlok ? "pl-4" : "pl-11.5 text-muted-foreground hover:text-foreground",
           actief && HIER,
         )}
@@ -74,7 +71,6 @@ export function VestigingKeuze({ vestigingen, huidig, basis, zoek = "", inBeheer
               "flex min-h-12 min-w-0 items-center justify-center rounded-xl text-sm text-muted-foreground",
               // In Beheer groeit elke knop vanaf zijn eigen tekst, zodat een lange naam altijd past.
               inBeheer ? "flex-auto px-2 sm:px-4" : "flex-1 px-1",
-              focus,
               hier && HIER,
             )}
           >

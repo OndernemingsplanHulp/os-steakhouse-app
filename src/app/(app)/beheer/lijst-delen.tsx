@@ -22,7 +22,7 @@ export function KlapRij({ open, klap, icoon, className, children }: { open: bool
       type="button"
       aria-expanded={open}
       onClick={klap}
-      className={cn("flex min-w-0 flex-1 items-center gap-3 rounded-2xl px-4 py-2 text-left", RIJ_ACTIEF, className)}
+      className={cn("flex min-w-0 flex-1 items-center gap-3 rounded-xl px-4 py-2 text-left", RIJ_ACTIEF, className)}
     >
       {icoon && (
         <span aria-hidden className="text-messing [&_svg]:size-5.5">
@@ -35,4 +35,5 @@ export function KlapRij({ open, klap, icoon, className, children }: { open: bool
   );
 }
 
-export const RIJ_ACTIEF = "outline-none hover:bg-secondary focus-visible:ring-3 focus-visible:ring-ring/60 focus-visible:ring-inset";
+/** De focuslijn valt binnen de rij; anders knipt de kaart hem af. */
+export const RIJ_ACTIEF = "hover:bg-secondary -outline-offset-2";

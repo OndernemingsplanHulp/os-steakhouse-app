@@ -22,7 +22,7 @@ export default async function Importeren() {
 
   return (
     <>
-      <Werkbalk terug="/beheer/handboek" titel="Beheer – Handboek importeren" />
+      <Werkbalk app="/handboek" terug="/beheer/handboek" titel="Handboek importeren" />
       <Inhoudsvlak>
         <Paginakop
           titel="Handboek importeren"

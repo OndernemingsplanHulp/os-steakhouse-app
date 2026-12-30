@@ -211,7 +211,7 @@ export function WeeklijstEditor(p: Props) {
         <BevestigKnop
           vraag="Regel verwijderen?"
           bevestigLabel="Ja, verwijderen"
-          variant="ghost"
+          variant="destructive"
           disabled={l.regels.length === 1}
           onBevestig={() => {
             wijzig({ regels: l.regels.filter((r) => r.id !== regel.id) });
@@ -367,7 +367,7 @@ export function WeeklijstEditor(p: Props) {
                       <BevestigKnop
                         vraag="Groep verwijderen? De regels blijven staan."
                         bevestigLabel="Ja, verwijderen"
-                        variant="ghost"
+                        variant="destructive"
                         size="icon"
                         label={`Groep ${g.naam} verwijderen`}
                         onBevestig={() =>
@@ -409,27 +409,31 @@ export function WeeklijstEditor(p: Props) {
       ) : (
         <>
           {normen && leegOp.length > 0 && (
-            <Melding soort="waarschuwing" className="flex flex-wrap items-center gap-3">
-              <p className="min-w-0 flex-1">
-                <b>Dagkaart leeg op {leegOp.map((d) => DAGEN[d]).join(", ")}.</b> Vul de aantallen aan, of bevestig dat leeg juist is.
-              </p>
-              <Button type="button" variant="outline" onClick={() => wijzig({ leegJuist: l.leegJuist.map((x, d) => x || leegOp.includes(d)) })}>
-                Leeg is juist
-              </Button>
+            <Melding soort="waarschuwing">
+              <div className="flex flex-wrap items-center gap-3">
+                <p className="min-w-0 flex-1">
+                  <b>Dagkaart leeg op {leegOp.map((d) => DAGEN[d]).join(", ")}.</b> Vul de aantallen aan, of bevestig dat leeg juist is.
+                </p>
+                <Button type="button" variant="outline" onClick={() => wijzig({ leegJuist: l.leegJuist.map((x, d) => x || leegOp.includes(d)) })}>
+                  Leeg is juist
+                </Button>
+              </div>
             </Melding>
           )}
           {legeGroepen.length > 0 && (
-            <Melding soort="waarschuwing" className="flex flex-wrap items-center gap-3">
-              <p className="min-w-0 flex-1">
-                <b>Geen aantallen bij {legeGroepen.map((g) => `${g.naam} (${DAGEN.filter((_, d) => groepLeeg(g, d)).join(", ")})`).join("; ")}.</b> Vul de aantallen aan, of bevestig dat leeg juist is.
-              </p>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => wijzig({ groepen: groepen.map((g) => ({ ...g, leegJuist: DAGEN.map((_, d) => !!g.leegJuist?.[d] || groepLeeg(g, d)) })) })}
-              >
-                Leeg is juist
-              </Button>
+            <Melding soort="waarschuwing">
+              <div className="flex flex-wrap items-center gap-3">
+                <p className="min-w-0 flex-1">
+                  <b>Geen aantallen bij {legeGroepen.map((g) => `${g.naam} (${DAGEN.filter((_, d) => groepLeeg(g, d)).join(", ")})`).join("; ")}.</b> Vul de aantallen aan, of bevestig dat leeg juist is.
+                </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => wijzig({ groepen: groepen.map((g) => ({ ...g, leegJuist: DAGEN.map((_, d) => !!g.leegJuist?.[d] || groepLeeg(g, d)) })) })}
+                >
+                  Leeg is juist
+                </Button>
+              </div>
             </Melding>
           )}
           {normen && ontbreektOp.length > 0 && (
@@ -445,7 +449,7 @@ export function WeeklijstEditor(p: Props) {
               <div className="@container overflow-x-auto rounded-2xl bg-card p-2">
                 <table className="w-full border-collapse text-sm">
                   <thead>
-                    <tr className="text-left text-xs tracking-wider text-muted-foreground uppercase">
+                    <tr className="text-left text-xs text-muted-foreground">
                       <th className="p-2 font-medium">{normen ? "Product" : "Regel"}</th>
                       {DAGEN.map((d, i) => (
                         <th key={d} className={cn("p-2 font-medium", !l.dagen[i] && "opacity-40")}>{d}</th>

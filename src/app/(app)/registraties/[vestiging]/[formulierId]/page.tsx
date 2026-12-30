@@ -4,6 +4,7 @@ import { ChevronRight, Eye, Pencil, Plus } from "lucide-react";
 import { vereisGebruiker } from "@/kern/auth/sessie";
 import { buttonVariants } from "@/kern/ui/button";
 import { Inhoudsvlak, Paginakop } from "@/kern/ui/kop";
+import { KleurLabel } from "@/kern/ui/labels";
 import { Leeg } from "@/kern/ui/melding";
 import { Uitklap } from "@/kern/ui/uitklap";
 import { cn } from "@/kern/ui/utils";
@@ -100,7 +101,7 @@ export default async function FormulierOverzicht({
                         <li key={r.id} className="border-t border-border first:border-t-0">
                           <Link
                             href={`${basis}/registratie/${r.id}`}
-                            className="flex min-h-16 items-center gap-4 px-4 sm:px-6 py-2 hover:bg-secondary focus-visible:bg-secondary focus-visible:outline-none"
+                            className="flex min-h-16 items-center gap-4 px-4 sm:px-6 py-2 -outline-offset-2 hover:bg-secondary"
                           >
                             <span className="flex w-28 shrink-0 flex-col">
                               <span className="font-semibold">{dagNaam(r.datum, true)}</span>
@@ -110,11 +111,7 @@ export default async function FormulierOverzicht({
                               <span className="min-w-0 flex-1 text-sm text-muted-foreground">
                                 <span className="text-foreground">{r.ingevuldDoor}</span> · {r.samenvatting}
                               </span>
-                              {r.gecorrigeerd && (
-                                <span className="shrink-0 rounded-full border border-messing/60 px-2 py-0.5 text-xs text-messing">
-                                  Gecorrigeerd
-                                </span>
-                              )}
+                              {r.gecorrigeerd && <KleurLabel kleur="messing">Gecorrigeerd</KleurLabel>}
                             </span>
                             <ChevronRight aria-hidden className={cn("size-5 shrink-0 text-muted-foreground")} />
                           </Link>

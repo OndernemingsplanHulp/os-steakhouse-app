@@ -133,7 +133,7 @@ export function TegelVolgorde({ v, children }: { v: Volgorde; children?: ReactNo
                 onPointerDown={(e) => pak(e, t)}
                 onClick={() => tik(t)}
                 className={cn(
-                  "relative h-24 w-full cursor-grab touch-pan-y rounded-xl bg-secondary outline-none select-none hover:bg-border focus-visible:ring-3 focus-visible:ring-ring/60",
+                  "relative h-24 w-full cursor-grab touch-pan-y rounded-xl bg-secondary select-none hover:bg-border",
                   gekozen === t.sleutel && "ring-2 ring-messing",
                   kies && gekozen !== t.sleutel && "outline-2 outline-messing/60 outline-dashed",
                   gesleept && "border-2 border-dashed border-messing bg-messing/10",

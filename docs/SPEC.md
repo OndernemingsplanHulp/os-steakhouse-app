@@ -478,19 +478,9 @@ Waarom:
 ### 9.7 Vormgeving en huisstijl
 
 - **Merk:** OS Steakhouse. Logo: `assets/os-steakhouse-logo.png` (wit logo — stierenschedel boven de tekst "OS STEAKHOUSE" tussen twee lijnen — op donkere achtergrond).
-- **Stijl:** donker, minimalistisch en rustig. Veel ruimte, weinig kleur, geen drukke elementen.
-- **Kleuren (voorstel):**
-  | Rol | Kleur |
-  |---|---|
-  | Achtergrond | `#131313` (exact het zwart van het logo; gewijzigd 2026-12-07) |
-  | Vlakken/kaarten | `#1C1C1C` (hover/actief `#232323`) |
-  | Randen/lijnen | `#2A2A2A` |
-  | Tekst primair | `#F5F5F5` |
-  | Tekst secundair | `#A3A3A3` |
-  | Accent (knoppen, focus) | gebroken wit `#F5F5F5` met donkere tekst; één ingetogen warme accentkleur mag (bijv. `#B08D57` messing) — spaarzaam |
-  | Fout / waarschuwing / succes | gedempt rood `#D9534F`, amber `#E0A43A`, groen `#4CAF7A` |
-- **Contrast:** minimaal WCAG AA (4,5:1 voor tekst) — let hierop bij grijze tekst op donkere achtergrond.
-- **Typografie:** strak schreefloos lettertype (bijv. Inter of systeemlettertype); koppen mogen in hoofdletters met wat letterafstand, passend bij het logo.
+- **Stijlboek:** `docs/ontwerp/STIJLBOEK.md` is de basis voor elk scherm (goedgekeurd 2026-12-30; getekend voorbeeld: `docs/ontwerp/stijlboek.html`). **osbestellen.nl is leidend.**
+- **Stijl:** donker, minimalistisch en rustig. Zwart `#0A1114`, kaarten `#141C20`, goud `#C6A57D` voor paginatitel en accenten, rood `#9A1915` alleen als gevulde knop voor de laatste stap (hooguit één per scherm). Letter: DM Sans, door de app zelf geleverd.
+- **Contrast:** minimaal WCAG 2.2 AA (4,5:1 voor tekst, 3:1 voor lijnen en iconen die je nodig hebt).
 - **Tablet-first:** grote knoppen en invoervelden (minimaal 48 px hoog), groot numeriek toetsenblok voor de pincode, weinig stappen.
 - **Inlogscherm:** logo gecentreerd boven, daaronder alleen naamveld + pincode/wachtwoord + knop "Inloggen".
 - **Taal:** alles in het Nederlands, informeel-zakelijk ("je").

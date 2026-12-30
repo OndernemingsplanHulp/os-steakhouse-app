@@ -3,13 +3,11 @@ import { Printer } from "lucide-react";
 import { vereisGebruiker } from "@/kern/auth/sessie";
 import { buttonVariants } from "@/kern/ui/button";
 import { NietGevonden } from "@/kern/ui/niet-gevonden";
-import { AFDELING_NAAM, DAGNAMEN, dagIndex, verschuif } from "@/modules/registraties/taken";
-import { takenLijst, takenOverzicht, takenVestigingen } from "@/modules/registraties/taken-service";
-import { dagNaam } from "../../../registraties/weergave";
+import { AFDELING_NAAM, DAGNAMEN, dagIndex } from "@/modules/registraties/taken";
+import { lijstVoorBeheer, takenLijst, takenOverzicht, takenVestigingen } from "@/modules/registraties/taken-service";
 import { Schil } from "../../../schil";
 import { Werkbalk } from "../../../werkbalk";
 import { ZijbalkKnop } from "../../../zijbalk-schil";
-import { DatumKiezer } from "../../datum-kiezer";
 import { opVolgorde } from "../../blokken";
 import { TakenZijbalk } from "../../taken-zijbalk";
 import { LijstInvullen } from "./lijst";
@@ -38,6 +36,9 @@ export default async function TakenLijst({ params, searchParams }: Props) {
       </>
     );
   }
+  // Beheer opent meteen deze lijst als je hem mag wijzigen, anders de lijsten van deze vestiging.
+  const wijzigbaar = overzicht.magBeheren && (await lijstVoorBeheer(gebruiker.id, data.lijst.id));
+  const beheer = `/beheer/taken${wijzigbaar ? `/${data.lijst.id}` : ""}?vestiging=${code.toLowerCase()}`;
   const d = dagIndex(data.datum);
   const modus = data.bewerkbaar ? "invullen" : corrigeren === "1" && data.magCorrigeren ? "corrigeren" : "bekijken";
   const isVandaag = data.datum === data.vandaag;
@@ -66,7 +67,7 @@ export default async function TakenLijst({ params, searchParams }: Props) {
         links={<ZijbalkKnop />}
         terug={`${terug}${zoek}`}
         titel={`Taken & checklists – ${data.lijst.naam}`}
-        beheer={overzicht.magBeheren ? `/beheer/taken?vestiging=${code.toLowerCase()}` : undefined}
+        beheer={overzicht.magBeheren ? beheer : undefined}
         acties={
           <Link href={`${basisUrl}/print${zoek}`} aria-label="Printen" title="Printen" className={buttonVariants({ variant: "werkbalk", size: "icon" })}>
             <Printer aria-hidden className="size-6" strokeWidth={1.75} />
@@ -74,20 +75,7 @@ export default async function TakenLijst({ params, searchParams }: Props) {
         }
       />
       <LijstInvullen
-        key={`${data.lijst.versieId}-${data.datum}-${modus}`}
         modus={modus}
-        kop={
-          // Tijdens corrigeren geen andere dag kiezen: dan raak je de correctie kwijt.
-          modus !== "corrigeren" && (
-            <DatumKiezer
-              datum={data.datum}
-              label={isVandaag ? `Vandaag, ${dagNaam(data.datum, true).toLowerCase()}` : dagNaam(data.datum, true)}
-              vorige={verschuif(data.datum, -1)}
-              volgende={verschuif(data.datum, 1)}
-              basisUrl={basisUrl}
-            />
-          )
-        }
         onder={
           modus !== "corrigeren" && (vorige || volgende) && (
             <nav aria-label="Vorige en volgende takenlijst" className="mt-8 mb-4 flex items-center justify-between gap-3 border-t border-border pt-3">
@@ -111,6 +99,7 @@ export default async function TakenLijst({ params, searchParams }: Props) {
         vestigingId={data.vestiging.id}
         lijst={data.lijst}
         datum={data.datum}
+        vandaag={data.vandaag}
         morgen={DAGNAMEN[(d + 1) % 7]!}
         dagkaart={DAGNAMEN[d]!}
         regels={data.regels}

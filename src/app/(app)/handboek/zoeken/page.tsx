@@ -51,7 +51,7 @@ export default async function Zoeken({ searchParams }: PageProps<"/handboek/zoek
               <li key={r.paginaId}>
                 <Link
                   href={`/handboek/pagina/${r.paginaId}`}
-                  className="flex flex-col gap-2 rounded-2xl bg-card p-4 sm:p-6 outline-none hover:bg-secondary focus-visible:ring-3 focus-visible:ring-ring/60"
+                  className="flex flex-col gap-2 rounded-2xl bg-card p-4 sm:p-6 hover:bg-secondary"
                 >
                   <span className="flex flex-wrap items-center gap-3 text-lg font-semibold">
                     <span>

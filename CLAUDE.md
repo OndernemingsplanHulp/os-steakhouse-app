@@ -97,7 +97,7 @@ docs/             SPEC, BESLUITEN, mijlpalen, LOGBOEK, BEHEER
 
 ## Huisstijl (zie SPEC §9.7)
 
-Donker, minimalistisch, rustig. Achtergrond `#131313` (zwart van het logo), kaarten `#1C1C1C`, randen `#2A2A2A`, tekst `#F5F5F5` / `#A3A3A3`, accent spaarzaam `#B08D57`. Tablet-first: knoppen/velden ≥ 48 px. WCAG 2.2 AA (contrast, zichtbare focus, labels). Alleen donker thema. Gekozen ontwerp: **variant A** (`docs/ontwerp/ontwerp-a.html`).
+**Basis voor elk scherm: [`docs/ontwerp/STIJLBOEK.md`](docs/ontwerp/STIJLBOEK.md)** — lees dit vóór je iets aan het uiterlijk bouwt of wijzigt. Donker, rustig, osbestellen.nl is leidend: zwart `#0A1114`, kaart `#141C20`, goud `#C6A57D` (één gouden titel per scherm), rood `#9A1915` alleen als gevulde knop voor de laatste stap, nooit een gekleurde rand om een rode knop. Letter DM Sans. Gebruik de kleurvariabelen uit `globals.css` en de onderdelen uit `src/kern/ui`, geen losse waarden. Tablet-first: knoppen/velden ≥ 48 px. WCAG 2.2 AA. Alleen donker thema. Indeling: ontwerp A (`docs/ontwerp/ontwerp-a.html`).
 
 **Skill `ui-ux-pro-max`** (`.claude/skills/ui-ux-pro-max`, extern, MIT, versie `10228aa`): **alleen als nakijklijst** voor UX, toegankelijkheid, aanraken, formulieren, navigatie en schermformaten (`references/quick-reference.md`, `--domain`/`--stack nextjs`). **Nooit** kleuren, lettertypes, stijlen of een ontwerpsysteem overnemen; sla zijn stap "Generate Design System" en `--persist` over. Huisstijl, ontwerp A en SPEC gaan altijd voor. `references/pro-rules.md` geldt voor native apps, niet voor deze web-app.
 

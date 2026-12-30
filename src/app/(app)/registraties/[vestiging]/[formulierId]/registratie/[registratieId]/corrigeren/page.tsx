@@ -1,10 +1,10 @@
 import { notFound } from "next/navigation";
 import { vereisGebruiker } from "@/kern/auth/sessie";
 import { Inhoudsvlak, TITEL } from "@/kern/ui/kop";
-import { registratieDetail } from "@/modules/registraties/service";
+import { registratieDetail, vandaag } from "@/modules/registraties/service";
+import { Dagbalk } from "../../../../../../dagbalk";
 import { RegistratiesSchil } from "../../../../../registraties-schil";
 import { CorrectieFormulier } from "../../../../../correctie-formulier";
-import { dagNaam } from "../../../../../weergave";
 
 /** Correctie vastleggen (manager eigen vestiging, beheerder). Alleen op de laatste versie. */
 export default async function Corrigeren({
@@ -26,10 +26,12 @@ export default async function Corrigeren({
       terug={`${basis}/registratie/${v.id}`}
     >
       <Inhoudsvlak className="pb-0">
+        {/* Tijdens corrigeren geen andere dag kiezen: dan raak je de correctie kwijt. */}
+        <Dagbalk datum={data.datum} vandaag={vandaag()} zin="Je corrigeert een eerdere dag." />
         <h1 className={TITEL}>
           Correctie {data.formulier.naam}
           <span className="mt-2 block text-sm font-normal tracking-normal text-muted-foreground">
-            {dagNaam(data.datum)} · {data.vestiging.naam}. Het origineel blijft bewaard.
+            {data.vestiging.naam}. Het origineel blijft bewaard.
           </span>
         </h1>
         <CorrectieFormulier

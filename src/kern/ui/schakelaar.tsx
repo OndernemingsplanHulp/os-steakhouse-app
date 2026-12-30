@@ -23,7 +23,7 @@ export function Schakelaar({
       aria-label={label}
       disabled={disabled}
       onClick={() => zet(!aan)}
-      className="inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center gap-3 rounded-xl px-2 text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/60 disabled:opacity-50"
+      className="inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center gap-3 rounded-xl px-2 text-sm text-muted-foreground hover:text-foreground disabled:opacity-50"
     >
       {zichtbaarLabel && <span aria-hidden>{zichtbaarLabel}</span>}
       <span aria-hidden className={cn("flex h-7 w-12 items-center rounded-full border p-0.5 transition-colors", aan ? "border-messing bg-messing" : "border-input bg-transparent")}>

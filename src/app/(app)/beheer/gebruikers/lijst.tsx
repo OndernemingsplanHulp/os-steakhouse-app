@@ -36,7 +36,7 @@ export function GebruikersLijst({ groepen }: { groepen: GebruikerGroep[] }) {
     <ul aria-label={label} className="bg-background/40">
       {gebruikers.map((g) => (
         <li key={g.id} className="border-t border-border">
-          <Link href={`/beheer/gebruikers/${g.id}`} className={cn("flex min-h-16 flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl py-2 pr-4 pl-12", RIJ_ACTIEF, g.status === "uitgezet" && "text-muted-foreground")}>
+          <Link href={`/beheer/gebruikers/${g.id}`} className={cn("flex min-h-16 flex-wrap items-center gap-x-3 gap-y-1 rounded-xl py-2 pr-4 pl-12", RIJ_ACTIEF, g.status === "uitgezet" && "text-muted-foreground")}>
             <span className="font-semibold break-words">
               {g.naam}
               {g.ikzelf && <span className="font-normal text-muted-foreground"> (jij)</span>}

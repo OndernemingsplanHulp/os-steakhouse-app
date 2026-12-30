@@ -537,7 +537,7 @@ export async function registratieDetail(gebruikerId: string, registratieId: stri
     });
     return {
       vestiging: v!,
-      formulier: { id: f!.id, naam: f!.naam, rekenmodel: f!.rekenmodel },
+      formulier: { id: f!.id, naam: f!.naam, rekenmodel: f!.rekenmodel, verwijderd: f!.gearchiveerd },
       datum: r.datum,
       versies,
       gevraagd: versies.find((x) => x.id === r.id) ?? versies[0]!,

@@ -77,3 +77,7 @@ Eén regel per afgeronde taak. Nieuwste onderaan.
 | 2026-12-30 | M1 | Beheer: vestigingen en hoofdstukken uitklapbaar, zoeken en filter op één regel, volgorde overal slepen, gebruikers per vestiging en rol, tegels slepen met Bewaren en Herstel |
 | 2026-12-30 | M3 | Registratie bewaart zichzelf automatisch, met samenvoegen bij gelijktijdig invullen; afronden via een paneel onderin |
 | 2026-12-30 | M1 | Handboek: nieuw hoofdstuk 1 "Over Os Steakhouse" (lokaal), pagina's "Het concept" en "Kennismaken met het management" verplaatst |
+| 2026-12-30 | M1 | Stijlboek toegepast in de hele app (kleuren, DM Sans, rode laatste stap, logo) en vastgelegd als basis in docs/ontwerp/STIJLBOEK.md |
+| 2026-12-30 | M1 | Beheer herkenbaar aan een eigen gouden bovenbalk, met "Beheer sluiten" terug naar dezelfde plek |
+| 2026-12-30 | M3 | Brede dagbalk bij takenlijsten en registraties |
+| 2026-12-30 | M1 | Handboek: vier verwijzingen naar hoofdstuknummers verbeterd (lokaal) |
