@@ -116,6 +116,8 @@ Klikbaar: [`taken-registraties-voorstellen.html`](taken-registraties-voorstellen
 
 **Advies: voorstel 1.** Het voldoet het best aan de wens "zoals het handboek", past op de iPad en heeft de minste nieuwe onderdelen nodig.
 
+**Reactie eigenaar (2026-12-30):** voorstel 2 valt af; voorkeur voor voorstel 1 met de meest linkse balk van voorstel 3. Uitgewerkt in twee combinaties: **A** (balk van 3 als eigen kolom, daarnaast de uitklapbare momenten van 1) en **B** (beide onder elkaar in één linkerkolom). Advies: B, want op iPad staand past de extra kolom van A niet en verdwijnt juist de balk; B is op elk scherm hetzelfde en deelt de indeling met het handboek.
+
 **Zoekbalk: advies is bovenaan de linkerkolom van het handboek laten**, met drie verbeteringen: tekst "Zoek in het handboek" in plaats van "Zoeken", vast bovenin zodat hij niet wegscrolt, en een link terug naar de pagina waar je was. Onderbouwing: rechtsboven verwacht men zoeken het eerst, maar links werkt bijna even goed ([NN/g](https://www.nngroup.com/articles/search-visible-and-simple/), oud onderzoek uit 2001). Een zoekbalk in de vaste bovenbalk wekt de verwachting dat hij de hele app doorzoekt; het bereik moet juist duidelijk zijn ([NN/g – Scoped search](https://www.nngroup.com/articles/scoped-search/), [Apple – Searching](https://developer.apple.com/design/human-interface-guidelines/searching)). Zoekt hij later in alles, dan hoort hij in de bovenbalk.
 
 **Kanttekening:** over één sectie tegelijk open in een navigatiemenu is geen direct onderzoek gevonden. Bij uitklapbare *inhoud* raadt [NN/g](https://www.nngroup.com/articles/accordions-on-desktop/) het af, omdat je dan niet kunt vergelijken; in een navigatie speelt dat minder.

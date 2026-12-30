@@ -88,13 +88,13 @@ label input,label textarea{display:block;width:100%;margin-top:4px;min-height:48
 .voet{display:flex;justify-content:space-between;gap:12px;margin-top:32px;padding-top:12px;border-top:1px solid var(--rand);color:var(--goud)}
 .voet button{min-height:48px}
 dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:12px 24px}dt{color:var(--zacht)}dd{margin:0}
-.alleen-smal{display:none}
+.alleen-smal,.smal{display:none}
+.vA .kol.lijst{padding-top:16px}
 @container (max-width:1100px){.v3 .kol{width:184px}.v3 .kol.lijst{width:264px}.inh{padding-inline:24px}}
-@container (max-width:800px){.kol{width:264px}.v3 .kol.nav{display:none}.v3 .alleen-smal{display:flex}h1{font-size:28px}}
+@container (max-width:800px){.kol{width:264px}.v3 .kol.nav{display:none}.v3 .alleen-smal{display:flex}.smal{display:block}h1{font-size:28px}}
 @container (max-width:600px){
  .balk{padding:0 8px}.kol,.v3 .kol.lijst{width:100%;border:0;padding:16px 16px 48px}.inh{padding:16px 16px 48px}
  .v1.detail .kol,.v3.detail .kol{display:none}.v1:not(.detail) .inh,.v3:not(.detail) .inh{display:none}
- .v2{flex-direction:column;overflow:auto}.v2 .kol{padding-bottom:0}.v2 .inh{overflow:visible;flex:none}.v2.detail .kol{display:none}
  .twee{grid-template-columns:1fr}}
 </style>
 </head>
@@ -111,7 +111,7 @@ const L=[['a','Openlijst front of house','foh','opening',0],['b','MEP-lijst fron
 ['e','Taken van vandaag','keuken','opening',8],['f','Dag-MEP','keuken','overdag',2],['g','Productiewerkzaamheden','keuken','overdag',0],['h','Uithalen','keuken','morgen',0],['j','Sluitlijst: schoonmaaktaken','keuken','sluiting',0],['k','Sluitlijst: eindcontrole','keuken','sluiting',0]]
 .map(([id,naam,afd,mom,n])=>({id,naam,afd,mom,v:Array.from({length:8},(_,x)=>x<n)}));
 const F=[['log','FOH-logboek','boek'],['kas','Kastelling','kas']],D=['29 december','28 december','27 december','26 december'];
-const S={v:1,o:'taken',maat:'1280x800',vink:false,afd:'foh',open:'opening',lijst:'a',form:'log',wat:'vandaag',detail:false,dag:2,fil:'alle',vest:'HHW'};
+const S={v:'B',o:'taken',maat:'1280x800',vink:false,afd:'foh',open:'opening',lijst:'a',form:'log',wat:'vandaag',detail:false,dag:2,fil:'alle',vest:'HHW'};
 let pad=[];const app=()=>{const{v,o,maat,vink,...r}=S;return r};
 const cur=()=>L.find(l=>l.id===S.lijst),afd=()=>L.filter(l=>l.afd===S.afd),aantal=l=>l.v.filter(Boolean).length;
 const stand=l=>!S.vink?'':aantal(l)===8?'<span class="st ok">✓ Klaar</span>':`<span class="st">${aantal(l)} van 8</span>`;
@@ -125,7 +125,7 @@ const sub=(aan,z,t,st='')=>`<li><button class="sub" ${A({...z,detail:true})} ${a
 function lijst(){const l=cur(),rij=afd(),x=rij.indexOf(l),m=MOM.find(q=>q[0]===l.mom);
  return `<h1>${l.naam}</h1><p class="meta">${m[1]} · vandaag, woensdag 30 december${S.vink?` · ${aantal(l)} van 8 klaar`:''}</p>${S.vink?`<div class="vg"><i style="width:${aantal(l)/8*100}%"></i></div>`:''}
  <div class="kaart">${l.v.map((a,n)=>S.vink?`<button class="pt" role="checkbox" aria-checked="${a}" data-vink="${n}"><span class="vink">${i('vink')}</span>Voorbeeldtaak ${n+1}</button>`:`<div class="pt"><span class="st">${n+1}</span>Voorbeeldtaak ${n+1}</div>`).join('')}</div>
- ${S.v===2?'':`<div class="voet">${rij[x-1]?`<button ${A({lijst:rij[x-1].id,open:rij[x-1].mom})}>‹ ${rij[x-1].naam}</button>`:'<span></span>'}${rij[x+1]?`<button ${A({lijst:rij[x+1].id,open:rij[x+1].mom})}>${rij[x+1].naam} ›</button>`:''}</div>`}`}
+ ${`<div class="voet">${rij[x-1]?`<button ${A({lijst:rij[x-1].id,open:rij[x-1].mom})}>‹ ${rij[x-1].naam}</button>`:'<span></span>'}${rij[x+1]?`<button ${A({lijst:rij[x+1].id,open:rij[x+1].mom})}>${rij[x+1].naam} ›</button>`:''}</div>`}`}
 function form(){const f=F.find(q=>q[0]===S.form);
  if(S.wat==='eerder')return `<h1>Eerder ingevuld</h1><p class="meta">${f[1]}</p><label>Zoek op naam of woord<input></label><div class="kaart">${D.map(d=>`<button class="pt" ${A({wat:d,detail:true})}><span style="flex:1">${d}<br><span class="st">Test Manager · 22:40</span></span>${i('pijl')}</button>`).join('')}</div>`;
  if(S.wat!=='vandaag')return `<h1>${f[1]}</h1><p class="meta">${S.wat} · ingevuld door Test Manager om 22:40</p><div class="kaart v"><dl><dt>Voorbeeldveld 1</dt><dd>Voorbeeld</dd><dt>Voorbeeldveld 2</dt><dd>Voorbeeld</dd><dt>Opmerkingen</dt><dd>Voorbeeldtekst</dd></dl></div>`;
@@ -135,30 +135,38 @@ function v1(){const t=S.o==='taken';
  const links=t?vest()+seg('afd',AFD)+dag()+'<div class="streep"></div><ul>'+MOM.map(([m,n,ic])=>{const op=S.open===m;return `<li><button class="rij" data-open="${m}" aria-expanded="${op}">${i(ic)}<span class="n">${n}</span><svg class="pijl" viewBox="0 0 24 24">${P.pijl}</svg></button>${op?'<ul>'+afd().filter(l=>l.mom===m).map(l=>sub(l.id===S.lijst,{lijst:l.id},l.naam,stand(l))).join('')+'</ul>':''}</li>`}).join('')+'</ul>'
  :vest()+'<div class="streep"></div><ul>'+F.map(([f,n,ic])=>{const op=S.open===f;return `<li><button class="rij" data-open="${f}" aria-expanded="${op}">${i(ic)}<span class="n">${n}</span><svg class="pijl" viewBox="0 0 24 24">${P.pijl}</svg></button>${op?'<ul>'+sub(S.form===f&&S.wat==='vandaag',{form:f,wat:'vandaag'},'Vandaag invullen')+sub(S.form===f&&S.wat!=='vandaag',{form:f,wat:'eerder'},'Eerder ingevuld')+'</ul>':''}</li>`}).join('')+'</ul>';
  return `<nav class="kol" aria-label="Navigatie">${links}</nav><main class="inh"><div>${t?lijst():form()}</div></main>`}
-function v2(){const t=S.o==='taken';
- const week='<div class="week">'+['ma','di','wo','do','vr','za','zo'].map((d,x)=>`<button data-z='{"dag":${x}}' aria-pressed="${S.dag===x}">${d}<br>${x<4?28+x:x-3}</button>`).join('')+'</div>';
- const links='<p class="lab">Vestiging</p>'+vest()+(t?'<p class="lab">Dag</p>'+week+'<p class="lab">Afdeling</p>'+seg('afd',AFD):'<p class="lab">Formulier</p>'+seg('fil',[['alle','Alle'],['log','Logboek'],['kas','Kas']])+'<p class="lab">Zoeken in eerdere registraties</p><label><input aria-label="Zoeken" placeholder="Naam of woord"></label>');
- const r=S.detail?(t?lijst():form()):t?`<h1>Woensdag 30 december</h1><p class="meta">Taken & checklists · ${AFD.find(a=>a[0]===S.afd)[1]}</p>`+MOM.map(([m,n,ic])=>`<h2>${n}</h2><div class="tegels">${afd().filter(l=>l.mom===m).map(l=>`<button class="tegel" ${A({lijst:l.id,detail:true})}>${i('blad')}<span>${l.naam}${S.vink?`<small>${aantal(l)} van 8 klaar</small>`:''}</span></button>`).join('')}</div>`).join('')
- :`<h1>Registraties</h1><p class="meta">Woensdag 30 december</p><h2>Vandaag</h2><div class="tegels">${F.filter(f=>S.fil==='alle'||S.fil===f[0]).map(([f,n,ic])=>`<button class="tegel" ${A({form:f,wat:'vandaag',detail:true})}>${i(ic)}<span>${n}<small>Nog niet ingevuld</small></span></button>`).join('')}</div><h2>Eerder ingevuld</h2><div class="kaart">${D.flatMap(d=>F.filter(f=>S.fil==='alle'||S.fil===f[0]).map(([f,n])=>`<button class="pt" ${A({form:f,wat:d,detail:true})}><span style="flex:1">${n}<br><span class="st">${d} · Test Manager</span></span>${i('pijl')}</button>`)).join('')}</div>`;
- return `<aside class="kol" aria-label="Filter">${links}</aside><main class="inh"><div>${r}</div></main>`}
 function v3(){const t=S.o==='taken';
  const nav=t?'<p class="lab">Afdeling</p>'+AFD.map(([a,n])=>`<button class="rij" ${A({afd:a,lijst:L.find(l=>l.afd===a).id},0)} ${S.afd===a?'aria-current="page"':''}><span class="n">${n}</span></button>`).join(''):'<p class="lab">Formulier</p>'+F.map(([f,n,ic])=>`<button class="rij" ${A({form:f,wat:'vandaag'},0)} ${S.form===f?'aria-current="page"':''}>${i(ic)}<span class="n">${n}</span></button>`).join('');
  const mid=(t?seg('afd',AFD,'alleen-smal')+dag()+MOM.map(([m,n])=>`<p class="lab">${n}</p><ul>${afd().filter(l=>l.mom===m).map(l=>sub(l.id===S.lijst,{lijst:l.id},l.naam,stand(l))).join('')}</ul>`).join('')
  :seg('form',F.map(f=>[f[0],f[1]]),'alleen-smal')+'<p class="lab">Vandaag</p><ul>'+sub(S.wat==='vandaag',{wat:'vandaag'},'30 december<small>Nog niet ingevuld</small>')+'</ul><p class="lab">Eerder ingevuld</p><ul>'+D.map(d=>sub(S.wat===d,{wat:d},d+'<small>Test Manager · 22:40</small>')).join('')+'</ul>');
  return `<nav class="kol nav" aria-label="Onderdelen"><p class="lab">Vestiging</p>${[['HHW','Heerhugowaard'],['HEI','Heiloo']].map(([c,n])=>`<button class="rij" ${A({vest:c},0)} ${S.vest===c?'aria-current="page"':''}><span class="n">${n}</span></button>`).join('')}${nav}</nav><nav class="kol lijst plat" aria-label="Lijst">${mid}</nav><main class="inh"><div>${t?lijst():form()}</div></main>`}
 
-const U={1:'<b>Voorstel 1, zoals het handboek.</b> Links klap je een moment of formulier open, rechts staat de inhoud. Zelfde bediening als het handboek: één groep tegelijk open, klik op de naam opent en sluit.',
-2:'<b>Voorstel 2, dagoverzicht.</b> Links kies je wat je wilt zien (dag, afdeling, formulier), rechts staat eerst een overzicht met tegels. Een tegel opent de lijst.',
+// Combinatie van 1 en 3: de rustige linkerbalk van 3, de uitklapbare momenten van 1.
+const keus=(kop,k,op,z=w=>({[k]:w}))=>`<p class="lab">${kop}</p>`+op.map(([w,n,ic])=>`<button class="rij" ${A(z(w),0)} ${S[k]===w?'aria-current="page"':''}>${ic?i(ic):''}<span class="n">${n}</span></button>`).join('');
+const VEST=[['HHW','Heerhugowaard'],['HEI','Heiloo']],afdZ=a=>({afd:a,lijst:L.find(l=>l.afd===a).id,open:'opening'});
+const klap=(k,n,ic,inh)=>{const op=S.open===k;return `<li><button class="rij" data-open="${k}" aria-expanded="${op}">${i(ic)}<span class="n">${n}</span><svg class="pijl" viewBox="0 0 24 24">${P.pijl}</svg></button>${op?`<ul>${inh}</ul>`:''}</li>`};
+const momenten=()=>'<ul>'+MOM.map(([m,n,ic])=>klap(m,n,ic,afd().filter(l=>l.mom===m).map(l=>sub(l.id===S.lijst,{lijst:l.id},l.naam,stand(l))).join(''))).join('')+'</ul>';
+const rechts=()=>`<main class="inh"><div>${S.o==='taken'?lijst():form()}</div></main>`;
+function vA(){const t=S.o==='taken';
+ const nav=keus('Vestiging','vest',VEST)+(t?keus('Afdeling','afd',AFD,afdZ):keus('Formulier','form',F,f=>({form:f,wat:'vandaag'})));
+ const smal=`<div class="smal">${vest()}${t?seg('afd',AFD):seg('form',F)}</div>`;
+ const mid=smal+(t?dag()+'<div class="streep"></div>'+momenten():'<ul>'+klap('vandaag','Vandaag','zon',sub(S.wat==='vandaag',{wat:'vandaag'},'Invullen'))+klap('dec','December','blad',D.map(d=>sub(S.wat===d,{wat:d},d)).join(''))+klap('nov','November','blad',sub(false,{wat:'30 november'},'30 november'))+'</ul>');
+ return `<nav class="kol nav" aria-label="Onderdelen">${nav}</nav><nav class="kol lijst" aria-label="Lijst">${mid}</nav>${rechts()}`}
+function vB(){const t=S.o==='taken';
+ return `<nav class="kol" aria-label="Navigatie">${keus('Vestiging','vest',VEST)}${t?keus('Afdeling','afd',AFD,afdZ)+'<div class="streep"></div>'+dag()+momenten():'<p class="lab">Formulier</p><ul>'+F.map(([f,n,ic])=>klap(f,n,ic,sub(S.form===f&&S.wat==='vandaag',{form:f,wat:'vandaag'},'Vandaag invullen')+sub(S.form===f&&S.wat!=='vandaag',{form:f,wat:'eerder'},'Eerder ingevuld'))).join('')+'</ul>'}</nav>${rechts()}`}
+const U={A:'<b>Combinatie A, balk + uitklapbaar.</b> Helemaal links de balk uit voorstel 3 (vestiging en afdeling of formulier). Daarnaast de uitklapbare momenten uit voorstel 1. Rechts de inhoud.',
+B:'<b>Combinatie B, alles in één balk.</b> De rustige balk uit voorstel 3 en de uitklapbare momenten uit voorstel 1 staan onder elkaar in één linkerkolom. Zo houdt de inhoud evenveel ruimte als in het handboek.',
+1:'<b>Voorstel 1, zoals het handboek.</b> Links klap je een moment of formulier open, rechts staat de inhoud. Zelfde bediening als het handboek: één groep tegelijk open, klik op de naam opent en sluit.',
 3:'<b>Voorstel 3, drie kolommen.</b> Zoals een mailprogramma: links het onderdeel, in het midden alle lijsten of datums, rechts de inhoud. Je ziet het meest tegelijk, maar het heeft de meeste breedte nodig.'};
 function teken(){
  const g=(k,n,op)=>`<div><span>${n}</span>${op.map(([w,t])=>`<button data-b='${JSON.stringify({[k]:w})}' aria-pressed="${S[k]===w}">${t}</button>`).join('')}</div>`;
- bed.innerHTML=g('v','Voorstel',[[1,'1 Handboek'],[2,'2 Dagoverzicht'],[3,'3 Drie kolommen']])+g('o','Onderdeel',[['taken','Taken'],['reg','Registraties']])+g('maat','Scherm',[['1280x800','Computer'],['1024x768','iPad liggend'],['768x1024','iPad staand'],['390x780','Telefoon']])+g('vink','Afvinken',[[false,'Uit (nu)'],[true,'Aan']]);
+ bed.innerHTML=g('v','Voorstel',[['A','Combinatie A'],['B','Combinatie B'],[1,'1 Handboek'],[3,'3 Drie kolommen']])+g('o','Onderdeel',[['taken','Taken'],['reg','Registraties']])+g('maat','Scherm',[['1280x800','Computer'],['1024x768','iPad liggend'],['768x1024','iPad staand'],['390x780','Telefoon']])+g('vink','Afvinken',[[false,'Uit (nu)'],[true,'Aan']]);
  uitleg.innerHTML=U[S.v]+' Klik gerust rond; taken en velden zijn voorbeelden.';
  const [b,h]=S.maat.split('x').map(Number),s=Math.min(1,(innerWidth-32)/b);
  kader.style.cssText=`width:${b}px;height:${h}px;transform:scale(${s})`;pas.style.cssText=`width:${b*s}px;height:${h*s}px`;
- kader.innerHTML=`<header class="balk"><button class="ik" aria-label="Naar het startscherm"><img src="${LOGO}" alt=""></button><button class="ik" id="terug" aria-label="Terug">${i('terug')}</button><p class="t">${S.o==='taken'?'Taken & checklists':'Registraties'}</p><button class="beheer">Beheer</button><button class="ik" aria-label="Account"><span class="acc">TM</span></button></header><div class="vak v${S.v} ${S.detail?'detail':''}">${[,v1,v2,v3][S.v]()}</div>`}
+ kader.innerHTML=`<header class="balk"><button class="ik" aria-label="Naar het startscherm"><img src="${LOGO}" alt=""></button><button class="ik" id="terug" aria-label="Terug">${i('terug')}</button><p class="t">${S.o==='taken'?'Taken & checklists':'Registraties'}</p><button class="beheer">Beheer</button><button class="ik" aria-label="Account"><span class="acc">TM</span></button></header><div class="vak ${({A:'v3 vA',B:'v1'})[S.v]||'v'+S.v} ${S.detail?'detail':''}">${({1:v1,3:v3,A:vA,B:vB})[S.v]()}</div>`}
 document.addEventListener('click',e=>{const k=e.target.closest('button');if(!k)return;const d=k.dataset;
- if(d.b){Object.assign(S,JSON.parse(d.b));if(!('maat' in JSON.parse(d.b))&&!('vink' in JSON.parse(d.b))){pad=[];S.detail=false;S.wat='vandaag';S.open=S.o==='taken'?cur().mom:S.form}}
+ if(d.b){Object.assign(S,JSON.parse(d.b));if(!('maat' in JSON.parse(d.b))&&!('vink' in JSON.parse(d.b))){pad=[];S.detail=false;S.wat='vandaag';S.open=S.o==='taken'?cur().mom:S.v==='A'?'vandaag':S.form}}
  else if(k.id==='terug'){if(pad.length)Object.assign(S,pad.pop())}
  else if(d.vink)cur().v[d.vink]=!cur().v[d.vink];
  else if(d.open)S.open=S.open===d.open?'':d.open;
