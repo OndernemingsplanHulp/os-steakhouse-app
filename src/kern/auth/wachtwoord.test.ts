@@ -12,3 +12,16 @@ describe("te makkelijk te raden wachtwoord", () => {
     expect(teMakkelijk(w, "Test Persoon")).toBeNull();
   });
 });
+
+describe("melding vertelt wat je moet aanpassen", () => {
+  it.each([
+    ["1234567890", /geen letters/],
+    ["aaaaaaaa1", /dezelfde tekens/],
+    ["Welkom2026!", /tweede, heel ander woord/],
+  ])("%s", (w, melding) => {
+    expect(teMakkelijk(w, "Test Persoon")).toMatch(melding);
+  });
+  it("de aanwijzing opvolgen werkt", () => {
+    expect(teMakkelijk("welkomfiets", "Test Persoon")).toBeNull();
+  });
+});

@@ -22,6 +22,11 @@ test("account: aanmaken → link → wachtwoord kiezen → inloggen → uitzette
   const context = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": "10.250.0.1" } });
   const nieuw = await context.newPage();
   await nieuw.goto(link);
+  // Te makkelijk: de melding vertelt wat je moet aanpassen.
+  await nieuw.getByLabel("Nieuw wachtwoord").fill("Welkom2026!");
+  await nieuw.getByLabel("Herhaal het wachtwoord").fill("Welkom2026!");
+  await nieuw.getByRole("button", { name: "Wachtwoord instellen" }).click();
+  await expect(nieuw.locator("form").getByRole("alert")).toContainText("Zet er een tweede, heel ander woord bij.");
   await nieuw.getByLabel("Nieuw wachtwoord").fill(WACHTWOORD);
   await nieuw.getByLabel("Herhaal het wachtwoord").fill("Iets-heel-anders-1");
   await nieuw.getByRole("button", { name: "Wachtwoord instellen" }).click();

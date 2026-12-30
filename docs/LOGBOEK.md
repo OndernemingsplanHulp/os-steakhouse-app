@@ -63,3 +63,4 @@ Eén regel per afgeronde taak. Nieuwste onderaan.
 | 2026-12-23 | M1 | Verwijderde hoofdstukken staan niet meer in het handboek van de beheerder, alleen onder Verwijderd bij Hoofdstukken beheren |
 | 2026-12-23 | M5 | App op het beginscherm te zetten (manifest, icoon met de stierenschedel uit het logo, volledig scherm) en een Nederlandse foutpagina met "Probeer opnieuw" en foutcode |
 | 2026-12-23 | M1 | Beheer → Gebruikers: accounts aanmaken met eenmalige link, wijzigen, uitzetten, wachtwoord opnieuw kiezen; blokkade per naam, sessieduur per apparaat, wachtwoord min. 8 tekens, accountlogboek; tweestapsverificatie voorlopig uit |
+| 2026-12-30 | M1 | Wachtwoord kiezen: regels vooraf bij het veld en per fout een eigen melding met wat je moet aanpassen |

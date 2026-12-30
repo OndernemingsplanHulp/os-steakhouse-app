@@ -36,8 +36,12 @@ export function WachtwoordKiezen({ token, naam }: { token: string; naam: string 
       <input type="text" name="naam" autoComplete="username" value={naam} readOnly hidden />
       <div className="flex flex-col gap-2">
         <Label htmlFor="nieuw">Nieuw wachtwoord</Label>
-        <Input id="nieuw" name="nieuw" type={soort} autoComplete="new-password" minLength={MIN_WACHTWOORD} maxLength={128} required aria-describedby="uitleg" />
-        <p id="uitleg" className="text-sm text-muted-foreground">Minstens {MIN_WACHTWOORD} tekens.</p>
+        <Input id="nieuw" name="nieuw" type={soort} autoComplete="new-password" maxLength={128} required aria-describedby="uitleg" />
+        <ul id="uitleg" className="list-disc pl-5 text-sm text-muted-foreground">
+          <li>Minstens {MIN_WACHTWOORD} tekens.</li>
+          <li>Tip: zet twee woorden achter elkaar die niets met elkaar te maken hebben.</li>
+          <li>Niet goed: je eigen naam, alleen cijfers, of één bekend woord zoals een maand of “welkom”, ook niet met een cijfer erachter.</li>
+        </ul>
       </div>
       <div className="flex flex-col gap-2">
         <Label htmlFor="herhaal">Herhaal het wachtwoord</Label>
