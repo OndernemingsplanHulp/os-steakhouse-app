@@ -68,7 +68,9 @@ test("A: manager vult het FOH-logboek in, rondt af en corrigeert", async ({ page
   await geenHorizontaalScrollen(page);
 
   // Meteen wegklikken en terug: er komt geen vraag en alles is vanzelf bewaard.
+  const bewaard = page.waitForResponse((r) => r.request().method() === "POST" && r.url().includes("/registraties/") && r.ok());
   await kolom(page).getByRole("link", { name: "Registratiegeschiedenis" }).click();
+  await bewaard;
   await expect(page).toHaveURL(/geschiedenis=open/);
   await page.goto(`${overzicht}/invullen?datum=${datum(info)}`);
   await expect(page.getByText(/Automatisch bewaard om/)).toBeVisible();

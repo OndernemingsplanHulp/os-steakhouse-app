@@ -9,6 +9,23 @@ export const test = basis.extend({
       "x-forwarded-for": `10.${(n >> 8) & 255}.${n & 255}.${(Date.now() % 250) + 1}`,
     });
   },
+  // Safari breekt lopende verzoeken af bij een harde navigatie; Next opent dan de oude pagina opnieuw en
+  // dat botst met de navigatie van de test. Alleen in dat geval: nog een keer openen.
+  page: async ({ page, browserName }, gebruik) => {
+    if (browserName === "webkit") {
+      const goto = page.goto.bind(page);
+      page.goto = async (url, opties) => {
+        try {
+          return await goto(url, opties);
+        } catch (fout) {
+          if (!String(fout).includes("interrupted by another navigation")) throw fout;
+          await page.waitForLoadState();
+          return goto(url, opties);
+        }
+      };
+    }
+    await gebruik(page);
+  },
 });
 export { expect };
 

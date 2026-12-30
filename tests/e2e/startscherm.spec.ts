@@ -106,6 +106,7 @@ test("manager zet een tegel op een andere plek; het startscherm volgt", async ({
   await logIn(page, "managerHei");
   await page.goto("/beheer/startscherm");
   const groep = page.getByRole("group", { name: "Volgorde Heiloo" });
+  await page.waitForLoadState("networkidle"); // slepen werkt pas als de pagina helemaal geladen is
   // Slepen: Handboek naar de plek van Taken.
   const van = (await groep.getByRole("button", { name: "Handboek" }).boundingBox())!;
   const naar = (await groep.getByRole("button", { name: "Taken & checklists" }).boundingBox())!;
