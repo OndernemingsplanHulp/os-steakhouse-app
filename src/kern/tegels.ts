@@ -151,19 +151,20 @@ export async function volgordeBeheer(gebruikerId: string) {
     const t = await rolToewijzingen(tx, gebruikerId);
     const beheerder = isBeheerder(t);
     const vestigingen = (
-      await tx.select({ id: vestiging.id, naam: vestiging.naam }).from(vestiging).where(eq(vestiging.actief, true)).orderBy(asc(vestiging.naam))
+      await tx.select({ id: vestiging.id, code: vestiging.code, naam: vestiging.naam }).from(vestiging).where(eq(vestiging.actief, true)).orderBy(asc(vestiging.naam))
     ).filter((v) => kan(t, "startscherm.ordenen", v.id));
     const rijen = await tx.select().from(startschermVolgorde);
     const zichtbaar = await zichtbareTegels(tx, gebruikerId);
-    const voor = (vestigingId: string | null, naam: string) => ({
+    const voor = (vestigingId: string | null, code: string, naam: string) => ({
       vestigingId,
+      code,
       naam,
       tegels: volledig(rijen.find((r) => r.vestigingId === vestigingId)?.volgorde)
         // Financieel dashboard is er alleen voor beheerders.
         .filter((k) => (k === "financieel" ? vestigingId === null : zichtbaar.has(k)))
         .map((k) => ({ sleutel: k, naam: ORDENBAAR_NAAM[k] })),
     });
-    return [...vestigingen.map((v) => voor(v.id, v.naam)), ...(beheerder ? [voor(null, "Beheerders")] : [])];
+    return [...vestigingen.map((v) => voor(v.id, v.code, v.naam)), ...(beheerder ? [voor(null, "beheerders", "Beheerders")] : [])];
   });
 }
 

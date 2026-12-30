@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, type ReactNode } from "react";
-import { ChevronRight } from "lucide-react";
+import { UitklapPijl } from "@/kern/ui/uitklap-pijl";
 import { cn } from "@/kern/ui/utils";
 
 /** Bouwstenen voor de linkerkolom van Taken en Registraties, in de stijl van het handboek. */
@@ -28,7 +28,7 @@ export function NavSectie({ naam, icoon, open, onWissel, children }: { naam: str
           {icoon}
         </span>
         <span className="min-w-0 flex-1 truncate">{naam}</span>
-        <ChevronRight aria-hidden className={cn("size-4.5 shrink-0 text-muted-foreground transition-transform", open && "rotate-90")} />
+        <UitklapPijl open={open} />
       </button>
       <ul id={id} hidden={!open} className="flex flex-col gap-1 pt-1 pb-2 [&[hidden]]:hidden">
         {children}
@@ -58,20 +58,22 @@ export function NavItem({ href, actief, einde, inBlok, children }: { href: strin
   );
 }
 
-/** Schakelaar tussen vestigingen; alleen voor wie er meer dan één heeft. */
-export function VestigingKeuze({ vestigingen, huidig, basis, zoek = "" }: { vestigingen: { code: string; naam: string }[]; huidig: string; basis: string; zoek?: string }) {
+/** Schakelaar tussen vestigingen; alleen voor wie er meer dan één heeft. `inBeheer`: over de volle breedte, de keuze staat in ?vestiging=. */
+export function VestigingKeuze({ vestigingen, huidig, basis, zoek = "", inBeheer }: { vestigingen: { code: string; naam: string }[]; huidig: string; basis: string; zoek?: string; inBeheer?: boolean }) {
   if (vestigingen.length < 2) return null;
   return (
-    <nav aria-label="Vestiging" className="mb-3 flex gap-1 rounded-2xl bg-card p-1">
+    <nav aria-label="Vestiging" className={cn("flex gap-1 rounded-2xl bg-card p-1", !inBeheer && "mb-3")}>
       {vestigingen.map((v) => {
         const hier = v.code === huidig;
         return (
           <Link
             key={v.code}
-            href={`${basis}/${v.code.toLowerCase()}${zoek}`}
+            href={inBeheer ? `${basis}?vestiging=${v.code.toLowerCase()}` : `${basis}/${v.code.toLowerCase()}${zoek}`}
             aria-current={hier ? "true" : undefined}
             className={cn(
-              "flex min-h-12 min-w-0 flex-1 items-center justify-center rounded-xl px-1 text-sm text-muted-foreground",
+              "flex min-h-12 min-w-0 items-center justify-center rounded-xl text-sm text-muted-foreground",
+              // In Beheer groeit elke knop vanaf zijn eigen tekst, zodat een lange naam altijd past.
+              inBeheer ? "flex-auto px-2 sm:px-4" : "flex-1 px-1",
               focus,
               hier && HIER,
             )}

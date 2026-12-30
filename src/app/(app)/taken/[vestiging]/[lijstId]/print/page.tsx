@@ -50,7 +50,7 @@ export default async function PrintLijst({ params, searchParams }: Props) {
               key={m}
               href={`${basis}/print${q(m!)}`}
               aria-current={(m === "ingevuld") === ingevuld ? "page" : undefined}
-              className={cn("flex min-h-11 items-center rounded-lg px-4 text-muted-foreground", (m === "ingevuld") === ingevuld && "bg-secondary font-semibold text-foreground")}
+              className={cn("flex min-h-12 items-center rounded-lg px-4 text-muted-foreground", (m === "ingevuld") === ingevuld && "bg-messing/15 font-semibold text-foreground")}
             >
               {label}
             </Link>
@@ -77,7 +77,7 @@ export default async function PrintLijst({ params, searchParams }: Props) {
               {bladen.length > 1 && <p>Blad {n + 1} van {bladen.length}</p>}
             </div>
             <p className="text-right text-[11px] leading-relaxed">
-              Os Steakhouse {data.vestiging.naam}
+              OS Steakhouse {data.vestiging.naam}
               <br />
               {ingevuld ? dagNaam(data.datum) : `${dagNaam(data.datum).split(" ")[0]} ____ / ____ / ______`}
               <br />
@@ -107,7 +107,7 @@ export default async function PrintLijst({ params, searchParams }: Props) {
           )}
           <footer className="mt-5 flex justify-between text-[10px] text-neutral-600">
             <span>{data.lijst.naam}</span>
-            <span>Geprint uit de app van Os Steakhouse</span>
+            <span>Geprint uit de app van OS Steakhouse</span>
           </footer>
         </article>
       ))}
@@ -126,7 +126,7 @@ function Blok({ g, type: t, kolom, nummers, morgen, regels }: { g: Groep & { reg
               {g.naam || (t === "checklist" ? "Taak" : "Product")}
               {g.voorMorgen && <span className="font-normal normal-case"> (voor {morgen})</span>}
             </th>
-            {t !== "checklist" && <th className="p-1">{kolom || "Norm"}</th>}
+            {t !== "checklist" && <th className="p-1">{kolom || "Aantal"}</th>}
             {t === "bestel" && <th className={cn("p-1", g.naam ? "w-16" : "w-28")}>Bestel</th>}
             {t === "inventaris" && (
               <>

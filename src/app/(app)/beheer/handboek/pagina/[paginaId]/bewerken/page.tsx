@@ -18,7 +18,7 @@ export default async function Bewerken({
 
   return (
     <>
-      <Werkbalk terug={`/beheer/handboek/pagina/${pagina.id}`} titel={pagina.hoofdstukNaam} />
+      <Werkbalk terug={`/beheer/handboek/pagina/${pagina.id}`} titel={`Beheer – ${versie.titel}`} />
       <Inhoudsvlak>
         <div className="flex items-center gap-3">
           <h1 className={TITEL}>Pagina wijzigen</h1>

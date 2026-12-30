@@ -3,6 +3,7 @@ import { z } from "zod";
 import { vereisGebruiker } from "@/kern/auth/sessie";
 import { Inhoudsvlak, Paginakop } from "@/kern/ui/kop";
 import { BereikLabel } from "@/kern/ui/labels";
+import { Leeg } from "@/kern/ui/melding";
 import { metNummer } from "@/modules/handboek/nummering";
 import { zoek } from "@/modules/handboek/service";
 import { HandboekWerkbalk } from "../handboek-werkbalk";
@@ -39,10 +40,10 @@ export default async function Zoeken({ searchParams }: PageProps<"/handboek/zoek
         <HandboekZoeken key={term} waarde={term} autoFocus={!term} />
 
         {term && resultaten === null && (
-          <p className="text-muted-foreground">Typ minstens 2 tekens.</p>
+          <Leeg>Typ minstens 2 tekens.</Leeg>
         )}
         {resultaten && resultaten.length === 0 && (
-          <p className="text-muted-foreground">Niets gevonden voor “{term}”.</p>
+          <Leeg>Niets gevonden voor “{term}”.</Leeg>
         )}
         {resultaten && resultaten.length > 0 && (
           <ul className="flex flex-col gap-2" aria-label="Zoekresultaten">

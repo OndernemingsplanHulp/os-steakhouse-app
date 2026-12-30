@@ -29,7 +29,7 @@ test("startscherm en handboek zonder horizontaal scrollen", async ({ page }) => 
 test("schermen passen zonder horizontaal scrollen, ook met een gekantelde tablet", async ({ page }, info) => {
   test.skip(info.project.name === "telefoon", "Alleen tablet, iPad en desktop.");
   await logIn(page, "beheerder");
-  await page.goto("/beheer/taken");
+  await page.goto("/beheer/taken?vestiging=hei");
   const lijst = await page.locator('main a[href^="/beheer/taken/"]').first().getAttribute("href");
   const { width, height } = page.viewportSize()!;
   const formaten = info.project.name === "desktop" ? [{ width, height }] : [{ width, height }, { width: height, height: width }];

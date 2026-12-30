@@ -17,7 +17,7 @@ export default async function FormulierBeheren({ params }: PageProps<"/beheer/re
 
   return (
     <>
-      <Werkbalk terug="/beheer/registraties" titel={`Beheer · ${f.naam}`} />
+      <Werkbalk terug="/beheer/registraties" titel={`Beheer – ${f.naam}`} />
       <Inhoudsvlak breed>
         <div className="flex w-full flex-col gap-4">
           <Paginakop
@@ -31,7 +31,7 @@ export default async function FormulierBeheren({ params }: PageProps<"/beheer/re
             }
           />
           <FormulierEditor
-            key={data.versie.id}
+            key={f.id}
             formulierId={f.id}
             naam={f.naam}
             rekenmodel={f.rekenmodel}

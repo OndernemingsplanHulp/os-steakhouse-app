@@ -57,14 +57,15 @@ test("beheerder: Beheer rechtsboven opent Beheer met alle onderdelen", async ({ 
   await expect(beheer).toHaveText("Beheer");
   await beheer.click();
   await expect(page.getByRole("heading", { name: "Beheer", level: 1 })).toBeVisible();
-  const lijst = page.getByRole("list", { name: "Beheeronderdelen" });
-  await expect(lijst.getByRole("link")).toHaveCount(5);
+  const lijst = page.getByRole("navigation", { name: "Onderdelen van Beheer" });
+  await expect(lijst.getByRole("link")).toHaveCount(6); // met Overzicht
   await expect(lijst.getByRole("link", { name: /Startscherm/ })).toBeVisible();
-  await expect(page.getByText(/^Alle vestigingen\./)).toBeVisible();
   await lijst.getByRole("link", { name: /Handboek/ }).click();
   await expect(page.getByRole("heading", { name: "Handboek", level: 1 })).toBeVisible();
-  await page.getByRole("link", { name: "Hoofdstukken" }).click();
-  await expect(page.getByRole("heading", { name: "Hoofdstukken", level: 1 })).toBeVisible();
+  // Oude URL van het vervallen scherm Hoofdstukken.
+  await page.goto("/beheer/handboek/hoofdstukken");
+  await expect(page).toHaveURL(/\/beheer\/handboek$/);
+  await expect(page.getByRole("button", { name: "Meer voor het handboek" })).toBeVisible();
 });
 
 test("Beheer staat op elk overzicht als dezelfde tekstknop en opent dat onderdeel", async ({ page }) => {
@@ -84,17 +85,15 @@ test("Beheer staat op elk overzicht als dezelfde tekstknop en opent dat onderdee
 test("manager: Beheer opent met alleen onderdelen van de eigen vestiging", async ({ page }) => {
   await logIn(page, "managerHhw");
   await page.getByRole("banner").getByRole("link", { name: "Beheer" }).click();
-  const lijst = page.getByRole("list", { name: "Beheeronderdelen" });
-  await expect(lijst.getByRole("link")).toHaveCount(4);
+  const lijst = page.getByRole("navigation", { name: "Onderdelen van Beheer" });
+  await expect(lijst.getByRole("link")).toHaveCount(5); // met Overzicht
   await expect(lijst.getByRole("link", { name: /Registraties/ })).toBeVisible();
   await expect(lijst.getByRole("link", { name: /Taken & checklists/ })).toBeVisible();
   await lijst.getByRole("link", { name: /Handboek/ }).click();
   await expect(page.getByRole("heading", { name: "Handboek", level: 1 })).toBeVisible();
-  await expect(page.getByText("Je beheert de pagina's van je eigen vestiging.", { exact: false })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Hoofdstukken" })).toHaveCount(0);
-  // Mag niet: beheerdersschermen blijven dicht, ook via de URL.
-  await page.goto("/beheer/handboek/hoofdstukken");
-  await expect(page.getByRole("heading", { name: "Hoofdstukken", level: 1 })).toHaveCount(0);
+  await expect(page.getByText("De pagina's van je eigen vestiging.")).toBeVisible();
+  // Mag niet: hoofdstukken beheren.
+  await expect(page.getByRole("button", { name: "Meer voor het handboek" })).toHaveCount(0);
   // Startscherm: alleen de volgorde van de eigen vestiging; zichtbaarheid en links blijven van de beheerder.
   await page.goto("/beheer/startscherm");
   await expect(page.getByRole("group", { name: "Volgorde Heerhugowaard" })).toBeVisible();
@@ -114,15 +113,27 @@ test("manager zet een tegel op een andere plek; het startscherm volgt", async ({
   await page.mouse.down();
   await page.mouse.move(naar.x + naar.width / 2, naar.y + 40, { steps: 8 });
   await page.mouse.up();
-  await expect(groep.getByRole("status")).toHaveText("Bewaard: Handboek staat nu op plek 2.");
+  // Na het slepen is er geen extra klik nodig; bewaren gebeurt pas met de knop.
+  await expect(groep.getByRole("button", { pressed: true })).toHaveCount(0);
+  const bewaren = groep.getByRole("button", { name: "Bewaren" });
+  const herstel = groep.getByRole("button", { name: "Herstel" });
+  await bewaren.click();
+  await expect(groep.getByRole("status")).toHaveText("Bewaard.");
+  await expect(herstel).toHaveCount(0);
   await page.goto("/");
   await expect(page.getByTestId("tegel").first()).toContainText("Taken & checklists");
-  // Terugzetten.
   await page.goto("/beheer/startscherm");
-  // Zonder slepen kan het ook: tegel kiezen en verplaatsen.
-  await groep.getByRole("button", { name: "Handboek", exact: true }).click();
-  await groep.getByRole("button", { name: "Handboek naar voren" }).click();
-  await expect(groep.getByRole("status")).toHaveText("Bewaard: Handboek staat nu op plek 1.");
+  await expect(herstel).toHaveCount(0);
+  // Zonder slepen kan het ook: tik op de tegel en dan op de plek. Herstel zet de bewaarde volgorde terug.
+  await groep.getByRole("button", { name: "Handboek" }).click();
+  await groep.getByRole("button", { name: "Registraties" }).click();
+  await herstel.click();
+  await expect(bewaren).toHaveCount(0);
+  // Terugzetten voor de andere tests.
+  await groep.getByRole("button", { name: "Handboek" }).click();
+  await groep.getByRole("button", { name: "Taken & checklists" }).click();
+  await bewaren.click();
+  await expect(groep.getByRole("status")).toHaveText("Bewaard.");
   await page.goto("/");
   await expect(page.getByTestId("tegel").first()).toContainText("Handboek");
 });
@@ -171,8 +182,8 @@ test("beheerder verbergt een tegel voor managers en zet de inkloklink; manager z
   await logIn(page, "beheerder");
   await page.goto("/beheer");
   await page.getByRole("link", { name: /Startscherm/ }).click();
-  await page.getByRole("button", { name: /^Taken & checklists voor managers: zichtbaar/ }).click();
-  await expect(page.getByRole("button", { name: /^Taken & checklists voor managers: verborgen/ })).toBeVisible();
+  await page.getByRole("switch", { name: "Taken & checklists zichtbaar voor managers" }).click();
+  await expect(page.getByRole("switch", { name: "Taken & checklists zichtbaar voor managers" })).not.toBeChecked();
   await page.getByLabel("Heerhugowaard", { exact: true }).fill("https://voorbeeld.test/inklokken-hhw");
   await page.getByRole("button", { name: "Bewaren" }).click();
   await expect(page.getByText("Links bewaard.")).toBeVisible();
@@ -188,8 +199,8 @@ test("beheerder verbergt een tegel voor managers en zet de inkloklink; manager z
   // Terugzetten.
   await logIn(page, "beheerder");
   await page.goto("/beheer/startscherm");
-  await page.getByRole("button", { name: /^Taken & checklists voor managers: verborgen/ }).click();
-  await expect(page.getByRole("button", { name: /^Taken & checklists voor managers: zichtbaar/ })).toBeVisible();
+  await page.getByRole("switch", { name: "Taken & checklists zichtbaar voor managers" }).click();
+  await expect(page.getByRole("switch", { name: "Taken & checklists zichtbaar voor managers" })).toBeChecked();
   await page.getByLabel("Heerhugowaard", { exact: true }).fill("");
   await page.getByRole("button", { name: "Bewaren" }).click();
   await expect(page.getByText("Links bewaard.")).toBeVisible();

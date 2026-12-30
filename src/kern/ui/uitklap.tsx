@@ -1,5 +1,5 @@
+import { UitklapPijl } from "@/kern/ui/uitklap-pijl";
 import type { ReactNode } from "react";
-import { ChevronRight } from "lucide-react";
 import { cn } from "./utils";
 
 /** Uitklapbaar deel: de hele kopregel is klikbaar, het pijltje draait mee. Werkt zonder JavaScript. */
@@ -13,7 +13,7 @@ export function Uitklap({ kop, open, className, kopClass, children }: { kop: Rea
         )}
       >
         <span className="min-w-0 flex-1">{kop}</span>
-        <ChevronRight aria-hidden className="size-5 shrink-0 text-muted-foreground transition-transform group-open/uitklap:rotate-90" />
+        <UitklapPijl className="group-open/uitklap:rotate-180" />
       </summary>
       {children}
     </details>

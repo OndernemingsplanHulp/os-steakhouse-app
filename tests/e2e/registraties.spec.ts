@@ -2,14 +2,15 @@
  * M3-gebruikersstromen registraties (desktop, tablet 1024×768 en iPad/WebKit):
  * A. manager vult het FOH-logboek in (concept → afronden) en corrigeert met reden;
  * B. beheerder kiest eerst de vestiging en rondt een kastelling af (berekening loopt mee);
- * C. manager past het formulier van de eigen vestiging aan; manager HHW komt niet bij HEI.
+ * C. manager past het formulier van de eigen vestiging aan; manager HHW komt niet bij HEI;
+ * D. automatisch bewaren als concept, ook met twee schermen tegelijk.
  * Elk project gebruikt een eigen datum, zodat de gedeelde testdatabase niet botst.
  */
 import type { Page, TestInfo } from "@playwright/test";
 import { expect, logIn, logUit, tegel, test } from "./fixtures";
 
 /** De linkerkolom met de formulieren. */
-const kolom = (page: Page) => page.getByRole("complementary", { name: "Formulieren" });
+const kolom = (page: Page) => page.getByRole("complementary", { name: "Registraties" });
 
 const VERSCHUIVING: Record<string, number> = { desktop: 1, tablet: 2, ipad: 3 };
 
@@ -65,32 +66,34 @@ test("A: manager vult het FOH-logboek in, rondt af en corrigeert", async ({ page
   await page.getByRole("textbox", { name: "Klacht 1" }).fill("E2E testklacht");
   await geenHorizontaalScrollen(page);
 
-  // Wegklikken met niet-opgeslagen werk: eerst een vraag, en bij "nee" blijft alles staan.
-  page.once("dialog", (d) => d.dismiss());
+  // Meteen wegklikken en terug: er komt geen vraag en alles is vanzelf bewaard.
   await kolom(page).getByRole("link", { name: "Registratiegeschiedenis" }).click();
+  await expect(page).toHaveURL(/geschiedenis=open/);
+  await page.goto(`${overzicht}/invullen?datum=${datum(info)}`);
+  await expect(page.getByText(/Automatisch bewaard om/)).toBeVisible();
   await expect(page.getByRole("textbox", { name: "Klacht 1" })).toHaveValue("E2E testklacht");
-
-  // Tussentijds bewaren; na herladen staat alles er nog.
-  await page.getByRole("button", { name: "Opslaan als concept" }).click();
-  await expect(page.getByText(/Concept bewaard om/)).toBeVisible();
   await page.reload();
   await expect(page.getByRole("button", { name: "Test Bezorger A verwijderen" })).toBeVisible();
   await expect(page.getByLabel("Tot, Test Bezorger A")).toHaveValue("19:30");
   await expect(page.getByRole("group", { name: "Spareribs" }).locator("output")).toHaveText("2");
 
-  // Afronden (met bevestiging in de pagina).
+  // Afronden: hetzelfde paneel als bij een takenlijst.
+  await page.getByRole("button", { name: "Afronden", exact: true }).click();
+  await expect(page.getByRole("dialog")).toContainText("Registratie afronden?");
+  await page.getByRole("dialog").getByRole("button", { name: "Annuleren" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.getByRole("button", { name: "Afronden", exact: true }).click();
   await page.getByRole("button", { name: "Ja, afronden" }).click();
-  await expect(page.getByText("Registratie afgerond en opgeslagen.")).toBeVisible();
+  await expect(page.getByText("Registratie afgerond en bewaard.")).toBeVisible();
   await expect(page.getByTestId("registratie-weergave")).toContainText("Test Bezorger A (17:00-19:30), Test Bezorger B (vanaf 19:30)");
   await expect(page.getByTestId("registratie-weergave")).toContainText("E2E testklacht");
 
   // Corrigeren: reden verplicht, origineel zichtbaar in de geschiedenis.
-  await page.getByRole("link", { name: "Corrigeer" }).click();
+  await page.getByRole("link", { name: "Corrigeren" }).click();
   await page.getByRole("button", { name: "Meer Spareribs" }).click();
   await page.getByLabel(/Reden van de correctie/).fill("Eén sparerib vergeten");
-  await page.getByRole("button", { name: "Correctie opslaan" }).click();
-  const geschiedenis = page.getByRole("region", { name: "Geschiedenis" });
+  await page.getByRole("button", { name: "Correctie bewaren" }).click();
+  const geschiedenis = page.getByRole("region", { name: "Versies" });
   await expect(geschiedenis).toContainText("Eén sparerib vergeten");
   await expect(geschiedenis.locator("del")).toContainText("Spareribs 2");
   await expect(geschiedenis.locator("ins")).toContainText("Spareribs 3");
@@ -126,8 +129,58 @@ test("B: beheerder kiest de vestiging en rondt een kastelling af", async ({ page
 
   await page.getByRole("button", { name: "Afronden", exact: true }).click();
   await page.getByRole("button", { name: "Ja, afronden" }).click();
-  await expect(page.getByText("Registratie afgerond en opgeslagen.")).toBeVisible();
+  await expect(page.getByText("Registratie afgerond en bewaard.")).toBeVisible();
   await expect(page.getByTestId("registratie-weergave")).toContainText("€ 60,15");
+  await logUit(page);
+});
+
+test("D: een registratie bewaart zichzelf; leeg openen maakt niets aan; twee schermen overschrijven elkaar niet", async ({ page, context }, info) => {
+  await logIn(page, "managerHei");
+  await page.goto("/registraties/hei");
+  await expect(page).toHaveURL(/\/registraties\/hei\/[0-9a-f-]{36}$/);
+  const url = `${page.url()}/invullen?datum=${datum(info, 10)}`;
+  const naam = (p: Page) => p.getByRole("textbox", { name: "Naam (verplicht)", exact: true });
+  const klaar = (p: Page) => expect(p.getByText(/Automatisch bewaard om/)).toBeVisible();
+
+  // Leeg geopend, en iets getypt en weer gewist: nog steeds geen concept.
+  await page.goto(url);
+  await expect(page.getByText("Wat je invult, wordt automatisch bewaard")).toBeVisible();
+  await naam(page).fill("Test");
+  await naam(page).fill("");
+  await page.waitForTimeout(1200);
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Nieuwe registratie");
+  // Verplicht veld leeg: het paneel zegt wat er ontbreekt en afronden kan niet.
+  await page.getByRole("button", { name: "Afronden", exact: true }).click();
+  await expect(page.getByRole("dialog")).toContainText("Vul eerst in:");
+  await expect(page.getByRole("button", { name: "Ja, afronden" })).toBeDisabled();
+  await page.keyboard.press("Escape");
+
+  // Tweede scherm, geopend voordat er iets bewaard is.
+  const ander = await context.newPage();
+  await ander.goto(url);
+  await naam(page).fill("Test Leidinggevende");
+  await klaar(page);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Registratie afmaken");
+  // Een ander veld: samengevoegd. Hetzelfde veld: een vraag, en niets wordt stil overschreven.
+  await ander.getByRole("button", { name: "Meer Spareribs" }).click();
+  await klaar(ander);
+  await expect(naam(ander)).toHaveValue("Test Leidinggevende");
+  await naam(ander).fill("Test Ander");
+  await klaar(ander);
+  await naam(page).fill("Test Eerste");
+  await expect(page.getByText(/heeft intussen ook gewijzigd: Naam/)).toBeVisible();
+  await expect(naam(page)).toHaveValue("Test Eerste");
+  await page.getByRole("button", { name: "Andere invoer overnemen" }).click();
+  await expect(naam(page)).toHaveValue("Test Ander");
+  await expect(page.getByRole("group", { name: "Spareribs" }).locator("output")).toHaveText("1");
+  await ander.close();
+
+  await page.getByRole("button", { name: "Concept weggooien" }).click();
+  await page.getByRole("button", { name: "Ja, weggooien" }).click();
+  await expect(page).toHaveURL(/\/registraties\/hei\/[0-9a-f-]{36}$/);
+  await page.goto(url);
+  await expect(naam(page)).toHaveValue("");
   await logUit(page);
 });
 
@@ -136,12 +189,17 @@ test("C: manager past het eigen formulier aan; andere vestiging is niet bereikba
   await logIn(page, "managerHhw");
   await page.goto("/registraties/hhw");
   await page.getByRole("banner").getByRole("link", { name: "Beheer" }).click();
-  await expect(page.getByRole("heading", { name: "Formulieren" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Registraties", level: 1 })).toBeVisible();
   // Alleen formulieren van de eigen vestiging.
   await expect(page.getByRole("link", { name: /Heiloo/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Heiloo/ })).toHaveCount(0);
   await page.getByRole("link", { name: /FOH-logboek/ }).click();
   await expect(page).toHaveURL(/\/beheer\/registraties\/[0-9a-f-]{36}$/);
-  // Lijst leegmaken, een voertuig toevoegen en de naam op zijn plek aanpassen.
+  await expect(page.getByRole("button", { name: "Publiceren", exact: true })).toHaveCount(0);
+  // Het veld openen, lijst leegmaken, een voertuig toevoegen en de naam op zijn plek aanpassen.
+  const veld = page.getByRole("button", { name: /Voertuigen met bestuurders/ });
+  await expect(veld).toBeEnabled();
+  await veld.click();
   const voertuigen = page.getByRole("group", { name: "Voertuigen", exact: true });
   await expect(voertuigen.getByRole("textbox", { name: "Voertuigen" })).toBeEnabled();
   const weg = voertuigen.getByRole("button", { name: / verwijderen$/ });
@@ -149,13 +207,28 @@ test("C: manager past het eigen formulier aan; andere vestiging is niet bereikba
   await voertuigen.getByRole("textbox", { name: "Voertuigen" }).fill("E2E Auto nieuw");
   await voertuigen.getByRole("button", { name: "Voertuig toevoegen" }).click();
   await voertuigen.getByRole("textbox", { name: "Voertuig 1" }).fill(auto);
+  // Een veld of sectie verwijderen vraagt eerst.
+  await page.getByRole("button", { name: "Wie heeft welk voertuig gebruikt verwijderen" }).click();
+  await expect(page.getByRole("group", { name: "Veld verwijderen?" }).getByRole("button", { name: "Ja, verwijderen" })).toBeVisible();
+  await page.getByRole("button", { name: "Annuleren" }).click();
+  await expect(voertuigen).toBeVisible();
+  // Volgorde: de eerste sectie omlaag en weer omhoog.
+  await page.getByRole("button", { name: "Volgorde wijzigen" }).click();
+  const secties = page.getByRole("region", { name: "Volgorde Secties" }).getByRole("listitem");
+  const eerste = (await secties.first().textContent())!;
+  await secties.first().getByRole("button", { name: / omlaag$/ }).click();
+  await expect(secties.nth(1)).toHaveText(eerste);
+  await secties.nth(1).getByRole("button", { name: / omhoog$/ }).click();
+  await expect(secties.first()).toHaveText(eerste);
+  await page.getByRole("button", { name: "Klaar", exact: true }).click();
   await page.getByRole("button", { name: "Publiceren", exact: true }).click();
+  await expect(page.getByText("Weet je zeker dat je dit wilt publiceren? Het is meteen zichtbaar voor managers.")).toBeVisible();
   await page.getByRole("button", { name: "Ja, publiceren" }).click();
   const melding = page.getByText(/Versie \d+ is gepubliceerd/);
   await expect(melding).toBeVisible();
-  // Wacht tot de pagina na het publiceren is ververst (de nieuwe versie staat dan als "in gebruik").
+  // Wacht tot de pagina na het publiceren is ververst (de nieuwe versie staat dan onder de titel).
   const versie = (await melding.textContent())?.match(/Versie (\d+)/)?.[1];
-  await expect(page.getByText(`Versie ${versie} is in gebruik`)).toBeVisible();
+  await expect(page.getByText(`Versie ${versie}, gepubliceerd`)).toBeVisible();
 
   await page.goto("/registraties/hhw");
   await expect(page).toHaveURL(/\/registraties\/hhw\/[0-9a-f-]{36}$/);

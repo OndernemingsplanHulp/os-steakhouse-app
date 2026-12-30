@@ -9,7 +9,7 @@ import type { Page } from "@playwright/test";
 import { expect, logIn, logUit, tegel, test } from "./fixtures";
 
 /** De linkerkolom met de lijsten van de dag. */
-const kolom = (page: Page) => page.getByRole("complementary", { name: "Lijsten" });
+const kolom = (page: Page) => page.getByRole("complementary", { name: "Takenlijsten" });
 
 test("A: manager vinkt af, bestelt en rondt af", async ({ page }, info) => {
   test.skip(info.project.name !== "desktop", "Eén keer per dag: de gedeelde testdatabase heeft maar één 'vandaag'.");
@@ -29,15 +29,15 @@ test("A: manager vinkt af, bestelt en rondt af", async ({ page }, info) => {
   await expect(page.getByText("1 van 3 klaar", { exact: false })).toBeVisible();
   await expect(kolom(page).getByRole("link", { name: /Test openlijst/ })).toContainText("1 van 3");
 
-  await page.getByRole("button", { name: "Afronden…" }).click();
+  await page.getByRole("button", { name: "Afronden", exact: true }).click();
   const paneel = page.getByRole("dialog");
   await expect(paneel).toContainText("Afronden met 2 open regels?");
   await expect(paneel).toContainText("Test taak muziek");
   await paneel.getByLabel("Toelichting (optioneel)").fill("Test toelichting");
   await paneel.getByRole("button", { name: "Ja, afronden" }).click();
   await expect(paneel).toHaveCount(0);
-  await expect(kolom(page).getByRole("link", { name: /Test openlijst/ })).toContainText("Klaar");
-  await expect(page.getByRole("button", { name: "Afronden…" })).toHaveCount(0);
+  await expect(kolom(page).getByRole("link", { name: /Test openlijst/ })).toContainText("Afgerond");
+  await expect(page.getByRole("button", { name: "Afronden", exact: true })).toHaveCount(0);
 
   // Bestellen: de samenvatting toont alleen wat je invult.
   // De andere afdeling openen sluit de vorige; nogmaals klikken sluit hem weer.
@@ -54,7 +54,7 @@ test("A: manager vinkt af, bestelt en rondt af", async ({ page }, info) => {
   await page.getByRole("textbox", { name: "Bestel Test product A" }).fill("2 dozen");
   await expect(page.getByRole("region", { name: /Te bestellen \(1\)/ })).toContainText("Test product A: 2 dozen");
   await expect(page.getByRole("region", { name: "Test leverancier B" })).toContainText("Test product B");
-  await expect(page.getByRole("button", { name: "Kopieer lijst Test leverancier A" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Bestelling Test leverancier A kopiëren" })).toBeEnabled();
   await expect(page.getByText(/Automatisch bewaard om/)).toBeVisible();
 });
 
@@ -80,12 +80,15 @@ test("C: beheerder verbergt een lijst; de manager ziet hem niet meer, ook niet v
   await page.goto("/beheer");
   await page.getByRole("link", { name: /Taken & checklists/ }).click();
   await expect(page).toHaveURL(/\/beheer\/taken/);
-  await page.getByRole("link", { name: "Heiloo", exact: true }).click();
-  await expect(page.getByRole("link", { name: "Heiloo", exact: true })).toHaveAttribute("aria-current", "page");
-  const oog = page.getByRole("button", { name: /^Test sluitlijst: zichtbaar/ });
-  await oog.click();
+  // Vestigingen zijn uitklapbaar en standaard dicht.
+  const heiloo = page.getByRole("main").getByRole("button", { name: /^Heiloo/ });
+  await expect(heiloo).toHaveAttribute("aria-expanded", "false");
+  await heiloo.click();
+  await expect(heiloo).toHaveAttribute("aria-expanded", "true");
+  const schakelaar = page.getByRole("switch", { name: "Test sluitlijst zichtbaar" });
+  await schakelaar.click();
   await expect(page.getByText('"Test sluitlijst" is verborgen voor managers.')).toBeVisible();
-  await expect(page.getByRole("button", { name: /^Test sluitlijst: verborgen/ })).toBeVisible();
+  await expect(schakelaar).not.toBeChecked();
   // Beheerder ziet hem nog, met het label Verborgen.
   await page.goto("/taken/hei?afd=foh");
   const link = kolom(page).getByRole("link", { name: /Test sluitlijst/ });
@@ -103,8 +106,8 @@ test("C: beheerder verbergt een lijst; de manager ziet hem niet meer, ook niet v
   }
   // De manager zet hem in Beheer weer zichtbaar (eigen vestiging).
   await page.goto("/beheer/taken");
-  await page.getByRole("button", { name: /^Test sluitlijst: verborgen/ }).click();
-  await expect(page.getByRole("button", { name: /^Test sluitlijst: zichtbaar/ })).toBeVisible();
+  await schakelaar.click();
+  await expect(schakelaar).toBeChecked();
   await page.goto("/taken/hei?afd=foh");
   await expect(kolom(page).getByRole("link", { name: /Test sluitlijst/ })).toBeVisible();
 });
@@ -112,15 +115,49 @@ test("C: beheerder verbergt een lijst; de manager ziet hem niet meer, ook niet v
 test("E: Beheer opent met het gevraagde filter; een nieuwe lijst staat op de gekozen vestiging", async ({ page }) => {
   await logIn(page, "beheerder");
   await page.goto("/beheer/taken?vestiging=hei&toon=verborgen");
-  await expect(page.getByRole("button", { name: /^Verborgen \d/ })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("combobox", { name: "Tonen" })).toHaveValue("verborgen");
+  await page.getByRole("link", { name: "Nieuwe takenlijst" }).click();
   await expect(page.getByLabel("Vestiging", { exact: true }).locator("option:checked")).toHaveText("Heiloo");
   // Onbekend filter: gewoon alles.
   await page.goto("/beheer/taken?vestiging=hei&toon=onzin");
-  await expect(page.getByRole("button", { name: /^Alle \d/ })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("combobox", { name: "Tonen" })).toHaveValue("alle");
   // Concepten zijn een bewuste keuze en staan niet als waarschuwing op Beheer.
   await page.goto("/beheer");
-  await expect(page.getByRole("list", { name: "Beheeronderdelen" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Beheer", level: 1 })).toBeVisible();
   await expect(page.getByText(/op publiceren/)).toHaveCount(0);
+});
+
+test("F: takenlijst in Beheer: volgorde wijzigen, en publiceren vraagt eerst (er wordt niets gepubliceerd)", async ({ page }) => {
+  await logIn(page, "beheerder");
+  await page.goto("/beheer/taken?vestiging=hei");
+  await page.getByRole("link", { name: /Test sluitlijst/ }).click();
+  await expect(page.getByRole("heading", { name: "Test sluitlijst", level: 1 })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Publiceren", exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "Volgorde wijzigen" }).click();
+  const regels = page.getByRole("region", { name: "Volgorde Regels" }).getByRole("listitem");
+  await expect(regels).toHaveText(["Test taak deur", "Test taak licht uit"]);
+  await page.getByRole("button", { name: "Test taak deur omlaag" }).click();
+  await expect(regels).toHaveText(["Test taak licht uit", "Test taak deur"]);
+  // Slepen aan de greep zet hem terug.
+  const greep = (await regels.nth(1).getByTitle("Slepen").boundingBox())!;
+  const boven = (await regels.first().boundingBox())!;
+  await page.mouse.move(greep.x + greep.width / 2, greep.y + greep.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(greep.x + greep.width / 2, boven.y + 4, { steps: 5 });
+  await page.mouse.up();
+  await expect(regels).toHaveText(["Test taak deur", "Test taak licht uit"]);
+  await page.getByRole("button", { name: "Klaar", exact: true }).click();
+
+  await page.getByRole("button", { name: "Publiceren", exact: true }).click();
+  await expect(page.getByText("Weet je zeker dat je dit wilt publiceren? Het is meteen zichtbaar voor managers.")).toBeVisible();
+  await page.getByRole("button", { name: "Annuleren" }).click();
+  await expect(page.getByText(/Versie \d+ gepubliceerd\./)).toHaveCount(0);
+  // Wat niet compleet is wordt eerst aangewezen, zonder vraag.
+  await page.getByRole("button", { name: "Instellingen wijzigen" }).click();
+  await page.getByLabel("Naam", { exact: true }).fill("");
+  await page.getByRole("button", { name: "Publiceren", exact: true }).click();
+  await expect(page.getByText("Geef de takenlijst een naam.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Ja, publiceren" })).toHaveCount(0);
 });
 
 test("D: werkdocument zonder afvinken: geen vinkjes of Afronden", async ({ page }) => {
@@ -130,6 +167,7 @@ test("D: werkdocument zonder afvinken: geen vinkjes of Afronden", async ({ page 
   await expect(page.getByText(/Werkdocument/)).toBeVisible();
   await expect(page.getByText("Test taak deur")).toBeVisible();
   await expect(page.getByRole("checkbox")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Afronden…" })).toHaveCount(0);
-  await expect(page.getByRole("switch", { name: "Afvinken" })).toHaveAttribute("aria-checked", "false");
+  await expect(page.getByRole("button", { name: "Afronden", exact: true })).toHaveCount(0);
+  // Afvinken aan- of uitzetten kan alleen in Beheer.
+  await expect(page.getByRole("switch")).toHaveCount(0);
 });

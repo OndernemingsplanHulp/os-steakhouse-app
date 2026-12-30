@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { Melding } from "./melding";
 
 /** Logo + titel voor de inlogschermen. */
 export function Merk({ titel }: { titel: string }) {
@@ -12,9 +13,5 @@ export function Merk({ titel }: { titel: string }) {
 
 export function Foutmelding({ tekst }: { tekst: string | null }) {
   if (!tekst) return null;
-  return (
-    <p role="alert" className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-destructive">
-      {tekst}
-    </p>
-  );
+  return <Melding soort="fout">{tekst}</Melding>;
 }

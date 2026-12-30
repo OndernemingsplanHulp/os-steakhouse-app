@@ -2,7 +2,8 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
-import { ChevronRight } from "lucide-react";
+import { KleurLabel } from "@/kern/ui/labels";
+import { UitklapPijl } from "@/kern/ui/uitklap-pijl";
 import { cn } from "@/kern/ui/utils";
 import { metNummer } from "@/modules/handboek/nummering";
 import type { NavigatieSectie } from "@/modules/handboek/service";
@@ -84,10 +85,7 @@ export function Zijbalk({ secties }: { secties: NavigatieSectie[] }) {
                 className={cn(rij, "font-semibold", (opStart || (hier.sectie === s.id && !isOpen)) && HIER)}
               >
                 {kop}
-                <ChevronRight
-                  aria-hidden
-                  className={cn("size-5 shrink-0 text-muted-foreground transition-transform", isOpen && "rotate-90")}
-                />
+                <UitklapPijl open={isOpen} />
               </button>
               {isOpen && (
                 <ul id={lijstId} aria-label={`Pagina's van ${s.naam}`} className="flex flex-col gap-1 pt-1">
@@ -106,11 +104,7 @@ export function Zijbalk({ secties }: { secties: NavigatieSectie[] }) {
                           <span className="min-w-0 flex-1 truncate" title={metNummer(p.nummer, p.titel)}>
                             {metNummer(p.nummer, p.titel)}
                           </span>
-                          {p.vestigingCode && (
-                            <span className="shrink-0 rounded-full border border-border px-2 text-xs text-muted-foreground">
-                              {p.vestigingCode}
-                            </span>
-                          )}
+                          {p.vestigingCode && <KleurLabel kleur="grijs">{p.vestigingCode}</KleurLabel>}
                         </Link>
                       </li>
                     );

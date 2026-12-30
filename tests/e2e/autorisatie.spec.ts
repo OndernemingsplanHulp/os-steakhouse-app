@@ -2,6 +2,7 @@
  * Autorisatie via de echte app (handboek): UI-, API- en bestandsniveau.
  * Databaseniveau: tests/integratie/database.test.ts en handboek.test.ts.
  */
+import type { Page } from "@playwright/test";
 import { expect, logIn, logUit, test, zijbalk } from "./fixtures";
 import { leesGegevens } from "./gegevens";
 
@@ -17,6 +18,14 @@ const png = {
 const upload = (paginaId: string) => `/api/handboek/paginas/${paginaId}/afbeeldingen`;
 const bestand = (id: string) => `/api/handboek/bestanden/${id}`;
 
+/** Zoekt in Beheer op "Test", zodat elk hoofdstuk met treffers open klapt; herhaalt tot de pagina geladen is. */
+const zoekTest = (page: Page) =>
+  expect(async () => {
+    await page.getByLabel("Zoek op naam").fill("");
+    await page.getByLabel("Zoek op naam").fill("Test");
+    await expect(page.getByRole("link", { name: /Testconcept HHW/ })).toBeVisible({ timeout: 1000 });
+  }).toPass();
+
 test.describe("UI", () => {
   test("manager HHW leest algemeen + HHW, geen HEI en geen concept; het eigen concept staat in Beheer", async ({
     page,
@@ -28,9 +37,21 @@ test.describe("UI", () => {
     await expect(page.getByText(/Testpagina HEI|Testconcept HHW/)).toHaveCount(0);
 
     await page.goto("/beheer/handboek");
+    // Standaard ingeklapt; zoeken klapt elk hoofdstuk met treffers open.
+    await expect(page.getByRole("link", { name: /Testconcept HHW/ })).toHaveCount(0);
+    await zoekTest(page);
     await expect(page.getByRole("link", { name: /Testconcept HHW/ })).toBeVisible();
     await expect(page.getByText(/Testpagina HEI|Testpagina algemeen/)).toHaveCount(0);
-    await expect(page.getByRole("link", { name: "Hoofdstukken" })).toHaveCount(0);
+    // Hoofdstukken toevoegen, wijzigen of terugzetten: alleen de beheerder, ook via de URL.
+    for (const url of ["/beheer/handboek", "/beheer/handboek/hoofdstukken", "/beheer/handboek?toon=verwijderd", "/beheer/handboek?nieuw=hoofdstuk"]) {
+      await page.goto(url);
+      await zoekTest(page);
+      await expect(page.getByRole("link", { name: /Testconcept HHW/ })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Meer voor het handboek" })).toHaveCount(0);
+      await expect(page.getByRole("form", { name: "Nieuw hoofdstuk" })).toHaveCount(0);
+      await expect(page.getByRole("button", { name: /^Meer voor .*Testhoofdstuk$/ })).toHaveCount(0);
+      await expect(page.getByRole("combobox", { name: "Tonen" }).getByRole("option", { name: /^Verwijderd/ })).toHaveCount(0);
+    }
   });
 
   test("manager HEI ziet algemeen + HEI, niet HHW", async ({ page }) => {
@@ -59,7 +80,6 @@ test.describe("UI", () => {
       `/beheer/handboek/pagina/${paginas.HHW}`,
       `/beheer/handboek/pagina/${paginas.HHW}/bewerken`,
       `/beheer/handboek/pagina/${paginas.HHW}/versies`,
-      "/beheer/handboek/hoofdstukken",
     ]) {
       await page.goto(url);
       await expect(page.getByRole("heading", { name: "Pagina niet gevonden" })).toBeVisible();
@@ -78,6 +98,9 @@ test.describe("UI", () => {
     await expect(page.getByRole("heading", { name: "Pagina niet gevonden" })).toBeVisible();
     await page.goto(`/beheer/handboek/pagina/${paginas.conceptHHW}`);
     await expect(page.getByRole("heading", { level: 1, name: /Testconcept HHW/ })).toBeVisible();
+    await page.goto("/beheer/handboek?nieuw=hoofdstuk");
+    await expect(page.getByRole("button", { name: "Meer voor het handboek" })).toBeVisible();
+    await expect(page.getByRole("form", { name: "Nieuw hoofdstuk" })).toBeVisible();
   });
 });
 

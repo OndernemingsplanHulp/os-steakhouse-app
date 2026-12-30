@@ -5,12 +5,9 @@
  * (voertuigen, producten, soorten).
  */
 import { useId, useRef, useState, type ReactNode } from "react";
-import { Plus, X } from "lucide-react";
-import { Button } from "@/kern/ui/button";
-import { cn } from "@/kern/ui/utils";
-
-export const invoer =
-  "h-12 w-full min-w-0 rounded-lg border border-input bg-background px-3 text-base outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive";
+import { X } from "lucide-react";
+import { Input } from "@/kern/ui/input";
+import { ToevoegKnop } from "@/kern/ui/toevoeg-knop";
 
 export function LijstInvoer({
   id,
@@ -64,14 +61,14 @@ export function LijstInvoer({
   return (
     <div ref={vak} role="group" aria-label={label} tabIndex={-1} className="@container flex min-w-0 flex-col gap-2 outline-none">
       <div className="flex gap-2">
-        <input
+        <Input
           ref={veld}
           id={id}
           aria-label={label}
           aria-invalid={fout ? true : undefined}
           aria-describedby={fout ? foutId : undefined}
           list={keuzes.length > 0 ? `${id}-lijst` : undefined}
-          className={cn(invoer, "flex-1")}
+          className="flex-1"
           value={nieuw}
           maxLength={80}
           autoComplete="off"
@@ -89,9 +86,9 @@ export function LijstInvoer({
           // Vergeten op Toevoegen te drukken: anders zou de naam bij het opslaan verloren gaan.
           onBlur={() => toevoegen(nieuw, false)}
         />
-        <Button type="button" variant="outline" className="px-4" aria-label={`${wat} toevoegen`} onClick={() => toevoegen(nieuw)}>
-          <Plus aria-hidden className="text-messing" /> Toevoegen
-        </Button>
+        <ToevoegKnop className="px-4" aria-label={`${wat} toevoegen`} onClick={() => toevoegen(nieuw)}>
+          Toevoegen
+        </ToevoegKnop>
         {keuzes.length > 0 && (
           <datalist id={`${id}-lijst`}>
             {keuzes.map((n) => (
@@ -154,10 +151,10 @@ function NaamInvoer({
   const mag = (tekst: string) => tekst.trim() !== "" && !bestaat(tekst.trim());
   const ongeldig = bezig !== null && !mag(bezig.tekst);
   return (
-    <input
+    <Input
       aria-label={label}
       aria-invalid={ongeldig || undefined}
-      className={cn(invoer, "flex-1")}
+      className="flex-1"
       value={bezig?.tekst ?? naam}
       maxLength={80}
       autoComplete="off"

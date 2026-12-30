@@ -11,7 +11,7 @@ import { Werkbalk } from "../../../../../werkbalk";
 import { HerstelKnop } from "./herstel-knop";
 
 const BRON = {
-  handmatig: "Bewerkt",
+  handmatig: "Gewijzigd",
   import: "Geïmporteerd",
   ai: "AI-concept",
   herstel: "Teruggezet",
@@ -30,7 +30,7 @@ export default async function Versies({
 
   return (
     <>
-      <Werkbalk terug={`/beheer/handboek/pagina/${pagina.id}`} titel={pagina.titel} />
+      <Werkbalk terug={`/beheer/handboek/pagina/${pagina.id}`} titel={`Beheer – ${pagina.titel}`} />
       <Inhoudsvlak>
         <Paginakop titel="Versies" />
         <ol className="flex flex-col gap-2" aria-label="Versies">

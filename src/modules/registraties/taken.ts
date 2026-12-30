@@ -19,7 +19,7 @@ export type Regeltype = Exclude<Lijsttype, "dagkaart">;
 export type Afdeling = (typeof AFDELINGEN)[number];
 
 export const AFDELING_NAAM: Record<Afdeling, string> = { foh: "Front of house", keuken: "Keuken" };
-export const MOMENT_NAAM: Record<(typeof MOMENTEN)[number], string> = { opening: "Opening", overdag: "Overdag", sluiting: "Sluiting" };
+export const MOMENT_NAAM: Record<(typeof MOMENTEN)[number], string> = { opening: "Openen", overdag: "Voorbereiden", sluiting: "Sluiten" };
 export const TYPE_NAAM: Record<Lijsttype, string> = {
   checklist: "Checklist",
   hoeveelheden: "Hoeveelhedenlijst",
@@ -76,7 +76,7 @@ export const lijstSchema = z
     leegJuist: week(z.boolean()).default([false, false, false, false, false, false, false]),
     /** Groepen op volgorde, links en rechts op een of meer bladen zoals op papier. */
     groepen: z.array(groepSchema).max(12).optional(),
-    regels: z.array(regelSchema).min(1, "Een lijst heeft minstens één regel.").max(200),
+    regels: z.array(regelSchema).min(1, "Een takenlijst heeft minstens één regel.").max(200),
   })
   .superRefine((l, ctx) => {
     const ids = new Set<string>();

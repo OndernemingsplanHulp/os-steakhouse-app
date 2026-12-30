@@ -25,9 +25,9 @@ test("beheerder maakt, publiceert en herstelt; managers zien alleen wat mag", as
   await page.goto("/beheer/handboek");
   await page.getByRole("link", { name: "Nieuwe pagina" }).click();
   await page.getByLabel("Titel").fill(titel);
-  await page.getByLabel("Hoofdstuk").selectOption({ label: "1 Testhoofdstuk" });
+  await page.getByLabel("Hoofdstuk", { exact: true }).selectOption({ label: "1 Testhoofdstuk" });
   await page.getByLabel("Geldt voor").selectOption({ label: "Alleen Heerhugowaard" });
-  await page.getByRole("button", { name: "Aanmaken en bewerken" }).click();
+  await page.getByRole("button", { name: "Aanmaken", exact: true }).click();
 
   // Bewerken en opslaan als concept.
   const inhoud = page.getByRole("textbox", { name: "Inhoud van de pagina" });
@@ -35,14 +35,15 @@ test("beheerder maakt, publiceert en herstelt; managers zien alleen wat mag", as
   await inhoud.click();
   await page.keyboard.type("Eerste versie van de testtekst.");
   await geenHorizontaalScrollen(page);
-  await page.getByRole("button", { name: "Opslaan als concept" }).click();
+  await page.getByRole("button", { name: "Bewaren als concept" }).click();
   await expect(page.getByText("nog niet gepubliceerd")).toBeVisible();
   await expect(page.getByText("Eerste versie van de testtekst.")).toBeVisible();
 
   // Publiceren kan pas na de bevestiging "goedgekeurd door Os".
   await page.getByRole("button", { name: "Publiceren", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Ja, publiceren" })).toBeDisabled();
   await page.getByLabel(/deze tekst is goedgekeurd/).check();
-  await page.getByRole("button", { name: /publiceren$/ }).click();
+  await page.getByRole("button", { name: "Ja, publiceren" }).click();
   await expect(page.getByText(/Versie 2 is gepubliceerd/)).toBeVisible();
   const beheerUrl = page.url();
   const leesUrl = beheerUrl.replace("/beheer/handboek/", "/handboek/");
@@ -52,12 +53,13 @@ test("beheerder maakt, publiceert en herstelt; managers zien alleen wat mag", as
   await inhoud.click();
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.type("Concepttekst die nog niet gepubliceerd is.");
-  await page.getByRole("button", { name: "Opslaan als concept" }).click();
+  await page.getByRole("button", { name: "Bewaren als concept" }).click();
   await expect(page.getByText("Lezers zien nog de gepubliceerde versie")).toBeVisible();
   // Leesscherm: ook de beheerder ziet de gepubliceerde tekst, zonder wijzigknoppen; Beheer opent deze pagina.
   await page.goto(leesUrl);
   await expect(page.getByText("Eerste versie van de testtekst.")).toBeVisible();
   await expect(page.getByRole("link", { name: /Wijzig|Versies/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Meer voor deze pagina" })).toHaveCount(0);
   await page.getByRole("banner").getByRole("link", { name: "Beheer", exact: true }).click();
   await expect(page).toHaveURL(beheerUrl);
   // Oude links komen in Beheer uit.
@@ -97,7 +99,9 @@ test("manager maakt en publiceert een pagina voor de eigen vestiging, niet algem
   const titel = `E2E manager ${info.project.name}`;
   await logIn(page, "managerHhw");
   await page.goto("/beheer/handboek");
-  await expect(page.getByRole("link", { name: "Importeren" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Nieuwe pagina" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Meer voor het handboek" })).toHaveCount(0);
+  await expect(page.getByText("Importeren")).toHaveCount(0);
   await page.getByRole("link", { name: "Nieuwe pagina" }).click();
 
   // Alleen de eigen vestiging is te kiezen.
@@ -105,15 +109,15 @@ test("manager maakt en publiceert een pagina voor de eigen vestiging, niet algem
   await expect(bereik.getByRole("option")).toHaveText(["Alleen Heerhugowaard"]);
 
   await page.getByLabel("Titel").fill(titel);
-  await page.getByLabel("Hoofdstuk").selectOption({ label: "1 Testhoofdstuk" });
-  await page.getByRole("button", { name: "Aanmaken en bewerken" }).click();
+  await page.getByLabel("Hoofdstuk", { exact: true }).selectOption({ label: "1 Testhoofdstuk" });
+  await page.getByRole("button", { name: "Aanmaken", exact: true }).click();
   const inhoud = page.getByRole("textbox", { name: "Inhoud van de pagina" });
   await inhoud.click();
   await page.keyboard.type("Tekst van de manager.");
-  await page.getByRole("button", { name: "Opslaan als concept" }).click();
+  await page.getByRole("button", { name: "Bewaren als concept" }).click();
   await page.getByRole("button", { name: "Publiceren", exact: true }).click();
   await page.getByLabel(/deze tekst is goedgekeurd/).check();
-  await page.getByRole("button", { name: /publiceren$/ }).click();
+  await page.getByRole("button", { name: "Ja, publiceren" }).click();
   await expect(page.getByText(/Versie 2 is gepubliceerd/)).toBeVisible();
   const paginaUrl = page.url();
 

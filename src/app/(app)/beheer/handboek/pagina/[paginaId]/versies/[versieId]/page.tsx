@@ -22,7 +22,7 @@ export default async function Versie({
     <>
       <Werkbalk
         terug={`/beheer/handboek/pagina/${pagina.id}/versies`}
-        titel={`Versie ${versie.versienummer}`}
+        titel={`Beheer – ${pagina.titel}`}
       />
       <Inhoudsvlak>
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dashed border-messing/60 p-4 sm:p-6">

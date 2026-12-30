@@ -10,7 +10,7 @@ function icoon(naam: string) {
   return <Icoon aria-hidden strokeWidth={1.75} />;
 }
 
-const STAND = { afgerond: <span className="text-succes">✓ Klaar</span>, concept: "Concept" } as const;
+const STAND = { afgerond: <span className="text-succes">✓ Afgerond</span>, concept: "Concept" } as const;
 
 /** Linkerkolom van Registraties: per formulier een nieuwe registratie toevoegen of de geschiedenis bekijken. */
 export function RegistratiesZijbalk({
@@ -34,7 +34,7 @@ export function RegistratiesZijbalk({
     <div className="flex-1 overflow-y-auto px-3 pt-4 pb-6">
       <VestigingKeuze vestigingen={vestigingen} huidig={code} basis="/registraties" />
       {formulieren.length === 0 && <p className="px-3 py-2 text-muted-foreground">Er zijn nog geen registraties voor deze vestiging.</p>}
-      <nav aria-label="Formulieren">
+      <nav aria-label="Registraties">
         <ul className="flex flex-col gap-1">
           {formulieren.map((f) => (
             <NavSectie key={f.id} naam={f.naam} icoon={icoon(f.naam)} open={open === f.id} onWissel={() => setOpen((o) => (o === f.id ? null : f.id))}>

@@ -25,7 +25,7 @@ export const beheerOverzicht = cache(async (gebruikerId: string) => {
   const zonderLink = tegelInst?.vestigingen.filter((v) => !v.nostradamusUrl).map((v) => v.naam) ?? [];
   const aandacht = [
     ...zonderAantallen.map((v) => ({
-      tekst: `${v.naam}: ${v.aantal} ${v.aantal === 1 ? "lijst mist" : "lijsten missen"} aantallen op een of meer dagen`,
+      tekst: `${v.naam}: ${v.aantal} ${v.aantal === 1 ? "takenlijst mist" : "takenlijsten missen"} aantallen op een of meer dagen`,
       href: `/beheer/taken?vestiging=${v.code.toLowerCase()}&toon=aandacht`,
     })),
     zonderLink.length > 0 && { tekst: `Inklokken: nog geen link voor ${zonderLink.join(" en ")}`, href: "/beheer/startscherm#inklokken" },

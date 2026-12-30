@@ -1,14 +1,15 @@
 "use client";
+import { Keuzelijst } from "@/kern/ui/input";
 
 /** Maand kiezen in de registratiegeschiedenis; de lijst past zich meteen aan. */
 export function MaandKeuze({ waarde, maanden }: { waarde?: string; maanden: { waarde: string; naam: string }[] }) {
   return (
-    <select
+    <Keuzelijst
       name="maand"
       aria-label="Maand"
       defaultValue={waarde ?? ""}
       onChange={(e) => e.currentTarget.form?.requestSubmit()}
-      className="h-12 rounded-xl bg-card px-3 text-base outline-none focus-visible:ring-3 focus-visible:ring-ring/60 max-sm:w-full"
+      className="sm:w-auto"
     >
       <option value="">Laatste registraties</option>
       {maanden.map((m) => (
@@ -16,6 +17,6 @@ export function MaandKeuze({ waarde, maanden }: { waarde?: string; maanden: { wa
           {m.naam}
         </option>
       ))}
-    </select>
+    </Keuzelijst>
   );
 }

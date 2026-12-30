@@ -1,14 +1,15 @@
 "use client";
 /**
- * Tegels van het startscherm per rol tonen of verbergen (oogje met tekst, geldt meteen) en de
+ * Tegels van het startscherm per rol tonen of verbergen (schakelaars, geldt meteen) en de
  * Nostradamus-link per vestiging voor de knop Inklokken.
  */
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { Eye, EyeOff } from "lucide-react";
 import { Button, buttonVariants } from "@/kern/ui/button";
 import { Input } from "@/kern/ui/input";
-import { cn } from "@/kern/ui/utils";
+import { Melding } from "@/kern/ui/melding";
+import { Schakelaar } from "@/kern/ui/schakelaar";
+import { ZWEVEND, ZwevendeMelding, type Gemeld } from "../zwevende-melding";
 import { zetLinksActie, zetTegelActie } from "./acties";
 
 const ROLLEN = [
@@ -21,7 +22,7 @@ type TegelRij = { sleutel: string; naam: string; verborgenVoor: string[] };
 export function TegelInstellingen({ tegels }: { tegels: TegelRij[] }) {
   const router = useRouter();
   const [stand, setStand] = useState(() => Object.fromEntries(tegels.map((t) => [t.sleutel, t.verborgenVoor])));
-  const [melding, setMelding] = useState<{ tekst: string; fout?: boolean; terug?: () => void } | null>(null);
+  const [melding, setMelding] = useState<Gemeld | null>(null);
 
   async function zet(t: TegelRij, oud: string[], nieuw: string[], tekst?: string) {
     setStand((s) => ({ ...s, [t.sleutel]: nieuw }));
@@ -44,47 +45,31 @@ export function TegelInstellingen({ tegels }: { tegels: TegelRij[] }) {
   return (
     <section aria-labelledby="tegels" className="flex flex-col gap-3">
       <h2 id="tegels" className="text-xl font-semibold">
-        Tegels
+        Wie ziet welke tegel
       </h2>
       <ul className="overflow-hidden rounded-2xl bg-card">
         {tegels.map((t) => (
           <li key={t.sleutel} className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-border px-4 py-3 first:border-t-0">
-            <span className="min-w-40 flex-1 font-semibold">{t.naam}</span>
-            {ROLLEN.map(({ rol, naam }) => {
-              const verborgen = (stand[t.sleutel] ?? []).includes(rol);
-              return (
-                <button
+            <span className="w-full font-semibold lg:w-auto lg:flex-1">{t.naam}</span>
+            <div className="-mx-2 flex w-full flex-wrap justify-between lg:mx-0 lg:w-auto lg:gap-3">
+              {ROLLEN.map(({ rol, naam }) => (
+                <Schakelaar
                   key={rol}
-                  type="button"
-                  aria-label={`${t.naam} voor ${naam.toLowerCase()}: ${verborgen ? "verborgen, klik om zichtbaar te maken" : "zichtbaar, klik om te verbergen"}`}
-                  onClick={() => wissel(t, rol, naam)}
-                  className={cn(
-                    "inline-flex min-h-12 min-w-44 items-center gap-2 rounded-xl border border-border px-3 text-sm hover:bg-secondary",
-                    verborgen && "border-dashed text-muted-foreground",
-                  )}
-                >
-                  {verborgen ? <EyeOff aria-hidden className="size-5" /> : <Eye aria-hidden className="size-5" />}
-                  {naam}: {verborgen ? "verborgen" : "zichtbaar"}
-                </button>
-              );
-            })}
+                  aan={!(stand[t.sleutel] ?? []).includes(rol)}
+                  zet={() => wissel(t, rol, naam)}
+                  label={`${t.naam} zichtbaar voor ${naam.toLowerCase()}`}
+                  zichtbaarLabel={naam}
+                />
+              ))}
+            </div>
           </li>
         ))}
       </ul>
       <p className="text-sm text-muted-foreground">
-        Verborgen betekent: de tegel staat niet op het startscherm en het onderdeel is voor die rol ook niet te openen. Jij als beheerder ziet altijd alles.
+        Staat de schakelaar uit, dan ziet die rol de tegel niet en is het onderdeel ook niet te openen. Jij als beheerder ziet altijd alles.
       </p>
-      <div role="status" aria-live="polite">
-        {melding && (
-          <p className={cn("flex flex-wrap items-center gap-3 text-sm", melding.fout && "text-destructive")}>
-            {melding.tekst}
-            {melding.terug && (
-              <button type="button" onClick={melding.terug} className="min-h-12 rounded-xl px-3 font-semibold text-messing hover:bg-secondary">
-                Ongedaan maken
-              </button>
-            )}
-          </p>
-        )}
+      <div className={ZWEVEND}>
+        <ZwevendeMelding melding={melding} sluit={() => setMelding(null)} />
       </div>
     </section>
   );
@@ -142,16 +127,10 @@ export function InklokLinks({ vestigingen }: { vestigingen: { id: string; naam: 
           </div>
         ))}
         <p className="text-sm text-muted-foreground">Leeg laten: de knop Inklokken toont &ldquo;binnenkort&rdquo;. De link opent in een nieuw tabblad.</p>
-        <div className="flex items-center gap-3">
-          <Button type="submit" disabled={bezig}>
-            Bewaren
-          </Button>
-          {melding && (
-            <span role={melding.ok ? "status" : "alert"} className={cn("text-sm", melding.ok ? "text-succes" : "text-destructive")}>
-              {melding.tekst}
-            </span>
-          )}
-        </div>
+        {melding && <Melding soort={melding.ok ? "gelukt" : "fout"}>{melding.tekst}</Melding>}
+        <Button type="submit" bezig={bezig} className="self-start">
+          Bewaren
+        </Button>
       </div>
     </form>
   );

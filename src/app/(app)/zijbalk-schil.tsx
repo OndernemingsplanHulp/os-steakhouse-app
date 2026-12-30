@@ -108,7 +108,7 @@ export function ZijbalkSchil({
   return (
     <SchilContext value={{ zichtbaar, wissel }}>
       <div
-        className={cn("flex min-h-dvh pt-(--balk)", vast && "md:[--kop-breedte:calc(min(var(--zijbalk-breedte),264px)-28px)] md:[--titel-marge:40px] lg:[--kop-breedte:calc(var(--zijbalk-breedte)-28px)]")}
+        className={cn("flex min-h-dvh pt-(--balk)", vast && "md:[--kolom:min(var(--zijbalk-breedte),264px)] md:[--kop-breedte:calc(var(--kolom)-28px)] md:max-lg:[--titel-marge:32px] md:max-lg:[--zijmarge:24px] lg:[--titel-marge:40px] lg:[--kolom:var(--zijbalk-breedte)]")}
         style={{ "--zijbalk-breedte": `${breedte}px` } as CSSProperties}
       >
         <aside
@@ -180,7 +180,7 @@ function Sleepgreep({
       aria-valuemax={ZIJBALK_BREEDTE.max}
       tabIndex={0}
       title="Sleep om de zijbalk breder of smaller te maken"
-      className="group sticky top-(--balk) z-40 -ml-3 hidden h-[calc(100dvh-var(--balk))] w-6 shrink-0 cursor-col-resize touch-none outline-none lg:block"
+      className="group sticky top-(--balk) z-40 -mx-3 hidden h-[calc(100dvh-var(--balk))] w-6 shrink-0 cursor-col-resize touch-none outline-none lg:block"
       onPointerDown={(e) => {
         e.preventDefault();
         e.currentTarget.setPointerCapture(e.pointerId);

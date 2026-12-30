@@ -3,6 +3,7 @@ import { vereisGebruiker } from "@/kern/auth/sessie";
 import { GeenToegangFout } from "@/kern/rechten";
 import { datumTijd } from "@/kern/ui/datum";
 import { Inhoudsvlak, Paginakop } from "@/kern/ui/kop";
+import { Uitklap } from "@/kern/ui/uitklap";
 import { importOverzicht } from "@/modules/handboek/import/service";
 import { Werkbalk } from "../../../werkbalk";
 import { ImportScherm } from "./import-scherm";
@@ -21,7 +22,7 @@ export default async function Importeren() {
 
   return (
     <>
-      <Werkbalk terug="/beheer/handboek" titel="Importeren" />
+      <Werkbalk terug="/beheer/handboek" titel="Beheer – Handboek importeren" />
       <Inhoudsvlak>
         <Paginakop
           titel="Handboek importeren"
@@ -39,10 +40,7 @@ export default async function Importeren() {
 
         <ImportScherm />
 
-        <details className="rounded-2xl bg-card p-4 sm:p-6">
-          <summary className="flex min-h-12 cursor-pointer items-center font-medium">
-            Hoe leest de import het document?
-          </summary>
+        <Uitklap className="rounded-2xl bg-card p-4 sm:p-6" kopClass="font-medium" kop="Hoe leest de import het document?">
           <ul className="mt-2 flex list-disc flex-col gap-2 pl-5 text-muted-foreground">
             <li>
               Kop 1 wordt een hoofdstuk, Kop 2 een pagina. Kop 3 en kleiner blijven tussenkoppen op
@@ -58,7 +56,7 @@ export default async function Importeren() {
               dubbel toegevoegd. Er wordt nooit iets verwijderd.
             </li>
           </ul>
-        </details>
+        </Uitklap>
 
         {overzicht.importen.length > 0 && (
           <section className="flex flex-col gap-3">

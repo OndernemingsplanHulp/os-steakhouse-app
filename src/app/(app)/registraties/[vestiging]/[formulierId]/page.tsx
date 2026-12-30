@@ -4,6 +4,7 @@ import { ChevronRight, Eye, Pencil, Plus } from "lucide-react";
 import { vereisGebruiker } from "@/kern/auth/sessie";
 import { buttonVariants } from "@/kern/ui/button";
 import { Inhoudsvlak, Paginakop } from "@/kern/ui/kop";
+import { Leeg } from "@/kern/ui/melding";
 import { Uitklap } from "@/kern/ui/uitklap";
 import { cn } from "@/kern/ui/utils";
 import { formulierOverzicht } from "@/modules/registraties/service";
@@ -86,9 +87,7 @@ export default async function FormulierOverzicht({
             </form>
 
             {data.regels.length === 0 ? (
-              <p className="rounded-2xl bg-card px-4 sm:px-6 py-6 text-muted-foreground">
-                {maand || zoek ? "Niets gevonden." : "Er zijn nog geen afgeronde registraties."}
-              </p>
+              <Leeg>{maand || zoek ? "Niets gevonden." : "Er zijn nog geen afgeronde registraties."}</Leeg>
             ) : (
               <div className="overflow-hidden rounded-2xl bg-card">
                 {[...groepen.entries()].map(([k, regels]) => (
@@ -107,14 +106,16 @@ export default async function FormulierOverzicht({
                               <span className="font-semibold">{dagNaam(r.datum, true)}</span>
                               <span className="text-xs text-muted-foreground">{tijd(r.opgeslagenOp)}</span>
                             </span>
-                            <span className="min-w-0 flex-1 text-sm text-muted-foreground">
-                              <span className="text-foreground">{r.ingevuldDoor}</span> · {r.samenvatting}
-                            </span>
-                            {r.gecorrigeerd && (
-                              <span className="shrink-0 rounded-full border border-messing/60 px-2 py-0.5 text-xs text-messing">
-                                Gecorrigeerd
+                            <span className="flex min-w-0 flex-1 flex-col items-start gap-1 lg:flex-row lg:items-center lg:gap-4">
+                              <span className="min-w-0 flex-1 text-sm text-muted-foreground">
+                                <span className="text-foreground">{r.ingevuldDoor}</span> · {r.samenvatting}
                               </span>
-                            )}
+                              {r.gecorrigeerd && (
+                                <span className="shrink-0 rounded-full border border-messing/60 px-2 py-0.5 text-xs text-messing">
+                                  Gecorrigeerd
+                                </span>
+                              )}
+                            </span>
                             <ChevronRight aria-hidden className={cn("size-5 shrink-0 text-muted-foreground")} />
                           </Link>
                         </li>

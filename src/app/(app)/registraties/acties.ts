@@ -12,13 +12,13 @@ import * as registraties from "@/modules/registraties/service";
 
 export type Uitkomst<T = null> = { ok: true; data: T } | { ok: false; fout: string };
 
-async function voerUit<T>(fn: (gebruikerId: string) => Promise<T>): Promise<Uitkomst<T>> {
+async function voerUit<T>(fn: (gebruikerId: string) => Promise<T>, verversen = true): Promise<Uitkomst<T>> {
   const gebruiker = await actieGebruiker();
   if (!gebruiker) return { ok: false, fout: "Geen toegang." };
   try {
     await vereisOnderdeel(gebruiker.id, "registraties"); // verborgen onderdeel (SPEC §13.29)
     const data = await fn(gebruiker.id);
-    revalidatePath("/registraties", "layout");
+    if (verversen) revalidatePath("/registraties", "layout");
     return { ok: true, data };
   } catch (fout) {
     return { ok: false, fout: foutMelding(fout) };
@@ -33,17 +33,19 @@ function leesJson(tekst: unknown): unknown {
   }
 }
 
-type Invul = { vestigingId: string; formulierId: string; versieId: string; datum: string; waardenJson: string };
+type Invul = { vestigingId: string; formulierId: string; versieId: string; datum: string; waardenJson: string; basis: Date | null };
 const naarInvoer = (i: Invul): registraties.InvulInvoer => ({
   vestigingId: String(i.vestigingId),
   formulierId: String(i.formulierId),
   versieId: String(i.versieId),
   datum: String(i.datum),
   waarden: leesJson(i.waardenJson),
+  basis: i.basis ?? null,
 });
 
+/** Automatisch bewaren: alleen bij een nieuw concept de pagina verversen (titel en linkerkolom). */
 export async function slaConceptOpActie(i: Invul) {
-  return voerUit((g) => registraties.slaConceptOp(g, naarInvoer(i)));
+  return voerUit((g) => registraties.slaConceptOp(g, naarInvoer(i)), i.basis === null);
 }
 export async function rondAfActie(i: Invul) {
   return voerUit((g) => registraties.rondAf(g, naarInvoer(i)));

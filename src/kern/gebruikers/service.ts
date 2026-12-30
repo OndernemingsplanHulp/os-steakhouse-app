@@ -144,7 +144,8 @@ export async function gebruikersOverzicht(doorId: string) {
             : (await isGeblokkeerd(username ?? g.naam))
               ? "geblokkeerd"
               : "actief";
-        return { ...g, status, tweeStaps: tweeStaps === true, linkTot: links.find((l) => l.id === g.id)?.tot ?? null, ikzelf: g.id === doorId };
+        const rollen = rijen.flatMap((r) => (r.id === g.id && r.rol ? [{ rol: r.rol, vestigingId: r.vestigingId }] : []));
+        return { ...g, rollen, status, tweeStaps: tweeStaps === true, linkTot: links.find((l) => l.id === g.id)?.tot ?? null, ikzelf: g.id === doorId };
       }),
     );
     return { gebruikers, vestigingen };
@@ -188,7 +189,7 @@ export async function wijzigGebruiker(doorId: string, id: string, invoer: Gebrui
 export async function maakWachtwoordLink(doorId: string, id: string) {
   const g = await wijzig(doorId, async (tx) => {
     const g = await haalGebruiker(tx, id);
-    if (g.uitgezetOp) throw new GebruikersFout("Dit account staat uit. Zet het eerst weer aan.");
+    if (g.uitgezetOp) throw new GebruikersFout("Deze gebruiker staat uit. Zet de gebruiker eerst weer aan.");
     await wisLinks(tx, g.id);
     await schrijfLog(tx, doorId, "wachtwoordlink gemaakt", g.id);
     return g;
@@ -199,7 +200,7 @@ export async function maakWachtwoordLink(doorId: string, id: string) {
 export async function zetGebruikerAan(doorId: string, id: string, aan: boolean) {
   return wijzig(doorId, async (tx) => {
     const g = await haalGebruiker(tx, id);
-    if (g.id === doorId) throw new GebruikersFout("Je kunt je eigen account niet uitzetten.");
+    if (g.id === doorId) throw new GebruikersFout("Je kunt jezelf niet uitzetten.");
     await tx.update(gebruiker).set({ uitgezetOp: aan ? null : new Date(), updatedAt: new Date() }).where(eq(gebruiker.id, g.id));
     if (!aan) {
       await tx.delete(sessie).where(eq(sessie.userId, g.id));

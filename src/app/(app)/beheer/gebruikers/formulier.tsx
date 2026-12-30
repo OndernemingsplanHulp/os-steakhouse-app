@@ -4,23 +4,24 @@ import { useState, useTransition } from "react";
 import { BevestigKnop } from "@/kern/ui/bevestig-knop";
 import { Button } from "@/kern/ui/button";
 import { useGehydrateerd } from "@/kern/ui/gehydrateerd";
-import { Input } from "@/kern/ui/input";
+import { Paginakop } from "@/kern/ui/kop";
+import { Input, Keuzelijst } from "@/kern/ui/input";
+import { Melding } from "@/kern/ui/melding";
 import { Foutmelding } from "@/kern/ui/merk";
 import { hefBlokkadeOpActie, maakGebruikerActie, maakLinkActie, resetTweeStapsActie, wijzigGebruikerActie, zetAanActie } from "./acties";
 
 type Vestiging = { id: string; naam: string };
 type Gegevens = { naam: string; email: string; rol: "org_beheerder" | "vestigingsmanager"; vestigingId: string | null };
 const KOP = "text-xl font-semibold";
-const KEUZE = "h-12 w-full rounded-xl border border-input bg-background px-3 text-base disabled:opacity-60";
 
 /** Velden voor naam, e-mail, rol en vestiging; gedeeld door aanmaken en wijzigen. */
 function Velden({ begin, vestigingen, rolVast }: { begin?: Gegevens; vestigingen: Vestiging[]; rolVast?: boolean }) {
   const [rol, setRol] = useState(begin?.rol ?? "vestigingsmanager");
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
+    <div className="grid gap-4 lg:grid-cols-2">
       <div>
         <label htmlFor="g-naam" className="mb-1 block">Voor- en achternaam</label>
-        <Input id="g-naam" name="naam" defaultValue={begin?.naam} minLength={3} maxLength={60} required autoComplete="off" />
+        <Input id="g-naam" name="naam" autoFocus={!begin} defaultValue={begin?.naam} minLength={3} maxLength={60} required autoComplete="off" />
         <p className="mt-1 text-sm text-muted-foreground">Met deze naam logt de gebruiker in.</p>
       </div>
       <div>
@@ -29,21 +30,21 @@ function Velden({ begin, vestigingen, rolVast }: { begin?: Gegevens; vestigingen
       </div>
       <div>
         <label htmlFor="g-rol" className="mb-1 block">Rol</label>
-        <select id="g-rol" name="rol" value={rol} onChange={(e) => setRol(e.target.value as Gegevens["rol"])} disabled={rolVast} className={KEUZE}>
+        <Keuzelijst id="g-rol" name="rol" value={rol} onChange={(e) => setRol(e.target.value as Gegevens["rol"])} disabled={rolVast}>
           <option value="vestigingsmanager">Manager (eigen vestiging)</option>
           <option value="org_beheerder">Beheerder (alles)</option>
-        </select>
+        </Keuzelijst>
         {rolVast && <p className="mt-1 text-sm text-muted-foreground">Je eigen rol kan alleen een andere beheerder wijzigen.</p>}
       </div>
       {rol === "vestigingsmanager" && (
         <div>
           <label htmlFor="g-vestiging" className="mb-1 block">Vestiging</label>
-          <select id="g-vestiging" name="vestiging" defaultValue={begin?.vestigingId ?? ""} required disabled={rolVast} className={KEUZE}>
+          <Keuzelijst id="g-vestiging" name="vestiging" defaultValue={begin?.vestigingId ?? ""} required disabled={rolVast}>
             <option value="" disabled>Kies een vestiging</option>
             {vestigingen.map((v) => (
               <option key={v.id} value={v.id}>{v.naam}</option>
             ))}
-          </select>
+          </Keuzelijst>
         </div>
       )}
     </div>
@@ -92,47 +93,58 @@ function LinkVak({ naam, link, onKlaar }: { naam: string; link: string; onKlaar:
   );
 }
 
-export function NieuweGebruiker({ vestigingen }: { vestigingen: Vestiging[] }) {
+/** Paginakop met de knop Nieuwe gebruiker; het formulier en daarna de link openen eronder. */
+export function NieuweGebruiker({ vestigingen, beginOpen }: { vestigingen: Vestiging[]; beginOpen: boolean }) {
   const router = useRouter();
   const klaar = useGehydrateerd();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(beginOpen);
   const [fout, setFout] = useState<string | null>(null);
   const [link, setLink] = useState<{ naam: string; link: string } | null>(null);
   const [bezig, start] = useTransition();
 
-  if (link) return <LinkVak {...link} onKlaar={() => setLink(null)} />;
-  if (!open) {
-    return (
-      <Button type="button" className="self-start" disabled={!klaar} onClick={() => setOpen(true)}>
-        Nieuwe gebruiker
-      </Button>
-    );
+  function sluit() {
+    setOpen(false);
+    setFout(null);
+    // ?nieuw=1 weg, anders opent het formulier opnieuw bij verversen.
+    window.history.replaceState(null, "", "/beheer/gebruikers");
   }
+
+  const kop = (
+    <Paginakop
+      titel="Gebruikers"
+      acties={!open && !link && <Button type="button" disabled={!klaar} onClick={() => setOpen(true)}>Nieuwe gebruiker</Button>}
+    />
+  );
+  if (link) return <>{kop}<LinkVak {...link} onKlaar={() => setLink(null)} /></>;
+  if (!open) return kop;
   return (
-    <form
-      aria-labelledby="nieuw-kop"
-      className="flex flex-col gap-4 rounded-2xl bg-card p-4 sm:p-6"
-      onSubmit={(e) => {
-        e.preventDefault();
-        const invoer = leesVelden(e.currentTarget);
-        start(async () => {
-          const u = await maakGebruikerActie(invoer);
-          setFout(u.ok ? null : u.fout);
-          if (!u.ok) return;
-          setLink(u.data);
-          setOpen(false);
-          router.refresh();
-        });
-      }}
-    >
-      <h2 id="nieuw-kop" className={KOP}>Nieuwe gebruiker</h2>
-      <Velden vestigingen={vestigingen} />
-      <Foutmelding tekst={fout} />
-      <div className="flex gap-2">
-        <Button type="submit" disabled={bezig}>Aanmaken</Button>
-        <Button type="button" variant="ghost" onClick={() => { setOpen(false); setFout(null); }}>Annuleren</Button>
-      </div>
-    </form>
+    <>
+      {kop}
+      <form
+        aria-labelledby="nieuw-kop"
+        className="flex flex-col gap-4 rounded-2xl bg-card p-4 sm:p-6"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const invoer = leesVelden(e.currentTarget);
+          start(async () => {
+            const u = await maakGebruikerActie(invoer);
+            setFout(u.ok ? null : u.fout);
+            if (!u.ok) return;
+            setLink(u.data);
+            sluit();
+            router.refresh();
+          });
+        }}
+      >
+        <h2 id="nieuw-kop" className={KOP}>Nieuwe gebruiker</h2>
+        <Velden vestigingen={vestigingen} />
+        <Foutmelding tekst={fout} />
+        <div className="flex gap-2">
+          <Button type="submit" bezig={bezig} disabled={!klaar}>Aanmaken</Button>
+          <Button type="button" variant="ghost" onClick={sluit}>Annuleren</Button>
+        </div>
+      </form>
+    </>
   );
 }
 
@@ -182,7 +194,7 @@ export function GebruikerBeheer({ gebruiker: g, vestigingen }: Props) {
 
   return (
     <>
-      <div role="status" className="text-succes empty:hidden">{melding}</div>
+      {melding && <Melding soort="gelukt">{melding}</Melding>}
       <Foutmelding tekst={fout} />
       <form
         aria-label="Gegevens"
@@ -195,7 +207,7 @@ export function GebruikerBeheer({ gebruiker: g, vestigingen }: Props) {
       >
         <h2 className={KOP}>Gegevens</h2>
         <Velden begin={g} vestigingen={vestigingen} rolVast={g.ikzelf} />
-        <Button type="submit" disabled={dicht} className="self-start">Bewaren</Button>
+        <Button type="submit" bezig={bezig} disabled={!klaar} className="self-start">Bewaren</Button>
       </form>
 
       {link ? (
@@ -228,14 +240,14 @@ export function GebruikerBeheer({ gebruiker: g, vestigingen }: Props) {
           <h2 id="toegang-kop" className={KOP}>Toegang</h2>
           {g.status === "uitgezet" ? (
             <>
-              <p className="text-muted-foreground">Dit account staat uit. Inloggen kan niet; alles wat deze persoon invulde is bewaard.</p>
-              <Button type="button" variant="outline" disabled={dicht} onClick={() => doe(() => zetAanActie(g.id, true), "Account staat weer aan.")}>Account aanzetten</Button>
+              <p className="text-muted-foreground">Deze gebruiker staat uit. Inloggen kan niet; alles wat deze persoon invulde is bewaard.</p>
+              <Button type="button" variant="outline" disabled={dicht} onClick={() => doe(() => zetAanActie(g.id, true), "Gebruiker staat weer aan.")}>Gebruiker aanzetten</Button>
             </>
           ) : (
             <>
-              <p className="text-muted-foreground">Werkt deze persoon hier niet meer? Zet het account uit. Er wordt niets gewist.</p>
-              <BevestigKnop vraag="Uitzetten? De gebruiker wordt meteen uitgelogd." bevestigLabel="Ja, uitzetten" disabled={dicht} onBevestig={() => doe(() => zetAanActie(g.id, false), "Account staat uit.")}>
-                Account uitzetten
+              <p className="text-muted-foreground">Werkt deze persoon hier niet meer? Zet de gebruiker uit. Er wordt niets gewist.</p>
+              <BevestigKnop vraag="Uitzetten? De gebruiker wordt meteen uitgelogd." bevestigLabel="Ja, uitzetten" disabled={dicht} onBevestig={() => doe(() => zetAanActie(g.id, false), "Gebruiker staat uit.")}>
+                Gebruiker uitzetten
               </BevestigKnop>
             </>
           )}

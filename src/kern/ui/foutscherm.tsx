@@ -11,7 +11,7 @@ export function Foutscherm({ error, retry }: ErrorInfo) {
     <main role="alert" className="flex min-h-dvh flex-col items-center justify-center gap-4 px-4 py-12 text-center">
       <h1 className={TITEL}>Er ging iets mis</h1>
       <p className="max-w-md text-muted-foreground">
-        Dit scherm kon niet worden geladen. Probeer het opnieuw. Blijft het misgaan, controleer dan je internetverbinding of vraag je beheerder.
+        Dit scherm kon niet worden geladen. Probeer het opnieuw. Blijft het misgaan, controleer dan je internetverbinding of vraag een beheerder.
       </p>
       <div className="flex flex-wrap justify-center gap-2">
         <Button type="button" onClick={retry}>

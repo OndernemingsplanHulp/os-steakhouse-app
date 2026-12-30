@@ -20,7 +20,7 @@ export default async function PaginaBeheren({ params }: PageProps<"/beheer/handb
 
   return (
     <>
-      <Werkbalk terug="/beheer/handboek" titel={pagina.hoofdstukNaam === versie.titel ? versie.titel : `${pagina.hoofdstukNaam} – ${versie.titel}`} />
+      <Werkbalk terug="/beheer/handboek" titel={`Beheer – ${versie.titel}`} />
       <Inhoudsvlak>
         <Beheerbalk
           paginaId={pagina.id}

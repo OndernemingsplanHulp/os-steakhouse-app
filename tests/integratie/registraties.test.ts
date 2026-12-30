@@ -2,10 +2,10 @@
  * Registraties (M3): afscherming per vestiging (code én RLS), onveranderbare registraties,
  * correctie met reden, concept → afronden, formulierversies, beheer door beheerder en manager.
  */
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { pool } from "@/kern/db/client";
-import { registratie, registratieFormulier, registratieFormulierVersie } from "@/kern/db/schema";
+import { registratie, registratieConcept, registratieFormulier, registratieFormulierVersie } from "@/kern/db/schema";
 import { withGebruiker } from "@/kern/db/withGebruiker";
 import { GebruikersFout } from "@/kern/fouten";
 import { GeenToegangFout } from "@/kern/rechten";
@@ -24,6 +24,7 @@ import {
   rondAf,
   slaConceptOp,
   vandaag,
+  verwijderConcept,
   vestigingFormulieren,
   zetFormulierGearchiveerd,
   zetFormulierVerborgen,
@@ -148,6 +149,82 @@ describe("concept en afronden", () => {
     );
     const d = (await registratieDetail(b.managerHhw, id))!;
     expect(d.gevraagd.uitkomsten).toMatchObject({ contantGeld: 5000, resultaat: 4000, fooi: 0 });
+  });
+});
+
+describe("automatisch bewaren", () => {
+  const dag = "2020-02-01";
+  const concepten = () =>
+    withGebruiker(b.beheerder, (tx) =>
+      tx.select().from(registratieConcept).where(and(eq(registratieConcept.formulierId, fohHei), eq(registratieConcept.datum, dag))),
+    );
+  const bewaar = async (g: string, waarden: unknown, basis: Date | null) =>
+    slaConceptOp(g, { ...(await invoer(b.managerHei, "HEI", fohHei, waarden, dag)), basis });
+  const gelukt = (r: Awaited<ReturnType<typeof slaConceptOp>>) => {
+    if (r.botsing) throw new Error("Onverwachte botsing");
+    return r;
+  };
+
+  it("openen maakt geen concept aan", async () => {
+    expect((await invulGegevens(b.managerHei, "HEI", fohHei, dag))!.concept).toBeNull();
+    expect(await concepten()).toHaveLength(0);
+  });
+
+  it("gelijktijdig voor het eerst bewaren: één concept, de ander krijgt een botsing", async () => {
+    const r = await Promise.all([bewaar(b.managerHei, { naam: "Test A" }, null), bewaar(b.beheerder, { naam: "Test B" }, null)]);
+    expect(r.filter((x) => x.botsing)).toHaveLength(1);
+    const rijen = await concepten();
+    expect(rijen).toHaveLength(1);
+    expect(r.find((x) => x.botsing)!.botsing!.waarden).toEqual(rijen[0]!.waarden);
+  });
+
+  it("voortbouwen op de laatste stand lukt; op een oude stand wordt niets overschreven, ook niet bij afronden", async () => {
+    const begin = (await invulGegevens(b.managerHei, "HEI", fohHei, dag))!.concept!.bijgewerktOp;
+    await new Promise((r) => setTimeout(r, 5));
+    const { bijgewerktOp } = gelukt(await bewaar(b.managerHei, { naam: "Test C" }, begin));
+    expect((await bewaar(b.beheerder, { naam: "Test D" }, begin)).botsing).toMatchObject({ waarden: { naam: "Test C" }, bijgewerktOp });
+    await expect(
+      rondAf(b.beheerder, { ...(await invoer(b.beheerder, "HEI", fohHei, { naam: "Test D" }, dag)), basis: begin }),
+    ).rejects.toThrow(/intussen gewijzigd/);
+    expect((await concepten()).map((c) => c.waarden)).toEqual([{ naam: "Test C" }]);
+  });
+
+  it("manager HHW kan het concept van HEI niet wijzigen of weggooien, ook niet in SQL", async () => {
+    const { bijgewerktOp } = (await concepten())[0]!;
+    await expect(bewaar(b.managerHhw, { naam: "Gekaapt" }, bijgewerktOp)).rejects.toBeInstanceOf(GeenToegangFout);
+    // Formulier van HEI onder de eigen vestiging: ook niet.
+    const i = await invoer(b.managerHei, "HEI", fohHei, { naam: "Gekaapt" }, dag);
+    await expect(slaConceptOp(b.managerHhw, { ...i, vestigingId: b.hhw, basis: null })).rejects.toBeInstanceOf(GeenToegangFout);
+    await expect(verwijderConcept(b.managerHhw, { vestigingId: b.hei, formulierId: fohHei, datum: dag })).rejects.toBeInstanceOf(GeenToegangFout);
+    const n = await withGebruiker(b.managerHhw, (tx) => tx.update(registratieConcept).set({ waarden: {} }).where(eq(registratieConcept.formulierId, fohHei)).returning());
+    expect(n).toHaveLength(0);
+    expect((await concepten())[0]!.waarden).toEqual({ naam: "Test C" });
+  });
+
+  it("nieuwe formulierversie: het concept blijft te bewaren, afronden vraagt eerst opnieuw laden", async () => {
+    const oud = await invoer(b.managerHei, "HEI", fohHei, { naam: "Test E" }, dag);
+    const { bijgewerktOp } = (await concepten())[0]!;
+    const f = (await formulierVoorBeheer(b.managerHei, fohHei))!;
+    await publiceerFormulier(b.managerHei, fohHei, { naam: "FOH-logboek", definitie: f.definitie, basisVersie: f.versie.nummer });
+    const r = gelukt(await slaConceptOp(b.managerHei, { ...oud, basis: bijgewerktOp }));
+    expect(r.verouderd).toBe(true);
+    expect((await invulGegevens(b.managerHei, "HEI", fohHei, dag))!.waarden).toEqual({ naam: "Test E" });
+    await expect(rondAf(b.managerHei, { ...oud, basis: r.bijgewerktOp })).rejects.toThrow(/intussen gewijzigd/);
+    // Een versie van een ander formulier of onbekende velden: geweigerd.
+    const kas = await invoer(b.managerHei, "HEI", kasHei, {}, dag);
+    await expect(slaConceptOp(b.managerHei, { ...oud, versieId: kas.versieId, basis: r.bijgewerktOp })).rejects.toBeInstanceOf(GeenToegangFout);
+    await expect(slaConceptOp(b.managerHei, { ...oud, waarden: { onbekend: 1 }, basis: r.bijgewerktOp })).rejects.toThrow();
+  });
+
+  it("een afgeronde registratie is niet via de bewaaractie te wijzigen", async () => {
+    const basis = (await concepten())[0]!.bijgewerktOp;
+    const { id } = await rondAf(b.managerHei, { ...(await invoer(b.managerHei, "HEI", fohHei, { naam: "Test Klaar" }, dag)), basis });
+    for (const g of [b.managerHei, b.beheerder]) {
+      await expect(bewaar(g, { naam: "Test Later" }, basis)).rejects.toThrow(/al een registratie afgerond/);
+      await expect(bewaar(g, { naam: "Test Later" }, null)).rejects.toThrow(/al een registratie afgerond/);
+    }
+    expect((await registratieDetail(b.managerHei, id))!.gevraagd.waarden).toEqual({ naam: "Test Klaar" });
+    expect(await concepten()).toHaveLength(0);
   });
 });
 

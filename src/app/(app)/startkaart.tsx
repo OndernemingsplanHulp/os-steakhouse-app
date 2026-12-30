@@ -7,7 +7,7 @@ const focus = "focus-visible:outline-none focus-visible:ring-3 focus-visible:rin
 
 /**
  * Hoofdonderdeel op het startscherm (variant 3): icoon, titel en één regel uitleg, gecentreerd.
- * Zonder href is het onderdeel er nog niet: label "Binnenkort" in de hoek, niet klikbaar.
+ * Zonder href is het onderdeel er nog niet: label "Binnenkort" (vanaf tablet in de hoek), niet klikbaar.
  */
 export function Startkaart({
   titel,
@@ -31,7 +31,7 @@ export function Startkaart({
       <h2 className="text-base font-semibold sm:text-xl">{titel}</h2>
       <span className="max-w-[34ch] text-xs leading-snug text-muted-foreground sm:text-sm">{uitleg}</span>
       {!href && (
-        <span className="absolute top-2 right-2 rounded-full border border-border px-2 py-px text-xs text-muted-foreground sm:top-3 sm:right-3">
+        <span className="mt-1 rounded-full border border-border px-2 py-px text-xs text-muted-foreground sm:absolute sm:top-3 sm:right-3 sm:mt-0">
           Binnenkort
         </span>
       )}

@@ -9,9 +9,9 @@ import { BeheerOnderdelen } from "./beheer-zijbalk";
 import { beheerOverzicht, type OnderdeelSleutel } from "./overzicht";
 
 const NIEUW: Partial<Record<OnderdeelSleutel, { naam: string; href: string }>> = {
-  handboek: { naam: "Handboekpagina", href: "/beheer/handboek/nieuw" },
-  taken: { naam: "Lijst", href: "/beheer/taken?nieuw=1" },
-  registraties: { naam: "Formulier", href: "/beheer/registraties?nieuw=1" },
+  handboek: { naam: "Handboekpagina", href: "/beheer/handboek?nieuw=1" },
+  taken: { naam: "Takenlijst", href: "/beheer/taken?nieuw=1" },
+  registraties: { naam: "Registratieformulier", href: "/beheer/registraties?nieuw=1" },
   gebruikers: { naam: "Gebruiker", href: "/beheer/gebruikers?nieuw=1" },
 };
 

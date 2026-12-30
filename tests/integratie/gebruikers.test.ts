@@ -109,7 +109,7 @@ describe("mag niet", () => {
   it("eigen rol wijzigen of eigen account uitzetten kan niet; eigen naam wel", async () => {
     const zelf = { naam: "Test Beheerder Nieuw", email: "b@voorbeeld.invalid", rol: "org_beheerder" as const, vestigingId: null };
     await expect(g.wijzigGebruiker(b.beheerder, b.beheerder, { ...zelf, rol: "vestigingsmanager", vestigingId: b.hhw })).rejects.toThrow(/eigen rol/);
-    await expect(g.zetGebruikerAan(b.beheerder, b.beheerder, false)).rejects.toThrow(/eigen account/);
+    await expect(g.zetGebruikerAan(b.beheerder, b.beheerder, false)).rejects.toThrow(/jezelf niet uitzetten/);
     await g.wijzigGebruiker(b.beheerder, b.beheerder, zelf);
   });
 

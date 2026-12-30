@@ -17,6 +17,13 @@ test("account: aanmaken → link → wachtwoord kiezen → inloggen → uitzette
   const link = await page.getByLabel("Persoonlijke link").inputValue();
   await page.getByRole("button", { name: "Klaar" }).click();
   const rij = page.getByRole("list", { name: "Gebruikers" }).getByRole("link", { name: new RegExp(NAAM) });
+  // De groepen zijn ingeklapt; zoeken op naam klapt ze open.
+  const zoek = () =>
+    expect(async () => {
+      await page.getByLabel("Zoek op naam").fill(NAAM);
+      await expect(rij).toBeVisible({ timeout: 1000 });
+    }).toPass();
+  await zoek();
   await expect(rij).toContainText("Wacht op wachtwoord");
 
   const context = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": "10.250.0.1" } });
@@ -44,10 +51,11 @@ test("account: aanmaken → link → wachtwoord kiezen → inloggen → uitzette
   await expect(nieuw.getByText(EMAIL)).toHaveCount(0);
 
   await page.reload();
+  await zoek();
   await rij.click();
-  await page.getByRole("button", { name: "Account uitzetten" }).click();
+  await page.getByRole("button", { name: "Gebruiker uitzetten" }).click();
   await page.getByRole("button", { name: "Ja, uitzetten" }).click();
-  await expect(page.getByText("Dit account staat uit.")).toBeVisible();
+  await expect(page.getByText("Deze gebruiker staat uit.")).toBeVisible();
   await nieuw.goto("/");
   await expect(nieuw).toHaveURL(/\/inloggen$/);
   await vulWachtwoordIn(nieuw, NAAM, WACHTWOORD);

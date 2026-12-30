@@ -2,32 +2,39 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Button } from "@/kern/ui/button";
-import { Input } from "@/kern/ui/input";
+import { Input, Keuzelijst, Tekstvak } from "@/kern/ui/input";
 import { Label } from "@/kern/ui/label";
 import { Foutmelding } from "@/kern/ui/merk";
+import { cn } from "@/kern/ui/utils";
 import { HOOFDSTUK_ICONEN, ICOON_LABELS, type HoofdstukIcoon } from "@/modules/handboek/iconen";
-import { maakHoofdstukActie, wijzigHoofdstukActie } from "../acties";
+import { maakHoofdstukActie, wijzigHoofdstukActie } from "./acties";
 
-type Waarden = { naam: string; omschrijving: string; icoon: HoofdstukIcoon };
+export type HoofdstukWaarden = { naam: string; omschrijving: string; icoon: HoofdstukIcoon };
 
-/** Nieuw hoofdstuk (zonder id) of bestaand hoofdstuk wijzigen (met id). */
+/** Nieuw hoofdstuk (zonder id: een eigen blok boven de lijst) of bestaand hoofdstuk wijzigen (met id). */
 export function HoofdstukFormulier({
   id,
   begin,
-  onKlaar,
+  onKlaar = () => {},
 }: {
   id?: string;
-  begin?: Waarden;
+  begin?: HoofdstukWaarden;
+  /** Na bewaren en bij annuleren. */
   onKlaar?: () => void;
 }) {
   const router = useRouter();
   const [fout, setFout] = useState<string | null>(null);
   const [bezig, start] = useTransition();
   const sleutel = id ?? "nieuw";
+  const sluit = () => {
+    onKlaar();
+    if (!id) router.push("/beheer/handboek");
+  };
 
   return (
     <form
-      className="grid gap-4 sm:grid-cols-[2fr_1fr]"
+      aria-label={id ? undefined : "Nieuw hoofdstuk"}
+      className={cn("grid gap-4 lg:grid-cols-[2fr_1fr]", !id && "rounded-2xl bg-card p-4 sm:p-6")}
       action={(fd) =>
         start(async () => {
           setFout(null);
@@ -40,59 +47,59 @@ export function HoofdstukFormulier({
             ? await wijzigHoofdstukActie(id, invoer)
             : await maakHoofdstukActie(invoer);
           if (!res.ok) return setFout(res.fout);
-          if (!id)
-            (document.getElementById(`hoofdstuk-${sleutel}`) as HTMLFormElement | null)?.reset();
-          onKlaar?.();
+          sluit();
           router.refresh();
         })
       }
-      id={`hoofdstuk-${sleutel}`}
     >
+      {!id && <h2 className="text-xl font-semibold lg:col-span-2">Nieuw hoofdstuk</h2>}
       <div className="flex flex-col gap-2">
         <Label htmlFor={`naam-${sleutel}`}>Naam</Label>
         <Input
           id={`naam-${sleutel}`}
           name="naam"
           required
+          autoFocus
           maxLength={80}
           defaultValue={begin?.naam}
         />
       </div>
       <div className="flex flex-col gap-2">
         <Label htmlFor={`icoon-${sleutel}`}>Icoon</Label>
-        <select
+        <Keuzelijst
           id={`icoon-${sleutel}`}
           name="icoon"
           defaultValue={begin?.icoon ?? "boek"}
-          className="h-12 rounded-xl border border-input bg-input/30 px-3 text-base"
         >
           {HOOFDSTUK_ICONEN.map((i) => (
             <option key={i} value={i}>
               {ICOON_LABELS[i]}
             </option>
           ))}
-        </select>
+        </Keuzelijst>
       </div>
-      <div className="flex flex-col gap-2 sm:col-span-2">
+      <div className="flex flex-col gap-2 lg:col-span-2">
         <Label htmlFor={`omschrijving-${sleutel}`}>Inleiding (optioneel)</Label>
-        <textarea
+        <Tekstvak
           id={`omschrijving-${sleutel}`}
           name="omschrijving"
           rows={5}
           maxLength={1000}
           aria-describedby={`uitleg-${sleutel}`}
           defaultValue={begin?.omschrijving}
-          className="w-full rounded-xl border border-input bg-input/30 px-3 py-2 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
         />
         <p id={`uitleg-${sleutel}`} className="text-sm text-muted-foreground">
-          Staat op de startpagina van dit hoofdstuk in het handboek. Houd het kort: drie tot vijf zinnen. Een wijziging is
+          Staat boven aan dit hoofdstuk in het handboek. Houd het kort: drie tot vijf zinnen. Een wijziging is
           meteen zichtbaar voor lezers.
         </p>
       </div>
-      <div className="sm:col-span-2">
+      <div className="flex flex-wrap items-center gap-2 lg:col-span-2">
         <Foutmelding tekst={fout} />
-        <Button type="submit" disabled={bezig} className="mt-2">
-          {bezig ? "Bezig…" : id ? "Opslaan" : "Hoofdstuk toevoegen"}
+        <Button type="submit" bezig={bezig}>
+          {id ? "Bewaren" : "Aanmaken"}
+        </Button>
+        <Button type="button" variant="ghost" onClick={sluit}>
+          Annuleren
         </Button>
       </div>
     </form>

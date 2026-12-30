@@ -40,7 +40,8 @@ test("iPad staand: zijbalk naast de inhoud, hooguit 264 px; bovenbalk over de vo
   await page.goto("/handboek");
   const balk = (await page.getByRole("banner").boundingBox())!;
   const kolom = (await zijbalk(page).boundingBox())!;
-  expect([balk.x, balk.width]).toEqual([0, 768]);
+  // Even breed als de pagina: bij een muis blijft rechts altijd ruimte voor de schuifbalk (scrollbar-gutter).
+  expect([balk.x, balk.width]).toEqual([0, await page.evaluate(() => document.body.getBoundingClientRect().width)]);
   expect(Math.round(kolom.width)).toBe(264);
   expect(kolom.y).toBe(balk.height);
   expect((await page.getByRole("main").boundingBox())!.x).toBeGreaterThanOrEqual(kolom.width);
@@ -71,19 +72,21 @@ test("Leeswijzer opent direct zijn ene pagina en is het begin van het handboek; 
   test.skip(info.project.name !== "desktop", "Maakt een hoofdstuk aan; één keer is genoeg.");
   await logIn(page, "beheerder");
   for (const naam of ["Leeswijzer", "E2E tweede sectie"]) {
-    await page.goto("/beheer/handboek/hoofdstukken");
-    await page.getByLabel("Naam").fill(naam);
-    await page.getByRole("button", { name: "Hoofdstuk toevoegen" }).click();
-    await expect(page.getByRole("list", { name: "Hoofdstukken" }).getByText(naam)).toBeVisible();
+    await page.goto("/beheer/handboek");
+    await page.getByRole("button", { name: "Meer voor het handboek" }).click();
+    await page.getByRole("menuitem", { name: "Nieuw hoofdstuk" }).click();
+    await page.getByLabel("Naam", { exact: true }).fill(naam);
+    await page.getByRole("button", { name: "Aanmaken", exact: true }).click();
+    await expect(page.getByRole("switch", { name: new RegExp(`${naam} zichtbaar$`) })).toBeVisible();
     await page.goto("/beheer/handboek/nieuw");
     await page.getByLabel("Titel").fill(`Testpagina ${naam}`);
-    const optie = await page.getByLabel("Hoofdstuk").locator("option", { hasText: naam }).getAttribute("value");
-    await page.getByLabel("Hoofdstuk").selectOption(optie!);
-    await page.getByRole("button", { name: "Aanmaken en bewerken" }).click();
-    await page.getByRole("button", { name: "Opslaan als concept" }).click();
+    const optie = await page.getByLabel("Hoofdstuk", { exact: true }).locator("option", { hasText: naam }).getAttribute("value");
+    await page.getByLabel("Hoofdstuk", { exact: true }).selectOption(optie!);
+    await page.getByRole("button", { name: "Aanmaken", exact: true }).click();
+    await page.getByRole("button", { name: "Bewaren als concept" }).click();
     await page.getByRole("button", { name: "Publiceren", exact: true }).click();
     await page.getByLabel(/deze tekst is goedgekeurd/).check();
-    await page.getByRole("button", { name: /publiceren$/ }).click();
+    await page.getByRole("button", { name: "Ja, publiceren" }).click();
     await expect(page.getByText(/is gepubliceerd/)).toBeVisible();
   }
 
@@ -104,12 +107,13 @@ test("Leeswijzer opent direct zijn ene pagina en is het begin van het handboek; 
     await expect(page.getByText("Kies links een pagina.")).toBeVisible();
   } finally {
     // Opruimen: andere tests gaan uit van alleen het testhoofdstuk.
-    await page.goto("/beheer/handboek/hoofdstukken");
+    await page.goto("/beheer/handboek");
     for (const naam of ["Leeswijzer", "E2E tweede sectie"]) {
-      const regel = page.getByRole("list", { name: "Hoofdstukken", exact: true }).getByRole("listitem").filter({ hasText: naam });
-      await regel.getByRole("button", { name: "Verwijderen" }).click();
+      const menu = page.getByRole("button", { name: new RegExp(`^Meer voor .*${naam}$`) });
+      await menu.click();
+      await page.getByRole("menuitem", { name: "Verwijderen" }).click();
       await page.getByRole("button", { name: "Ja, verwijderen" }).click();
-      await expect(regel).toHaveCount(0);
+      await expect(menu).toHaveCount(0);
     }
   }
 });

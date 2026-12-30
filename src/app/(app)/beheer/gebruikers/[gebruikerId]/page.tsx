@@ -12,7 +12,7 @@ export default async function Gebruiker({ params }: PageProps<"/beheer/gebruiker
   const g = data?.gebruikers.find((x) => x.id === gebruikerId);
   return (
     <>
-      <Werkbalk terug="/beheer/gebruikers" titel="Beheer gebruikers" />
+      <Werkbalk terug="/beheer/gebruikers" titel={`Beheer – ${g?.naam ?? "Gebruikers"}`} />
       {!data || !g ? (
         <NietGevonden />
       ) : (

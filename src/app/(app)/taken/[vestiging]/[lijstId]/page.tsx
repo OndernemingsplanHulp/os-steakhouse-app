@@ -49,7 +49,7 @@ export default async function TakenLijst({ params, searchParams }: Props) {
   const stap = "flex min-h-12 min-w-0 items-center rounded-xl px-1 text-messing hover:underline";
   return (
     <Schil
-      label="Lijsten"
+      label="Takenlijsten"
       zijbalk={
         <TakenZijbalk
           key={`${code}-${data.lijst.afdeling}`}
@@ -89,8 +89,8 @@ export default async function TakenLijst({ params, searchParams }: Props) {
           )
         }
         onder={
-          (vorige || volgende) && (
-            <nav aria-label="Vorige en volgende lijst" className="mt-8 mb-4 flex items-center justify-between gap-3 border-t border-border pt-3">
+          modus !== "corrigeren" && (vorige || volgende) && (
+            <nav aria-label="Vorige en volgende takenlijst" className="mt-8 mb-4 flex items-center justify-between gap-3 border-t border-border pt-3">
               {vorige ? (
                 <Link href={`${terug}/${vorige.id}${zoek}`} className={stap}>
                   <span className="truncate">‹ {vorige.naam}</span>
@@ -110,7 +110,6 @@ export default async function TakenLijst({ params, searchParams }: Props) {
         basisUrl={basisUrl}
         vestigingId={data.vestiging.id}
         lijst={data.lijst}
-        magBeheren={data.magBeheren}
         datum={data.datum}
         morgen={DAGNAMEN[(d + 1) % 7]!}
         dagkaart={DAGNAMEN[d]!}

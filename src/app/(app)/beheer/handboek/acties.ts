@@ -25,16 +25,15 @@ async function voerUit<T>(fn: (gebruikerId: string) => Promise<T>): Promise<Uitk
   }
 }
 
-type Richting = "omhoog" | "omlaag";
-
 export async function maakHoofdstukActie(invoer: handboek.HoofdstukInvoer) {
   return voerUit((g) => handboek.maakHoofdstuk(g, invoer));
 }
 export async function wijzigHoofdstukActie(id: string, invoer: handboek.HoofdstukInvoer) {
   return voerUit((g) => handboek.wijzigHoofdstuk(g, id, invoer).then(() => null));
 }
-export async function verplaatsHoofdstukActie(id: string, richting: Richting) {
-  return voerUit((g) => handboek.verplaatsHoofdstuk(g, id, richting).then(() => null));
+/** Nieuwe volgorde van de hoofdstukken, of van de pagina's binnen één hoofdstuk. */
+export async function zetHandboekVolgordeActie(soort: "hoofdstuk" | "pagina", ids: string[]) {
+  return voerUit((g) => (soort === "hoofdstuk" ? handboek.zetHoofdstukVolgorde : handboek.zetPaginaVolgorde)(g, ids).then(() => null));
 }
 /** Archiveren bestaat niet meer (verbergen, BESLUITEN 2026-12-14); oude archiefstukken terugzetten kan nog. */
 export async function terugUitArchiefHoofdstukActie(id: string) {
@@ -82,14 +81,6 @@ export async function wijzigPaginaInstellingenActie(
 ) {
   return voerUit((g) => handboek.wijzigPaginaInstellingen(g, id, invoer).then(() => null));
 }
-export async function verplaatsPaginaActie(id: string, richting: Richting) {
-  return voerUit((g) => handboek.verplaatsPagina(g, id, richting).then(() => null));
-}
-/** Verwijderen (alleen beheerder; een hoofdstuk neemt zijn pagina's mee). */
-export async function verwijderHoofdstukActie(id: string) {
-  return voerUit((g) => handboek.verwijder(g, { hoofdstukken: [id] }));
-}
-
 export async function terugUitArchiefPaginaActie(id: string) {
   return voerUit((g) => handboek.zetPaginaGearchiveerd(g, id, false).then(() => null));
 }

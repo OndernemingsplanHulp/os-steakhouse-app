@@ -18,7 +18,7 @@ Status: **toegepast** (2026-12-30). Kleuren en huisstijl: SPEC §9.7. Uitgangspu
 | Tussen icoon en tekst | 12 (tegel 16) |
 | Tussen knoppen naast elkaar | 8 |
 
-**2. Breedte van de inhoud:** lezen, invullen en lijsten 768 px; alleen de weeklijst en het formulier in Beheer 1280 px. Altijd gecentreerd in de beschikbare ruimte. Waarom: regels blijven leesbaar (50–75 tekens, [Baymard](https://baymard.com/blog/line-length-readability)) en het scherm verspringt niet tussen onderdelen; [Shopify Polaris](https://shopify.dev/docs/apps/build/app-home/migrate-from-polaris-react/page) gebruikt ook één standaardbreedte met breed als uitzondering.
+**2. Breedte van de inhoud:** lezen, invullen en lijsten 768 px; alleen de weeklijst en het formulier in Beheer 1280 px. Midden in de ruimte tussen de linkerkolom en de rechterkant: links en rechts evenveel ruimte, meebewegend met de kolom. Waarom: regels blijven leesbaar (50–75 tekens, [Baymard](https://baymard.com/blog/line-length-readability)) en het scherm verspringt niet tussen onderdelen; [Shopify Polaris](https://shopify.dev/docs/apps/build/app-home/migrate-from-polaris-react/page) gebruikt ook één standaardbreedte met breed als uitzondering.
 
 **3. Hoeken:** kaart en tegel 16, knop, veld en rij 12, label rond.
 
@@ -29,6 +29,20 @@ Status: **toegepast** (2026-12-30). Kleuren en huisstijl: SPEC §9.7. Uitgangspu
 **6. Open onderdeel in de linkerkolom:** zachte gouden tint en vette tekst, geen streepje. Uitleg die langer is dan één regel zit achter "Meer uitleg".
 
 **7. Eén bron:** de maten staan in de gedeelde onderdelen (`src/kern/ui`: Inhoudsvlak, Paginakop, tegels, kaart). Schermen zetten geen eigen paginamarge.
+
+**8. Bediening is overal hetzelfde** (uit `CONSISTENTIE-AUDIT.md`):
+
+- Instellingen wijzig je alleen in Beheer, nooit op een lees- of invulscherm.
+- Schakelaars en volgorde in lijsten gelden meteen, met "Ongedaan maken" in de melding. Tegels: Bewaren of Herstel. Inhoud (lijst, formulier, pagina) geldt pas na Publiceren.
+- Verwijderen, terugzetten en publiceren krijgen één vraag op de plek van de knop, met "Ja, …" en rechts daarvan "Annuleren". Alleen Afronden heeft een paneel onderin. Geen vensters van de browser, behalve bij het sluiten van het tabblad.
+- Volgorde wijzig je door te slepen, met pijltjes als tweede manier.
+- Hoofdknop eerst, Annuleren rechts ernaast. Tijdens het laden staat er "Bezig…".
+- "… toevoegen" is een knop met rand en plus-icoon. "Nieuwe …" staat rechts naast de titel en opent een blok boven de lijst.
+- Balk onderin: tekst links, knoppen rechts. In Beheer zwevend, bij invullen een strook.
+- Tekstveld, keuzelijst en tekstvak zien er gelijk uit. Aankruisvakje 24 px, schakelaar 48×28.
+- Labels en meldingen alleen uit de gedeelde onderdelen; een melding is fout, waarschuwing of gelukt.
+- Openklappen heeft altijd een pijltje rechts: omlaag als het dicht is, omhoog als het open is. Een pijltje naar rechts betekent: opent een andere pagina. Een lege lijst is een kaart met één zin.
+- Bovenbalk: "Onderdeel – naam", in Beheer "Beheer – naam".
 
 Uitzonderingen: startscherm (eigen middenas), inlogschermen en de printweergave (A4).
 

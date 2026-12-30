@@ -83,7 +83,7 @@ export const sectieSchema = z.object({
 export type Sectie = z.infer<typeof sectieSchema>;
 
 export const definitieSchema = z
-  .object({ secties: z.array(sectieSchema).min(1, "Een formulier heeft minstens één sectie.").max(30) })
+  .object({ secties: z.array(sectieSchema).min(1, "Een registratieformulier heeft minstens één sectie.").max(30) })
   .superRefine((d, ctx) => {
     const secties = new Set<string>();
     const gezien = new Set<string>();

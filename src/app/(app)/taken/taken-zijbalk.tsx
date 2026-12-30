@@ -43,8 +43,8 @@ export function TakenZijbalk({
   return (
     <div className="flex-1 overflow-y-auto px-3 pt-4 pb-6">
       <VestigingKeuze vestigingen={vestigingen} huidig={code} basis="/taken" zoek={zoek} />
-      {lijsten.length === 0 && <p className="px-3 py-2 text-muted-foreground">Geen lijsten op deze dag.</p>}
-      <nav aria-label="Lijsten">
+      {lijsten.length === 0 && <p className="px-3 py-2 text-muted-foreground">Geen takenlijsten op deze dag.</p>}
+      <nav aria-label="Takenlijsten">
         <ul className="flex flex-col gap-1">
           {AFDELINGEN.map((a) => {
             const hier = lijsten.filter((l) => l.afdeling === a);
@@ -76,9 +76,9 @@ function Stand({ l }: { l: LijstStand }) {
   return (
     <span className="flex shrink-0 items-center gap-2 text-xs font-normal text-muted-foreground">
       {l.melding && (
-        <span title="Er ontbreken normen">
+        <span title="Er ontbreken aantallen">
           <CircleAlert aria-hidden className="size-4 text-waarschuwing" />
-          <span className="sr-only">Er ontbreken normen</span>
+          <span className="sr-only">Er ontbreken aantallen</span>
         </span>
       )}
       {l.verborgen && (
@@ -87,7 +87,7 @@ function Stand({ l }: { l: LijstStand }) {
           <span className="sr-only">Verborgen</span>
         </span>
       )}
-      {l.afvinken && (l.stand === "afgerond" ? <span className="text-succes">✓ Klaar</span> : `${l.klaar} van ${l.totaal}`)}
+      {l.afvinken && (l.stand === "afgerond" ? <span className="text-succes">✓ Afgerond</span> : `${l.klaar} van ${l.totaal}`)}
     </span>
   );
 }

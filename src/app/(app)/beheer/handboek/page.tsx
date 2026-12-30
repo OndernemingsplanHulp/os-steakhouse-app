@@ -1,88 +1,111 @@
 import Link from "next/link";
-import { metNummer } from "@/modules/handboek/nummering";
 import { vereisGebruiker } from "@/kern/auth/sessie";
 import { buttonVariants } from "@/kern/ui/button";
 import { Inhoudsvlak, Paginakop } from "@/kern/ui/kop";
+import { Leeg } from "@/kern/ui/melding";
 import { NietGevonden } from "@/kern/ui/niet-gevonden";
-import { handboekBeheer } from "@/modules/handboek/service";
+import type { HoofdstukIcoon as Icoon } from "@/modules/handboek/iconen";
+import { metNummer } from "@/modules/handboek/nummering";
+import { handboekBeheer, hoofdstukken, vestigingenVoorBereik } from "@/modules/handboek/service";
+import { HoofdstukIcoon } from "../../handboek/icoon";
 import { Werkbalk } from "../../werkbalk";
 import { BeheerLijst, type BeheerGroep } from "../beheer-lijst";
+import { HandboekMenu } from "./handboek-menu";
+import { HoofdstukFormulier } from "./hoofdstuk-formulier";
+import { NieuwePagina } from "./nieuwe-pagina";
+
+const tekst = (x: string | string[] | undefined) => (typeof x === "string" ? x : undefined);
 
 /**
- * Handboek beheren: oogje per hoofdstuk en pagina (beheerder), of per pagina van de eigen
- * vestiging (manager). Een verborgen hoofdstuk verbergt al zijn pagina's (SPEC §13.28).
+ * Handboek beheren in één lijst: de beheerder klapt een hoofdstuk open en wijzigt het via de drie
+ * puntjes; een manager ziet de pagina's van de eigen vestiging. Een verborgen hoofdstuk verbergt al
+ * zijn pagina's (SPEC §13.28).
  */
-export default async function HandboekBeheer() {
+export default async function HandboekBeheer({ searchParams }: PageProps<"/beheer/handboek">) {
   const gebruiker = await vereisGebruiker();
-  const data = await handboekBeheer(gebruiker.id);
+  const [{ toon, nieuw, hoofdstuk }, data, { hoofdstukken: gegevens }, bereik] = await Promise.all([
+    searchParams,
+    handboekBeheer(gebruiker.id, true),
+    hoofdstukken(gebruiker.id),
+    vestigingenVoorBereik(gebruiker.id),
+  ]);
   if (!data) {
     return (
       <>
-        <Werkbalk terug="/beheer" titel="Beheer handboek" />
+        <Werkbalk terug="/beheer" titel="Beheer – Handboek" />
         <NietGevonden />
       </>
     );
   }
-  const pagina = (p: (typeof data.hoofdstukken)[number]["paginas"][number]) => ({
-    id: p.id,
-    soort: "pagina" as const,
-    naam: metNummer(p.nummer, p.titel),
-    label: p.vestigingNaam ?? "Algemeen",
-    concept: p.status === "concept" ? "Concept" : p.status === "wijzigingen" ? "Wijzigingen niet gepubliceerd" : undefined,
-    verborgen: p.verborgen,
-    magVerbergen: true,
-    // Een verborgen pagina is voor de manager ook zelf niet te openen (eerst zichtbaar maken).
-    href: data.beheerder || !p.verborgen ? `/beheer/handboek/pagina/${p.id}` : undefined,
-  });
-  const groepen: BeheerGroep[] = data.beheerder
-    ? [
-        {
-          rijen: data.hoofdstukken.map((h) => ({
-            id: h.id,
-            soort: "hoofdstuk" as const,
-            naam: metNummer(h.nummer, h.naam),
-            sub: `${h.paginas.length} ${h.paginas.length === 1 ? "pagina" : "pagina's"}`,
-            verborgen: h.verborgen,
-            magVerbergen: true,
-            href: `/beheer/handboek/sectie/${h.id}`,
-            kinderen: h.paginas.map(pagina),
-          })),
-        },
-      ]
-    : data.hoofdstukken.map((h) => ({ titel: metNummer(h.nummer, h.naam), rijen: h.paginas.map(pagina) }));
+
+  const groepen: BeheerGroep[] = [
+    {
+      rijen: data.hoofdstukken.map((h) => {
+        const g = gegevens.find((x) => x.id === h.id);
+        const icoon = (g?.icoon ?? "boek") as Icoon;
+        const aantal = h.paginas.filter((p) => h.gearchiveerd || !p.gearchiveerd).length;
+        return {
+          id: h.id,
+          soort: "hoofdstuk" as const,
+          naam: metNummer(h.nummer, h.naam),
+          sub: `${aantal} ${aantal === 1 ? "pagina" : "pagina's"}`,
+          icoon: <HoofdstukIcoon naam={icoon} />,
+          // Een hoofdstuk zelf wijzigen of verbergen mag alleen de beheerder.
+          verborgen: data.beheerder && h.verborgen,
+          magVerbergen: data.beheerder && !h.gearchiveerd,
+          gearchiveerd: h.gearchiveerd,
+          hoofdstuk: data.beheerder && !h.gearchiveerd ? { naam: h.naam, omschrijving: g?.omschrijving ?? "", icoon } : undefined,
+          binnen: [
+            {
+              rijen: h.paginas.map((p) => {
+                const weg = h.gearchiveerd || p.gearchiveerd;
+                return {
+                  id: p.id,
+                  soort: "pagina" as const,
+                  naam: metNummer(p.nummer, p.titel),
+                  bereik: p.vestigingNaam,
+                  concept: weg || p.status === "gepubliceerd" ? undefined : p.status,
+                  verborgen: p.verborgen,
+                  magVerbergen: !weg,
+                  gearchiveerd: weg,
+                  // Een verborgen pagina is voor de manager ook zelf niet te openen (eerst zichtbaar maken).
+                  href: data.beheerder || !p.verborgen ? `/beheer/handboek/pagina/${p.id}` : undefined,
+                };
+              }),
+            },
+          ],
+        };
+      }),
+    },
+  ];
+  const keuzes = gegevens.filter((h) => !h.gearchiveerd).map((h) => ({ id: h.id, naam: metNummer(h.nummer, h.naam) }));
 
   return (
     <>
-      <Werkbalk terug="/beheer" titel="Beheer handboek" />
+      <Werkbalk terug="/beheer" titel="Beheer – Handboek" />
       <Inhoudsvlak>
         <Paginakop
           titel="Handboek"
-          onder={
-            <p className="text-muted-foreground">
-              {data.beheerder
-                ? "Klap een hoofdstuk open om de pagina's te zien. Een verborgen hoofdstuk verbergt al zijn pagina's voor managers."
-                : "Je beheert de pagina's van je eigen vestiging. Algemene pagina's en hoofdstukken beheert de beheerder."}
-            </p>
-          }
+          onder={!data.beheerder && <p className="text-muted-foreground">De pagina&apos;s van je eigen vestiging.</p>}
           acties={
             <>
-              <Link href="/beheer/handboek/nieuw" className={buttonVariants({ variant: "outline" })}>
-                Nieuwe pagina
-              </Link>
-              {data.beheerder && (
-                <>
-                  <Link href="/beheer/handboek/hoofdstukken" className={buttonVariants({ variant: "outline" })}>
-                    Hoofdstukken
-                  </Link>
-                  <Link href="/beheer/handboek/importeren" className={buttonVariants({ variant: "outline" })}>
-                    Importeren
-                  </Link>
-                </>
+              {nieuw !== "1" && (
+                <Link href="/beheer/handboek?nieuw=1" className={buttonVariants()}>
+                  Nieuwe pagina
+                </Link>
               )}
+              {data.beheerder && <HandboekMenu />}
             </>
           }
         />
-        <BeheerLijst groepen={groepen} zoeken verwijderen={data.beheerder} leeg="Er zijn nog geen pagina's om te beheren." />
+        {nieuw === "1" &&
+          (keuzes.length > 0 ? (
+            <NieuwePagina key={tekst(hoofdstuk)} hoofdstukken={keuzes} gekozen={tekst(hoofdstuk)} bereik={bereik} />
+          ) : (
+            <Leeg>Er zijn nog geen hoofdstukken om een pagina in te zetten.</Leeg>
+          ))}
+        {nieuw === "hoofdstuk" && data.beheerder && <HoofdstukFormulier />}
+        <BeheerLijst groepen={groepen} toon={tekst(toon)} volgorde={data.beheerder} handboek={data.beheerder} leeg="Er zijn nog geen pagina's om te beheren." />
       </Inhoudsvlak>
     </>
   );

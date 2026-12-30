@@ -5,6 +5,10 @@
  */
 import { useId, useState, type ReactNode } from "react";
 import { Info, Minus, Plus, X } from "lucide-react";
+import { Input, Tekstvak } from "@/kern/ui/input";
+import { Melding } from "@/kern/ui/melding";
+import { Schakelaar } from "@/kern/ui/schakelaar";
+import { ToevoegKnop } from "@/kern/ui/toevoeg-knop";
 import { cn } from "@/kern/ui/utils";
 import {
   bedragTekst,
@@ -19,7 +23,8 @@ import {
   type Waarden,
 } from "@/modules/registraties/definitie";
 import { tellingTotaal } from "@/modules/registraties/rekenen";
-import { invoer, LijstInvoer } from "./lijst-invoer";
+import { HIER } from "../navigatie";
+import { LijstInvoer } from "./lijst-invoer";
 
 type Aantal = { naam: string; aantal: number };
 type Notitie = { soort: string; tekst: string };
@@ -33,15 +38,16 @@ export type VeldenProps = {
   namen: string[];
 };
 
-/** Alle secties als kaarten; op brede schermen staan "halve" secties naast elkaar. */
+/** Alle secties als kaarten; met genoeg ruimte staan "halve" secties naast elkaar. */
 export function FormulierVelden(p: VeldenProps) {
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <div className="@container">
+    <div className="grid gap-4 @2xl:grid-cols-2">
       {p.definitie.secties.map((s) => (
         <section
           key={s.sleutel}
           aria-labelledby={`sectie-${s.sleutel}`}
-          className={cn("flex flex-col gap-4 rounded-2xl bg-card p-4 sm:p-6", s.breedte === "vol" && "lg:col-span-2")}
+          className={cn("flex flex-col gap-4 rounded-2xl bg-card p-4 sm:p-6", s.breedte === "vol" && "@2xl:col-span-2")}
         >
           <h2 id={`sectie-${s.sleutel}`} className="text-xl font-semibold">
             {s.titel}
@@ -51,6 +57,7 @@ export function FormulierVelden(p: VeldenProps) {
           ))}
         </section>
       ))}
+    </div>
     </div>
   );
 }
@@ -69,29 +76,23 @@ function VeldInvoer({ veld: v, waarden, zet, uitkomsten, meldingen, namen }: Vel
       return (
         <div>
           {kop}
-          <input id={id} className={invoer} value={(w as string) ?? ""} onChange={(e) => set(e.target.value)} maxLength={300} autoComplete="off" />
+          <Input id={id} value={(w as string) ?? ""} onChange={(e) => set(e.target.value)} maxLength={300} autoComplete="off" />
         </div>
       );
     case "langeTekst":
       return (
         <div>
           {kop}
-          <textarea
-            id={id}
-            className={cn(invoer, "h-auto min-h-24 py-3")}
-            value={(w as string) ?? ""}
-            onChange={(e) => set(e.target.value)}
-            maxLength={10000}
-          />
+          <Tekstvak id={id} value={(w as string) ?? ""} onChange={(e) => set(e.target.value)} maxLength={10000} />
         </div>
       );
     case "getal":
       return (
         <div>
           {kop}
-          <input
+          <Input
             id={id}
-            className={cn(invoer, "max-w-48 text-right")}
+            className="max-w-48 text-right"
             inputMode="decimal"
             value={w === null || w === undefined ? "" : String(w).replace(".", ",")}
             onChange={(e) => {
@@ -109,29 +110,10 @@ function VeldInvoer({ veld: v, waarden, zet, uitkomsten, meldingen, namen }: Vel
       );
     case "jaNee":
       return (
-        <div className="flex min-h-12 items-center gap-3">
-          <button
-            id={id}
-            type="button"
-            role="switch"
-            aria-checked={w === true}
-            onClick={() => set(!(w === true))}
-            className={cn(
-              "relative h-8 w-13 shrink-0 rounded-full border after:absolute after:-inset-2 transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
-              w === true ? "border-messing bg-messing" : "border-border bg-secondary",
-            )}
-          >
-            <span
-              className={cn(
-                "absolute top-[3px] size-6 rounded-full transition-all",
-                w === true ? "left-[23px] bg-background" : "left-[3px] bg-muted-foreground",
-              )}
-            />
-          </button>
-          <label htmlFor={id} className="text-base">
-            {v.label}
-          </label>
-        </div>
+        <label className="-ml-2 flex min-h-12 cursor-pointer items-center gap-1">
+          <Schakelaar aan={w === true} zet={set} label={v.label} />
+          {v.label}
+        </label>
       );
     case "namen": {
       const lijst = (w as string[]) ?? [];
@@ -157,7 +139,7 @@ function VeldInvoer({ veld: v, waarden, zet, uitkomsten, meldingen, namen }: Vel
         <div>
           <p className="mb-2 text-sm text-muted-foreground">{v.label}</p>
           {v.voertuigen.length === 0 ? (
-            <p className="rounded-lg border border-dashed border-border px-4 py-3 text-sm text-muted-foreground">
+            <p className="text-muted-foreground">
               Er zijn nog geen voertuigen ingesteld. Een manager of beheerder kan ze toevoegen via Beheer.
             </p>
           ) : (
@@ -209,10 +191,10 @@ function VeldInvoer({ veld: v, waarden, zet, uitkomsten, meldingen, namen }: Vel
                     {naam}
                   </th>
                   <td className="py-1 text-right">
-                    <input
+                    <Input
                       aria-label={`Aantal ${naam}`}
                       inputMode="numeric"
-                      className={cn(invoer, "ml-auto w-24 text-right")}
+                      className="ml-auto w-24 text-right"
                       value={n ? String(n) : ""}
                       onChange={(e) => {
                         const x = e.target.value.replace(/\D/g, "").slice(0, 6);
@@ -263,9 +245,9 @@ function VeldInvoer({ veld: v, waarden, zet, uitkomsten, meldingen, namen }: Vel
             </output>
           </Regel>
           {melding && (
-            <p role="status" className="mt-2 rounded-lg border border-waarschuwing/60 px-3 py-2 text-sm text-waarschuwing">
+            <Melding soort="waarschuwing" className="mt-2 text-sm">
               {melding}
-            </p>
+            </Melding>
           )}
         </div>
       );
@@ -318,20 +300,26 @@ function BedragInvoer({
   label: string;
 }) {
   const [tekst, setTekst] = useState(bedragTekst(waarde));
+  // De waarde kan ook van buiten veranderen (ingevuld op een ander apparaat).
+  const [vorige, setVorige] = useState(waarde);
+  if (vorige !== waarde) {
+    setVorige(waarde);
+    if (leesBedrag(tekst) !== (waarde ?? null)) setTekst(bedragTekst(waarde));
+  }
   const ongeldig = tekst.trim() !== "" && leesBedrag(tekst) === null;
   return (
     <div className="relative">
       <span aria-hidden className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground">
         €
       </span>
-      <input
+      <Input
         id={id}
         inputMode="decimal"
         autoComplete="off"
         placeholder="0,00"
         aria-invalid={ongeldig || undefined}
         aria-describedby={ongeldig ? `${id}-fout` : undefined}
-        className={cn(invoer, "pl-8 text-right tabular-nums")}
+        className="pl-8 text-right tabular-nums"
         value={tekst}
         onChange={(e) => {
           setTekst(e.target.value);
@@ -393,12 +381,12 @@ function BestuurdersInvoer({
                   {(["van", "tot"] as const).map((welke) => (
                     <label key={welke} className="flex min-w-0 flex-1 items-center gap-2 text-sm text-muted-foreground">
                       {welke === "van" ? "Van" : "Tot"}
-                      <input
+                      <Input
                         type="time"
                         aria-label={`${welke === "van" ? "Van" : "Tot"}, ${b.naam}`}
                         value={b[welke] ?? ""}
                         onChange={(e) => zetTijd(i, welke, e.target.value)}
-                        className={cn(invoer, "px-2 text-foreground [color-scheme:dark] @lg:w-28")}
+                        className="px-2 text-foreground @lg:w-28"
                       />
                     </label>
                   ))}
@@ -460,10 +448,10 @@ function AantallenInvoer({
         ))}
         {anders.map((r) => (
           <li key={r.i} className="flex min-h-14 items-center gap-3 border-t border-border">
-            <input
+            <Input
               aria-label="Ander product"
               placeholder="Ander product"
-              className={cn(invoer, "flex-1")}
+              className="flex-1"
               value={r.naam}
               maxLength={80}
               onChange={(e) => zet(waarde.map((x, i) => (i === r.i ? { ...x, naam: e.target.value } : x)))}
@@ -477,13 +465,9 @@ function AantallenInvoer({
         ))}
       </ul>
       {veld.anderToestaan && (
-        <button
-          type="button"
-          onClick={() => zet([...waarde, { naam: "", aantal: 1 }])}
-          className="mt-2 inline-flex min-h-12 items-center gap-2 rounded-full border border-dashed border-input px-4 text-sm text-muted-foreground hover:text-foreground"
-        >
-          <Plus aria-hidden className="size-4" /> Ander product
-        </button>
+        <ToevoegKnop className="mt-2" onClick={() => zet([...waarde, { naam: "", aantal: 1 }])}>
+          Ander product toevoegen
+        </ToevoegKnop>
       )}
     </div>
   );
@@ -514,16 +498,16 @@ function NotitiesInvoer({
                 onClick={() => wijzig(i, { soort: s })}
                 className={cn(
                   "min-h-12 rounded-lg px-3 text-sm",
-                  n.soort === s ? "bg-secondary font-semibold text-foreground" : "text-muted-foreground",
+                  n.soort === s ? HIER : "text-muted-foreground",
                 )}
               >
                 {s}
               </button>
             ))}
           </div>
-          <textarea
+          <Tekstvak
             aria-label={`${n.soort} ${i + 1}`}
-            className={cn(invoer, "h-auto min-h-20 flex-1 py-3")}
+            className="flex-1"
             placeholder="Wat is er gebeurd?"
             value={n.tekst}
             maxLength={5000}
@@ -539,13 +523,9 @@ function NotitiesInvoer({
           </button>
         </div>
       ))}
-      <button
-        type="button"
-        onClick={() => zet([...waarde, { soort: veld.soorten[0]!, tekst: "" }])}
-        className="inline-flex min-h-12 items-center gap-2 self-start rounded-full border border-dashed border-input px-4 text-sm text-muted-foreground hover:text-foreground"
-      >
-        <Plus aria-hidden className="size-4" /> {veld.soorten.join(" of ")} toevoegen
-      </button>
+      <ToevoegKnop className="self-start" onClick={() => zet([...waarde, { soort: veld.soorten[0]!, tekst: "" }])}>
+        {veld.soorten.join(" of ")} toevoegen
+      </ToevoegKnop>
     </div>
   );
 }

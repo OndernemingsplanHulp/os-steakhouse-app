@@ -73,3 +73,7 @@ Eén regel per afgeronde taak. Nieuwste onderaan.
 | 2026-12-30 | M1 | Volgorde van de tegels op het startscherm per vestiging (migratie 0020), met slepen |
 | 2026-12-30 | M3 | Uitleg bij taken en registratiegeschiedenis inklapbaar, één zoekbalk voor de hele app |
 | 2026-12-30 | M1 | Bovenbalk groter, zijbalk-knop boven de linkerkolom, korte inleiding per handboeksectie, laatste afwijkingen van de stijlregels weg |
+| 2026-12-30 | M1 | Hele app gelijkgetrokken na een controle op 30 verschillen: gedeelde knoppen, velden, meldingen en vragen, vaste woordenlijst, één pijltje voor uitklappen (audit in docs/ontwerp) |
+| 2026-12-30 | M1 | Beheer: vestigingen en hoofdstukken uitklapbaar, zoeken en filter op één regel, volgorde overal slepen, gebruikers per vestiging en rol, tegels slepen met Bewaren en Herstel |
+| 2026-12-30 | M3 | Registratie bewaart zichzelf automatisch, met samenvoegen bij gelijktijdig invullen; afronden via een paneel onderin |
+| 2026-12-30 | M1 | Handboek: nieuw hoofdstuk 1 "Over Os Steakhouse" (lokaal), pagina's "Het concept" en "Kennismaken met het management" verplaatst |

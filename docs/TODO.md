@@ -60,7 +60,7 @@ Gebouwd op 2026-12-30, behalve wat hieronder nog open staat.
 - [x] G9. Registratiegeschiedenis inklapbaar, met dezelfde zoekbalk als het handboek.
 - [x] G10. Tegels slepen in Beheer (of kiezen en verplaatsen met knoppen).
 - [x] G11. Korte inleiding per handboeksectie (lokaal ingevuld; teksten in `ontwerp/inleidingen-concept.md`).
-- [ ] G12. Beheer eenvoudiger maken: voorstel in `ontwerp/beheer-voorstel-2.html` en `ontwerp/BEHEER-ONDERZOEK.md`, keuze eigenaar.
+- [x] G12. Beheer eenvoudiger maken (voorstel A).
 
 **Besloten (2026-12-30)**
 1. Pijltje terug gaat naar het scherm waar je net was.

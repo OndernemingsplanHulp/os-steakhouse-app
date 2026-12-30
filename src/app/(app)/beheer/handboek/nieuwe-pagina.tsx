@@ -1,12 +1,15 @@
 "use client";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { Button } from "@/kern/ui/button";
-import { Input } from "@/kern/ui/input";
+import { Button, buttonVariants } from "@/kern/ui/button";
+import { useGehydrateerd } from "@/kern/ui/gehydrateerd";
+import { Input, Keuzelijst } from "@/kern/ui/input";
 import { Label } from "@/kern/ui/label";
 import { Foutmelding } from "@/kern/ui/merk";
-import { maakPaginaActie } from "../acties";
+import { maakPaginaActie } from "./acties";
 
+/** Blok boven de lijst; na het aanmaken opent de pagina om te schrijven. De service controleert de rechten. */
 export function NieuwePagina({
   hoofdstukken,
   gekozen,
@@ -21,6 +24,7 @@ export function NieuwePagina({
   const router = useRouter();
   const [fout, setFout] = useState<string | null>(null);
   const [bezig, start] = useTransition();
+  const klaar = useGehydrateerd();
 
   return (
     <form
@@ -39,33 +43,32 @@ export function NieuwePagina({
         })
       }
     >
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="flex flex-col gap-2 sm:col-span-2">
+      <h2 className="text-xl font-semibold">Nieuwe pagina</h2>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <div className="flex flex-col gap-2 lg:col-span-2">
           <Label htmlFor="titel">Titel</Label>
-          <Input id="titel" name="titel" required maxLength={150} />
+          <Input id="titel" name="titel" autoFocus required maxLength={150} />
         </div>
         <div className="flex min-w-0 flex-col gap-2">
           <Label htmlFor="hoofdstukId">Hoofdstuk</Label>
-          <select
+          <Keuzelijst
             id="hoofdstukId"
             name="hoofdstukId"
             defaultValue={gekozen}
-            className="h-12 rounded-xl border border-input bg-input/30 px-3 text-base"
           >
             {hoofdstukken.map((h) => (
               <option key={h.id} value={h.id}>
                 {h.naam}
               </option>
             ))}
-          </select>
+          </Keuzelijst>
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor="bereik">Geldt voor</Label>
-          <select
+          <Keuzelijst
             id="bereik"
             name="bereik"
             defaultValue={bereik.algemeen ? "algemeen" : bereik.vestigingen[0]?.id}
-            className="h-12 rounded-xl border border-input bg-input/30 px-3 text-base"
           >
             {bereik.algemeen && <option value="algemeen">Algemeen (alle vestigingen)</option>}
             {bereik.vestigingen.map((v) => (
@@ -73,14 +76,17 @@ export function NieuwePagina({
                 Alleen {v.naam}
               </option>
             ))}
-          </select>
+          </Keuzelijst>
         </div>
       </div>
       <Foutmelding tekst={fout} />
-      <div>
-        <Button type="submit" disabled={bezig}>
-          {bezig ? "Bezig…" : "Aanmaken en bewerken"}
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" bezig={bezig} disabled={!klaar}>
+          Aanmaken
         </Button>
+        <Link href="/beheer/handboek" className={buttonVariants({ variant: "ghost" })}>
+          Annuleren
+        </Link>
       </div>
     </form>
   );

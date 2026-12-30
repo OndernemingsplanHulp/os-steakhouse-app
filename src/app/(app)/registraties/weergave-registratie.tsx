@@ -12,12 +12,13 @@ export function RegistratieWeergave({
   uitkomsten: Record<string, number>;
 }) {
   return (
-    <div className="grid gap-4 lg:grid-cols-2" data-testid="registratie-weergave">
+    <div className="@container" data-testid="registratie-weergave">
+    <div className="grid gap-4 @2xl:grid-cols-2">
       {definitie.secties.map((s) => (
         <section
           key={s.sleutel}
           aria-labelledby={`w-${s.sleutel}`}
-          className={cn("flex flex-col gap-1 rounded-2xl bg-card p-4 sm:p-6", s.breedte === "vol" && "lg:col-span-2")}
+          className={cn("flex flex-col gap-1 rounded-2xl bg-card p-4 sm:p-6", s.breedte === "vol" && "@2xl:col-span-2")}
         >
           <h2 id={`w-${s.sleutel}`} className="mb-2 text-xl font-semibold">
             {s.titel}
@@ -30,12 +31,13 @@ export function RegistratieWeergave({
         </section>
       ))}
     </div>
+    </div>
   );
 }
 
 function Rij({ label, children, sterk }: { label: string; children: React.ReactNode; sterk?: boolean }) {
   return (
-    <div className="grid gap-1 border-t border-border py-3 first:border-t-0 sm:grid-cols-[minmax(0,14rem)_1fr]">
+    <div className="grid gap-x-3 gap-y-1 border-t border-border py-3 first:border-t-0 sm:grid-cols-[minmax(0,14rem)_minmax(50%,1fr)]">
       <dt className="text-muted-foreground">{label}</dt>
       <dd className={cn("min-w-0 whitespace-pre-wrap break-words", sterk && "font-semibold")}>{children}</dd>
     </div>

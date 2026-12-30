@@ -2,7 +2,11 @@
 import { useRouter } from "next/navigation";
 import { useId, useMemo, useState } from "react";
 import { BevestigKnop } from "@/kern/ui/bevestig-knop";
-import { BereikLabel } from "@/kern/ui/labels";
+import { Vinkje } from "@/kern/ui/input";
+import { BereikLabel, KleurLabel, type LabelKleur } from "@/kern/ui/labels";
+import { Melding } from "@/kern/ui/melding";
+import { Foutmelding } from "@/kern/ui/merk";
+import { Uitklap } from "@/kern/ui/uitklap";
 import type { ImportResultaat, Voorbeeld, VoorbeeldRegel } from "@/modules/handboek/import/service";
 
 type Keuzes = {
@@ -13,18 +17,15 @@ type Keuzes = {
 };
 const GEEN_KEUZES: Keuzes = { bereik: {}, koppelen: {}, conflicten: {}, opruimen: {} };
 
-const SOORT: Record<VoorbeeldRegel["soort"], { tekst: string; stijl: string }> = {
-  nieuw: { tekst: "Nieuw", stijl: "border-succes/70 text-succes" },
-  gewijzigd: { tekst: "Gewijzigd", stijl: "border-messing/70 text-messing" },
-  ongewijzigd: { tekst: "Ongewijzigd", stijl: "border-border text-muted-foreground" },
-  conflict: { tekst: "In de app gewijzigd", stijl: "border-waarschuwing/70 text-waarschuwing" },
-  twijfel: { tekst: "Kies", stijl: "border-waarschuwing/70 text-waarschuwing" },
-  "bereik-kiezen": { tekst: "Kies vestiging", stijl: "border-waarschuwing/70 text-waarschuwing" },
-  gearchiveerd: {
-    tekst: "Gearchiveerd, overgeslagen",
-    stijl: "border-border text-muted-foreground",
-  },
-  overgeslagen: { tekst: "Overgeslagen", stijl: "border-border text-muted-foreground" },
+const SOORT: Record<VoorbeeldRegel["soort"], { tekst: string; kleur: LabelKleur }> = {
+  nieuw: { tekst: "Nieuw", kleur: "succes" },
+  gewijzigd: { tekst: "Gewijzigd", kleur: "messing" },
+  ongewijzigd: { tekst: "Ongewijzigd", kleur: "grijs" },
+  conflict: { tekst: "In de app gewijzigd", kleur: "waarschuwing" },
+  twijfel: { tekst: "Kies", kleur: "waarschuwing" },
+  "bereik-kiezen": { tekst: "Kies vestiging", kleur: "waarschuwing" },
+  gearchiveerd: { tekst: "Verwijderd in de app, overgeslagen", kleur: "grijs" },
+  overgeslagen: { tekst: "Overgeslagen", kleur: "grijs" },
 };
 
 async function verstuur(
@@ -119,7 +120,7 @@ export function ImportScherm() {
           id={bestandId}
           type="file"
           accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-          className="min-h-12 rounded-lg border border-border bg-background p-2 file:mr-3 file:min-h-10 file:rounded-lg file:border-0 file:bg-secondary file:px-3 file:text-foreground"
+          className="w-full min-h-12 rounded-xl border border-border bg-background p-2 file:mr-3 file:min-h-12 file:rounded-xl file:border-0 file:bg-secondary file:px-3 file:text-foreground"
           onChange={(e) => {
             const f = e.target.files?.[0] ?? null;
             setBestand(f);
@@ -136,22 +137,18 @@ export function ImportScherm() {
         )}
       </div>
 
-      {fout && (
-        <p role="alert" className="rounded-xl border border-destructive/60 p-4 text-destructive">
-          {fout}
-        </p>
-      )}
+      <Foutmelding tekst={fout} />
 
       {resultaat && (
-        <div role="status" className="rounded-2xl border border-succes/60 bg-card p-4 sm:p-6">
+        <Melding soort="gelukt">
           <p className="font-semibold">Import klaar.</p>
-          <p className="text-muted-foreground">
+          <p>
             {resultaat.aangemaakt} nieuwe pagina&apos;s, {resultaat.bijgewerkt} bijgewerkt,{" "}
             {resultaat.ongewijzigd} ongewijzigd, {resultaat.overgeslagen} overgeslagen
-            {resultaat.opgeruimd > 0 && `, ${resultaat.opgeruimd} vervangen algemene pagina's weggehaald`}. Alles staat
+            {resultaat.opgeruimd > 0 && `, ${resultaat.opgeruimd} vervangen algemene pagina's verwijderd`}. Alles staat
             als concept in het handboek.
           </p>
-        </div>
+        </Melding>
       )}
 
       {voorbeeld && (
@@ -160,16 +157,15 @@ export function ImportScherm() {
             <h2 className="text-xl font-semibold">Wat er verandert</h2>
             <ul className="flex flex-wrap gap-2">
               {[...telling].map(([soort, aantal]) => (
-                <li
-                  key={soort}
-                  className={`rounded-lg border px-2 py-1 text-sm ${SOORT[soort as VoorbeeldRegel["soort"]].stijl}`}
-                >
-                  {SOORT[soort as VoorbeeldRegel["soort"]].tekst}: {aantal}
+                <li key={soort}>
+                  <KleurLabel kleur={SOORT[soort as VoorbeeldRegel["soort"]].kleur}>
+                    {SOORT[soort as VoorbeeldRegel["soort"]].tekst}: {aantal}
+                  </KleurLabel>
                 </li>
               ))}
               {voorbeeld.verdwenen.length > 0 && (
-                <li className="rounded-lg border border-border px-2 py-1 text-sm text-muted-foreground">
-                  Niet meer in Word: {voorbeeld.verdwenen.length}
+                <li>
+                  <KleurLabel kleur="grijs">Niet meer in Word: {voorbeeld.verdwenen.length}</KleurLabel>
                 </li>
               )}
             </ul>
@@ -190,17 +186,14 @@ export function ImportScherm() {
           </div>
 
           {voorbeeld.blokkades.length > 0 && (
-            <div
-              role="alert"
-              className="flex flex-col gap-2 rounded-2xl border border-waarschuwing/60 bg-card p-4 sm:p-6"
-            >
+            <Melding soort="waarschuwing">
               <p className="font-semibold">Eerst nog doen</p>
               <ul className="list-disc pl-5">
                 {voorbeeld.blokkades.map((b) => (
                   <li key={b}>{b}</li>
                 ))}
               </ul>
-            </div>
+            </Melding>
           )}
 
           {voorbeeld.signaleringen.length > 0 && (
@@ -215,12 +208,7 @@ export function ImportScherm() {
           )}
 
           <label className="flex min-h-12 items-center gap-3">
-            <input
-              type="checkbox"
-              checked={alles}
-              onChange={(e) => setAlles(e.target.checked)}
-              className="size-6 accent-[var(--messing)]"
-            />
+            <Vinkje checked={alles} onChange={(e) => setAlles(e.target.checked)} />
             Toon ook ongewijzigde pagina&apos;s
           </label>
 
@@ -236,13 +224,12 @@ export function ImportScherm() {
           ))}
 
           {voorbeeld.verdwenen.length > 0 && (
-            <details
+            <Uitklap
               open={voorbeeld.verdwenen.length <= 10}
-              className="flex flex-col gap-2 rounded-2xl bg-card p-4 sm:p-6"
+              className="rounded-2xl bg-card p-4 sm:p-6"
+              kopClass="text-xl font-semibold"
+              kop={`Niet meer in het Word-document (${voorbeeld.verdwenen.length})`}
             >
-              <summary className="flex min-h-12 cursor-pointer items-center text-xl font-semibold">
-                Niet meer in het Word-document ({voorbeeld.verdwenen.length})
-              </summary>
               <p className="text-muted-foreground">
                 Deze pagina&apos;s blijven in het handboek staan, behalve algemene pagina&apos;s die je
                 hieronder aanvinkt omdat ze in Word per vestiging zijn opgesplitst. Lege pagina&apos;s die
@@ -255,37 +242,35 @@ export function ImportScherm() {
                     <BereikLabel vestigingNaam={v.vestigingNaam} />
                     {v.vervangenDoor.length > 0 && (
                       <label className="flex min-h-12 w-full items-center gap-3 pl-4 text-sm">
-                        <input
-                          type="checkbox"
-                          className="size-5 accent-messing"
+                        <Vinkje
                           checked={v.weghalen}
                           disabled={bezig !== null}
                           onChange={(e) => kies("opruimen", v.id, e.target.checked ? "weghalen" : "laten")}
                         />
                         <span>
-                          Weghalen: vervangen door {v.vervangenDoor.join(" en ")}
+                          Verwijderen: vervangen door {v.vervangenDoor.join(" en ")}
                         </span>
                       </label>
                     )}
                   </li>
                 ))}
               </ul>
-            </details>
+            </Uitklap>
           )}
 
-          <div className="sticky bottom-4 flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-card p-4 shadow-lg">
+          <div className="sticky bottom-4 z-10 flex flex-wrap items-center justify-end gap-3 rounded-2xl border border-input bg-secondary p-3 pl-4 shadow-2xl">
+            <span className="min-w-40 flex-1 text-sm">
+              {voorbeeld.blokkades.length > 0 ? "Maak eerst de keuzes hierboven." : "Alles komt als concept binnen."}
+            </span>
             <BevestigKnop
-              vraag="Import uitvoeren? Alles komt als concept binnen."
+              vraag="Import uitvoeren?"
               bevestigLabel="Ja, importeren"
               onBevestig={importeer}
               variant="default"
               disabled={bezig !== null || voorbeeld.blokkades.length > 0}
             >
-              {bezig === "importeren" ? "Bezig met importeren…" : "Importeren"}
+              {bezig === "importeren" ? "Bezig…" : "Importeren"}
             </BevestigKnop>
-            {voorbeeld.blokkades.length > 0 && (
-              <span className="text-sm text-muted-foreground">Maak eerst de keuzes hierboven.</span>
-            )}
           </div>
         </>
       )}
@@ -322,11 +307,9 @@ function Regel({
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-medium">{r.titel}</span>
         {r.soort !== "bereik-kiezen" && <BereikLabel vestigingNaam={r.vestigingNaam} />}
-        <span
-          className={`rounded-lg border border-dashed px-2 py-0.5 text-xs font-medium ${s.stijl}`}
-        >
+        <KleurLabel kleur={s.kleur} stippel>
           {s.tekst}
-        </span>
+        </KleurLabel>
         {extra.length > 0 && (
           <span className="text-sm text-muted-foreground">{extra.join(" · ")}</span>
         )}
@@ -372,7 +355,7 @@ function Regel({
       )}
       {(r.soort === "conflict" || keuzes.conflicten[r.ref]) && (
         <Keuze
-          legende="Deze pagina is na de vorige import in de app aangepast."
+          legende="Deze pagina is na de vorige import in de app gewijzigd."
           naam={`conflict-${r.ref}`}
           gekozen={keuzes.conflicten[r.ref] ?? "overslaan"}
           opties={[
@@ -400,7 +383,7 @@ function Keuze(props: {
   bezig: boolean;
 }) {
   return (
-    <fieldset className="flex flex-col gap-1 rounded-lg border border-waarschuwing/40 p-3">
+    <fieldset className="flex flex-col gap-1 rounded-xl border border-waarschuwing/40 p-3">
       <legend className="px-1 text-sm font-medium">{props.legende}</legend>
       {props.opties.map((o) => (
         <label key={o.waarde} className="flex min-h-12 items-center gap-3">
@@ -411,7 +394,7 @@ function Keuze(props: {
             checked={props.gekozen === o.waarde}
             disabled={props.bezig}
             onChange={() => props.onKies(o.waarde)}
-            className="size-6 accent-[var(--messing)]"
+            className="size-6 accent-messing"
           />
           {o.label}
         </label>

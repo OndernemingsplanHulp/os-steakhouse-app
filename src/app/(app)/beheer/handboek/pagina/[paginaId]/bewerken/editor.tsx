@@ -6,7 +6,7 @@ import {
   type Editor as TiptapEditor,
 } from "@tiptap/react";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import { useRef, useState, useTransition, type ReactNode } from "react";
 import {
   Heading2,
   Heading3,
@@ -29,10 +29,11 @@ import { BevestigKnop } from "@/kern/ui/bevestig-knop";
 import { Button } from "@/kern/ui/button";
 import { Input } from "@/kern/ui/input";
 import { Label } from "@/kern/ui/label";
-import { Foutmelding } from "@/kern/ui/merk";
 import { cn } from "@/kern/ui/utils";
+import { useVerlaatWaarschuwing } from "@/kern/ui/verlaten";
 import { handboekExtensies } from "@/modules/handboek/extensies";
 import type { InhoudNode } from "@/modules/handboek/inhoud";
+import { Publiceerbalk } from "../../../../publiceerbalk";
 import { slaPaginaOpActie } from "../../../acties";
 
 type Props = { paginaId: string; titel: string; inhoud: InhoudNode; basisVersie: number };
@@ -60,13 +61,7 @@ export function Editor({ paginaId, titel: beginTitel, inhoud, basisVersie }: Pro
     onUpdate: () => setGewijzigd(true),
   });
 
-  // Waarschuwen bij weggaan met niet-opgeslagen wijzigingen.
-  useEffect(() => {
-    if (!gewijzigd) return;
-    const waarschuw = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener("beforeunload", waarschuw);
-    return () => window.removeEventListener("beforeunload", waarschuw);
-  }, [gewijzigd]);
+  useVerlaatWaarschuwing(gewijzigd);
 
   function opslaan() {
     if (!editor) return;
@@ -103,22 +98,22 @@ export function Editor({ paginaId, titel: beginTitel, inhoud, basisVersie }: Pro
         {editor && <Werkbalk editor={editor} paginaId={paginaId} onFout={setFout} />}
         <EditorContent editor={editor} />
       </div>
-      <Foutmelding tekst={fout} />
-      <div className="sticky bottom-0 -mx-4 flex flex-wrap items-center gap-3 border-t border-border bg-background/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur">
-        <Button onClick={opslaan} disabled={bezig || !titel.trim()}>
-          <Save aria-hidden />{" "}
-          {bezig ? (
-            "Bezig met opslaan…"
-          ) : (
-            <>
-              Opslaan<span className="max-sm:hidden"> als concept</span>
-            </>
-          )}
+      <Publiceerbalk
+        fout={fout ?? undefined}
+        melding={null}
+        gewijzigd={gewijzigd}
+        uitleg={gewijzigd ? "Je wijzigingen zijn nog niet bewaard." : "Bewaren maakt een nieuwe versie; publiceren doe je daarna."}
+      >
+        <Button onClick={opslaan} bezig={bezig} disabled={!titel.trim()}>
+          <Save aria-hidden />
+          <span>
+            Bewaren<span className="max-sm:hidden"> als concept</span>
+          </span>
         </Button>
         {gewijzigd ? (
           <BevestigKnop
             variant="ghost"
-            vraag="Wijzigingen niet opslaan?"
+            vraag="Wijzigingen weggooien?"
             bevestigLabel="Ja, weggooien"
             onBevestig={() => router.push(`/beheer/handboek/pagina/${paginaId}`)}
           >
@@ -129,12 +124,7 @@ export function Editor({ paginaId, titel: beginTitel, inhoud, basisVersie }: Pro
             Annuleren
           </Button>
         )}
-        <span className={cn("text-sm text-muted-foreground", !gewijzigd && "max-sm:hidden")}>
-          {gewijzigd
-            ? "Niet-opgeslagen wijzigingen"
-            : "Opslaan maakt een nieuwe versie; publiceren doe je daarna."}
-        </span>
-      </div>
+      </Publiceerbalk>
     </div>
   );
 }
@@ -149,6 +139,9 @@ function Werkbalk({
   onFout: (f: string | null) => void;
 }) {
   const bestandRef = useRef<HTMLInputElement>(null);
+  /** Het veld voor het adres van een link staat open. */
+  const [linkOpen, setLinkOpen] = useState(false);
+  const [linkFout, setLinkFout] = useState(false);
   const s = useEditorState({
     editor,
     selector: ({ editor: e }) => ({
@@ -184,13 +177,15 @@ function Werkbalk({
       .run();
   }
 
-  function link() {
-    if (s.link) return c().unsetLink().run();
-    const href = window.prompt("Adres van de link (https://…)");
-    if (!href) return;
-    if (!/^(https?:\/\/|mailto:|\/(?!\/))/i.test(href))
-      return onFout("Alleen links die beginnen met https://, mailto: of /.");
+  function sluitLink() {
+    setLinkOpen(false);
+    c().run();
+  }
+
+  function zetLink(href: string) {
+    if (!/^(https?:\/\/|mailto:|\/(?!\/))/i.test(href)) return setLinkFout(true);
     c().extendMarkRange("link").setLink({ href }).run();
+    setLinkOpen(false);
   }
 
   return (
@@ -236,7 +231,12 @@ function Werkbalk({
         <Minus />
       </Knop>
       <Scheiding />
-      <Knop label={s.link ? "Link weghalen" : "Link"} actief={s.link} onClick={link}>
+      <Knop label={s.link ? "Link verwijderen" : "Link"} actief={s.link || linkOpen} onClick={() => {
+          if (s.link) return void c().unsetLink().run();
+          setLinkFout(false);
+          setLinkOpen(!linkOpen);
+        }}
+      >
         {s.link ? <LinkOff /> : <LinkIcon />}
       </Knop>
       <Knop
@@ -268,8 +268,40 @@ function Werkbalk({
       <Knop label="Opnieuw" disabled={!s.redo} onClick={() => c().redo().run()}>
         <Redo2 />
       </Knop>
+      {linkOpen && (
+        <form
+          aria-label="Link toevoegen"
+          className="flex w-full flex-wrap items-center gap-2 border-t border-border p-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            zetLink(String(new FormData(e.currentTarget).get("href")).trim());
+          }}
+        >
+          <Input
+            name="href"
+            aria-label="Adres van de link"
+            placeholder="https://…"
+            inputMode="url"
+            autoComplete="off"
+            autoFocus
+            aria-invalid={linkFout}
+            aria-describedby={linkFout ? "link-fout" : undefined}
+            onKeyDown={(e) => e.key === "Escape" && sluitLink()}
+            className="w-auto min-w-48 flex-1"
+          />
+          <Button type="submit">Link toevoegen</Button>
+          <Button type="button" variant="ghost" onClick={sluitLink}>
+            Annuleren
+          </Button>
+          {linkFout && (
+            <p id="link-fout" role="alert" className="w-full text-sm text-destructive">
+              Een link begint met https://, mailto: of /.
+            </p>
+          )}
+        </form>
+      )}
       {s.tabel && (
-        <div className="flex w-full flex-wrap gap-1 border-t border-border pt-1.5">
+        <div className="flex w-full flex-wrap gap-1 border-t border-border pt-1">
           <TekstKnop onClick={() => c().addRowAfter().run()}>+ Rij</TekstKnop>
           <TekstKnop onClick={() => c().addColumnAfter().run()}>+ Kolom</TekstKnop>
           <TekstKnop onClick={() => c().deleteRow().run()}>− Rij</TekstKnop>

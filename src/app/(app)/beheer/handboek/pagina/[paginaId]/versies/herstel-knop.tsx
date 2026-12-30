@@ -3,6 +3,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { RotateCcw } from "lucide-react";
 import { BevestigKnop } from "@/kern/ui/bevestig-knop";
+import { Foutmelding } from "@/kern/ui/merk";
 import { herstelActie } from "../../../acties";
 
 /** Herstellen = nieuwe conceptversie met deze inhoud; daarna publiceren op de pagina. */
@@ -19,7 +20,7 @@ export function HerstelKnop({
   const [bezig, start] = useTransition();
   const [fout, setFout] = useState<string | null>(null);
   return (
-    <span className="inline-flex flex-col gap-1">
+    <div className="inline-flex flex-col gap-2">
       <BevestigKnop
         vraag={`Versie ${versienummer} terugzetten als nieuw concept?`}
         bevestigLabel="Ja, terugzetten"
@@ -33,13 +34,15 @@ export function HerstelKnop({
           })
         }
       >
-        <RotateCcw aria-hidden /> Terugzetten
+        {bezig ? (
+          "Bezig…"
+        ) : (
+          <>
+            <RotateCcw aria-hidden /> Terugzetten
+          </>
+        )}
       </BevestigKnop>
-      {fout && (
-        <span role="alert" className="text-sm text-destructive">
-          {fout}
-        </span>
-      )}
-    </span>
+      <Foutmelding tekst={fout} />
+    </div>
   );
 }

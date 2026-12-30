@@ -1,10 +1,12 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
-import { ChevronLeft, ChevronRight, Clock, GripVertical } from "lucide-react";
+import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import { Clock, GripVertical, RotateCcw } from "lucide-react";
 import type { Ordenbaar } from "@/kern/tegels";
 import { Button } from "@/kern/ui/button";
+import { Melding } from "@/kern/ui/melding";
 import { cn } from "@/kern/ui/utils";
+import { useVerlaatWaarschuwing } from "@/kern/ui/verlaten";
 import { TegelIcoon } from "../../tegel-icoon";
 import { zetVolgordeActie } from "./acties";
 
@@ -12,29 +14,17 @@ type Tegel = { sleutel: Ordenbaar; naam: string };
 type Volgorde = { vestigingId: string | null; naam: string; tegels: Tegel[] };
 type Sleep = { sleutel: Ordenbaar; x: number; y: number; dx: number; dy: number; breedte: number; hoogte: number };
 
-/** Volgorde van de tegels per vestiging, op een klein startscherm: slepen en loslaten; geldt meteen. */
-export function TegelVolgorde({ volgordes }: { volgordes: Volgorde[] }) {
-  return (
-    <section aria-labelledby="volgorde" className="flex flex-col gap-3">
-      <h2 id="volgorde" className="text-xl font-semibold">
-        Sleep de tegels naar hun plek
-      </h2>
-      <div className="grid gap-4 sm:grid-cols-2">
-        {volgordes.map((v) => (
-          <Startschermpje key={v.vestigingId ?? "beheerders"} v={v} />
-        ))}
-      </div>
-    </section>
-  );
-}
-
 function verzet(lijst: Tegel[], sleutel: Ordenbaar, naar: number) {
   const zonder = lijst.filter((t) => t.sleutel !== sleutel);
   return zonder.toSpliced(naar, 0, lijst.find((t) => t.sleutel === sleutel)!);
 }
 
-function Startschermpje({ v }: { v: Volgorde }) {
+const gelijk = (a: Tegel[], b: Tegel[]) => a.every((t, i) => t.sleutel === b[i]?.sleutel);
+
+/** Volgorde van de tegels op een klein startscherm: slepen en loslaten, daarna Bewaren (of Herstel). */
+export function TegelVolgorde({ v, children }: { v: Volgorde; children?: ReactNode }) {
   const router = useRouter();
+  const [bewaard, setBewaard] = useState(v.tegels);
   const [tegels, setTegels] = useState(v.tegels);
   /** Volgorde tijdens het slepen; de andere tegels schuiven meteen opzij. */
   const [proef, setProef] = useState<Tegel[] | null>(null);
@@ -44,23 +34,33 @@ function Startschermpje({ v }: { v: Volgorde }) {
   const [fout, setFout] = useState("");
   const [bezig, start] = useTransition();
   const vak = useRef<HTMLUListElement>(null);
+  /** Loslaten na slepen geeft ook een klik; die telt niet. */
+  const netGesleept = useRef(false);
   const stop = useRef<(() => void) | null>(null);
   useEffect(() => () => stop.current?.(), []);
 
-  const bewaar = (nieuw: Tegel[], t: Tegel) => {
-    const oud = tegels;
-    if (nieuw.every((x, i) => x.sleutel === oud[i]!.sleutel)) return;
+  const gewijzigd = !gelijk(tegels, bewaard);
+  useVerlaatWaarschuwing(gewijzigd);
+
+  const zet = (nieuw: Tegel[]) => {
     setTegels(nieuw);
+    setMelding("");
     setFout("");
+  };
+  const bewaar = () =>
     start(async () => {
-      const u = await zetVolgordeActie(v.vestigingId, nieuw.map((x) => x.sleutel));
-      if (!u.ok) {
-        setTegels(oud);
-        return setFout(u.fout);
-      }
-      setMelding(`Bewaard: ${t.naam} staat nu op plek ${nieuw.indexOf(t) + 1}.`);
+      const u = await zetVolgordeActie(v.vestigingId, tegels.map((x) => x.sleutel));
+      if (!u.ok) return setFout(u.fout);
+      setBewaard(tegels);
+      setMelding("Bewaard.");
       router.refresh();
     });
+
+  /** Zonder slepen: tik op een tegel en dan op de plek waar hij moet komen. */
+  const tik = (t: Tegel) => {
+    if (netGesleept.current) return;
+    if (kies && kies.sleutel !== t.sleutel) zet(verzet(tegels, kies.sleutel, tegels.indexOf(t)));
+    setGekozen(kies ? null : t.sleutel);
   };
 
   /** Slepen begint pas na een paar pixels, zodat gewoon tikken de tegel kiest. */
@@ -73,6 +73,7 @@ function Startschermpje({ v }: { v: Volgorde }) {
     const beweeg = (m: PointerEvent) => {
       if (m.pointerId !== e.pointerId) return;
       if (!sleept && Math.hypot(m.clientX - begin.x, m.clientY - begin.y) < 6) return;
+      if (!sleept) setGekozen(null);
       sleept = true;
       setSleep({ sleutel: t.sleutel, x: m.clientX, y: m.clientY, dx: begin.x - r.left, dy: begin.y - r.top, breedte: r.width, hoogte: r.height });
       const onder = document.elementFromPoint(m.clientX, m.clientY)?.closest<HTMLElement>("[data-tegel]");
@@ -84,7 +85,9 @@ function Startschermpje({ v }: { v: Volgorde }) {
     };
     const klaar = (doorgaan: boolean) => {
       stop.current?.();
-      if (sleept && doorgaan) bewaar(volgorde, t);
+      netGesleept.current = sleept;
+      setTimeout(() => (netGesleept.current = false));
+      if (sleept && doorgaan) zet(volgorde);
     };
     const los = (m: PointerEvent) => m.pointerId === e.pointerId && klaar(true);
     const af = (m: PointerEvent) => m.pointerId === e.pointerId && klaar(false);
@@ -106,17 +109,19 @@ function Startschermpje({ v }: { v: Volgorde }) {
 
   const nu = proef ?? tegels;
   const kies = tegels.find((t) => t.sleutel === gekozen);
-  const plek = kies ? tegels.indexOf(kies) : -1;
-  const stap = (n: -1 | 1) => kies && bewaar(verzet(tegels, kies.sleutel, plek + n), kies);
 
   return (
-    <div role="group" aria-label={`Volgorde ${v.naam}`} className="flex flex-col gap-3 rounded-2xl bg-card p-4 sm:p-6">
-      <h3 className="font-semibold">{v.naam}</h3>
+    <section aria-labelledby="volgorde" className="flex flex-col gap-3">
+      <h2 id="volgorde" className="text-xl font-semibold">
+        Sleep de tegels naar hun plek
+      </h2>
+      {children}
+      <div role="group" aria-label={`Volgorde ${v.naam}`} className="flex flex-col gap-4 rounded-2xl bg-card p-4 sm:p-6">
       <p className="mx-auto flex items-center gap-2 rounded-lg border border-messing/40 px-3 py-1 text-sm text-messing/70" title="Inklokken staat altijd bovenaan">
         <Clock aria-hidden className="size-4" /> Inklokken
       </p>
       {/* Tijdens het slepen verandert alleen de getoonde plek (order); de elementen zelf blijven staan. */}
-      <ul ref={vak} className="grid grid-cols-2 gap-2">
+      <ul ref={vak} className="grid grid-cols-2 gap-4">
         {tegels.map((t) => {
           const i = nu.findIndex((x) => x.sleutel === t.sleutel);
           const gesleept = sleep?.sleutel === t.sleutel;
@@ -126,10 +131,11 @@ function Startschermpje({ v }: { v: Volgorde }) {
                 type="button"
                 aria-pressed={gekozen === t.sleutel}
                 onPointerDown={(e) => pak(e, t)}
-                onClick={() => setGekozen((g) => (g === t.sleutel ? null : t.sleutel))}
+                onClick={() => tik(t)}
                 className={cn(
-                  "relative h-24 w-full cursor-grab touch-pan-y rounded-xl bg-secondary outline-none select-none hover:bg-[#2e2e2e] focus-visible:ring-3 focus-visible:ring-ring/60",
+                  "relative h-24 w-full cursor-grab touch-pan-y rounded-xl bg-secondary outline-none select-none hover:bg-border focus-visible:ring-3 focus-visible:ring-ring/60",
                   gekozen === t.sleutel && "ring-2 ring-messing",
+                  kies && gekozen !== t.sleutel && "outline-2 outline-messing/60 outline-dashed",
                   gesleept && "border-2 border-dashed border-messing bg-messing/10",
                 )}
               >
@@ -141,34 +147,33 @@ function Startschermpje({ v }: { v: Volgorde }) {
           );
         })}
       </ul>
-      {kies && (
-        <div className="grid grid-cols-2 gap-2">
-          <Button type="button" variant="outline" className="px-2" disabled={bezig || plek === 0} aria-label={`${kies.naam} naar voren`} onClick={() => stap(-1)}>
-            <ChevronLeft aria-hidden className="size-5" /> Naar voren
-          </Button>
-          <Button type="button" variant="outline" className="px-2" disabled={bezig || plek === tegels.length - 1} aria-label={`${kies.naam} naar achteren`} onClick={() => stap(1)}>
-            Naar achteren <ChevronRight aria-hidden className="size-5" />
-          </Button>
-        </div>
-      )}
-      <p role="status" className="text-sm text-muted-foreground empty:hidden">
-        {melding}
-      </p>
-      {fout && (
-        <p role="alert" className="text-sm text-destructive">
-          {fout}
+      <div className={cn("flex flex-wrap items-center gap-3", gewijzigd || kies || melding ? "min-h-12" : "-mt-4")}>
+        {gewijzigd && (
+          <>
+            <Button type="button" bezig={bezig} onClick={bewaar}>
+              Bewaren
+            </Button>
+            <Button type="button" variant="ghost" disabled={bezig} onClick={() => zet(bewaard)}>
+              <RotateCcw aria-hidden /> Herstel
+            </Button>
+          </>
+        )}
+        <p role="status" className={cn("text-sm", kies ? "text-muted-foreground" : "text-succes")}>
+          {kies ? `Tik op de plek waar ${kies.naam} moet komen.` : melding}
         </p>
-      )}
+      </div>
+      {fout && <Melding soort="fout">{fout}</Melding>}
       {sleep && (
         <div
           aria-hidden
-          className="pointer-events-none fixed top-0 left-0 z-50 cursor-grabbing rounded-xl bg-[#363636] shadow-2xl shadow-black ring-2 ring-messing"
+          className="pointer-events-none fixed top-0 left-0 z-50 cursor-grabbing rounded-xl bg-input shadow-2xl shadow-black ring-2 ring-messing"
           style={{ width: sleep.breedte, height: sleep.hoogte, transform: `translate(${sleep.x - sleep.dx}px, ${sleep.y - sleep.dy}px) rotate(2deg)` }}
         >
           <TegelInhoud t={tegels.find((t) => t.sleutel === sleep.sleutel)!} />
         </div>
       )}
-    </div>
+      </div>
+    </section>
   );
 }
 

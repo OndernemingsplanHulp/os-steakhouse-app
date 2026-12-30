@@ -36,7 +36,8 @@ test("beheerder importeert een Word-handboek; manager ziet alleen zijn bereik", 
 
   await logIn(page, "beheerder");
   await page.goto("/beheer/handboek");
-  await page.getByRole("link", { name: "Importeren" }).click();
+  await page.getByRole("button", { name: "Meer voor het handboek" }).click();
+  await page.getByRole("menuitem", { name: "Importeren uit Word" }).click();
   await expect(page.getByRole("heading", { name: "Handboek importeren" })).toBeVisible();
 
   await page.getByLabel("Word-bestand (.docx)").setInputFiles(bestand);
@@ -68,8 +69,10 @@ test("beheerder importeert een Word-handboek; manager ziet alleen zijn bereik", 
   // Publiceren in één keer; eerst is te zien welke pagina's live gaan.
   await page.getByText(/^Wordt gepubliceerd \(/).click();
   await expect(page.getByRole("link", { name: new RegExp(`E2E testpagina algemeen ${p}`) })).toBeVisible();
+  await page.getByRole("button", { name: "Import publiceren" }).click();
+  await expect(page.getByRole("button", { name: "Ja, publiceren" })).toBeDisabled();
   await page.getByLabel(/deze teksten zijn goedgekeurd/).check();
-  await page.getByRole("button", { name: "Publiceer de import" }).click();
+  await page.getByRole("button", { name: "Ja, publiceren" }).click();
   await expect(page.getByText(/pagina's gepubliceerd/)).toBeVisible();
   await logUit(page);
 
@@ -87,7 +90,9 @@ test("beheerder importeert een Word-handboek; manager ziet alleen zijn bereik", 
   await page.goto(`/handboek/zoeken?q=${encodeURIComponent(`E2E testinstructie ${p}`)}`);
   await expect(page.getByRole("link", { name: /E2E testinstructie/ })).toHaveCount(0);
   await page.goto("/beheer/handboek");
-  await expect(page.getByRole("link", { name: "Importeren" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Handboek", level: 1 })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Meer voor het handboek" })).toHaveCount(0);
+  await expect(page.getByText("Importeren")).toHaveCount(0);
   await page.goto("/beheer/handboek/importeren");
   await expect(page.getByRole("heading", { name: "Handboek importeren" })).toHaveCount(0);
   const api = await page.request.post("/api/handboek/import", {
@@ -98,9 +103,10 @@ test("beheerder importeert een Word-handboek; manager ziet alleen zijn bereik", 
 
   // Opruimen: andere tests gaan ervan uit dat het testhoofdstuk het eerste is.
   await logIn(page, "beheerder");
-  await page.goto("/beheer/handboek/hoofdstukken");
-  const regel = page.getByRole("list", { name: "Hoofdstukken", exact: true }).getByRole("listitem").filter({ hasText: hoofdstuk });
-  await regel.getByRole("button", { name: "Verwijderen" }).click();
+  await page.goto("/beheer/handboek");
+  const menu = page.getByRole("button", { name: new RegExp(`^Meer voor .*${hoofdstuk}$`) });
+  await menu.click();
+  await page.getByRole("menuitem", { name: "Verwijderen" }).click();
   await page.getByRole("button", { name: "Ja, verwijderen" }).click();
-  await expect(regel).toHaveCount(0);
+  await expect(menu).toHaveCount(0);
 });

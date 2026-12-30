@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voorstel: de dag kiezen</title>
+<style>
+/* Kleuren uit src/app/globals.css, maten uit STIJLREGELS.md (4 · 8 · 12 · 16 · 24 · 32 · 48) */
+:root{color-scheme:dark;--bg:#131313;--kaart:#1c1c1c;--vlak2:#232323;--rand:#2a2a2a;--veld:#3d3d3d;--tekst:#f5f5f5;--zacht:#a3a3a3;--goud:#b08d57;--oranje:#e0a43a;--groen:#4caf7a;--zijbalk:#161616;--hier:rgb(176 141 87/.15);--anders:rgb(224 164 58/.14)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tekst);font:16px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p,ul,ol{margin:0;padding:0}ul,ol{list-style:none}
+button,select,input{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer;text-align:left}
+button:disabled{cursor:default}
+a{color:var(--goud);text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--goud);outline-offset:2px}
+svg{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.zacht{color:var(--zacht)}.klein{font-size:14px}
+
+/* ---- de voorstelpagina ---- */
+.pagina{max-width:1240px;margin:0 auto;padding:32px 24px 48px}
+.tekst{max-width:768px}
+.pagina>header h1{font-size:34px;line-height:1.2;letter-spacing:-.02em}
+.blok{margin-top:48px}
+.blok h2{font-size:28px;line-height:1.2;margin-bottom:12px}
+.blok h3{font-size:20px;margin-bottom:12px}
+.lijst{display:grid;gap:8px}
+.lijst li{padding-left:20px;position:relative}
+.lijst li::before{content:"";position:absolute;left:4px;top:.65em;width:6px;height:6px;border-radius:50%;background:var(--goud)}
+.advies{border:1px solid var(--goud);border-radius:16px;padding:24px;margin-top:24px;background:var(--kaart)}
+.weeg{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:24px}
+.weeg>div{background:var(--kaart);border-radius:16px;padding:24px}
+.weeg h4{margin:0 0 12px;font-size:16px}
+.keuze{display:flex;flex-wrap:wrap;gap:8px 24px;margin:24px 0 16px}
+.keuze>div{display:flex;gap:4px;padding:4px;border-radius:16px;background:var(--kaart)}
+.keuze button{min-height:48px;padding:0 16px;border-radius:12px;color:var(--zacht)}
+.keuze button[aria-pressed=true]{background:var(--hier);color:var(--tekst);font-weight:600}
+.toestellen{display:flex;gap:32px;align-items:flex-start}
+.schuif{overflow-x:auto;flex:0 1 auto;min-width:0}
+figure{margin:0}figcaption{color:var(--zacht);font-size:14px;margin-bottom:8px}
+.nu{display:grid;grid-template-columns:repeat(2,343px);gap:24px;margin:24px 0}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:12px 16px 12px 0;border-bottom:1px solid var(--rand);vertical-align:top}
+.tabel{overflow-x:auto;margin-top:12px}.tabel table{min-width:640px}
+
+/* ---- het nagetekende scherm ---- */
+.app{position:relative;background:var(--bg);box-shadow:inset 0 0 0 1px var(--veld);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+.inhoud,.kolom{scrollbar-width:none}
+.tab{width:768px;height:760px}.tel{width:375px;height:760px;flex:none}
+.balk{height:72px;flex:none;display:flex;align-items:center;gap:4px;padding:0 16px}
+.tel .balk{height:64px;padding:0 8px}
+.merk{font-size:13px;font-weight:700;letter-spacing:.06em;width:56px;text-align:center;line-height:1.1}
+.ic{display:grid;place-items:center;width:48px;height:48px;border-radius:12px;color:var(--goud);flex:none}
+.balk .naam{font-size:20px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+.tab .balk .links{width:236px;display:flex;align-items:center}.tab .balk .links .ic:last-child{margin-left:auto}
+.wie{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--vlak2);font-size:14px;color:var(--zacht)}
+.onder{flex:1;display:flex;min-height:0}
+.kolom{width:264px;flex:none;background:var(--zijbalk);border-right:1px solid var(--rand);padding:16px 12px;overflow-y:auto}
+.vest{display:flex;gap:4px;padding:4px;border-radius:16px;background:var(--kaart);margin-bottom:12px;font-size:14px}
+.vest span{flex:1;min-height:48px;display:grid;place-items:center;border-radius:12px;color:var(--zacht)}
+.vest span:first-child{background:var(--hier);color:var(--tekst);font-weight:600}
+.rij{display:flex;align-items:center;gap:8px;min-height:48px;padding:4px 12px 4px 16px;border-radius:12px}
+.rij.kop{font-weight:600;padding-left:12px}.rij span:first-child{flex:1}.rij small{font-size:13px;color:var(--zacht);font-weight:400}
+.rij.hier{background:var(--hier);font-weight:600}
+.inhoud{flex:1;min-width:0;overflow-y:auto;padding:24px 24px 48px;position:relative}
+.tel .inhoud{padding:16px 16px 48px}
+.titel{font-size:34px;font-weight:700;line-height:1.2;letter-spacing:-.02em}.tel .titel{font-size:28px}
+.sub{font-size:14px;color:var(--zacht);margin:8px 0 16px}
+.kaart{background:var(--kaart);border-radius:16px;padding:8px}
+.regel{display:flex;align-items:center;gap:16px;min-height:64px;padding:0 16px;border-top:1px solid var(--rand)}
+.regel:first-child{border-top:0}
+.vink{width:24px;height:24px;border-radius:6px;border:2px solid #7a7a7a;flex:none;display:grid;place-items:center}
+.vink.aan{background:var(--groen);border-color:var(--groen);color:#131313}.vink svg{width:16px;height:16px;stroke-width:3}
+.vast .vink{opacity:.55}
+.voort{height:4px;border-radius:4px;background:var(--vlak2);margin:8px 0 16px;overflow:hidden}.voort i{display:block;height:100%;background:var(--goud)}
+.veld{padding:16px}.veld b{display:block;margin-bottom:8px}.veld i{display:block;height:48px;border:1px solid var(--veld);border-radius:12px;background:#222}
+.voet{border-top:1px solid var(--rand);display:flex;align-items:center;gap:12px;padding:12px 16px;font-size:14px;color:var(--zacht)}
+.voet p{flex:1}
+.hoofd{min-height:48px;display:inline-flex;align-items:center;justify-content:center;padding:0 16px;border-radius:12px;background:var(--tekst);color:#131313;font-weight:600;white-space:nowrap;font-size:16px}
+.knop{min-height:48px;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 16px;border-radius:12px;border:1px solid var(--veld);background:var(--bg);font-weight:600;white-space:nowrap}
+.knop:hover{background:var(--vlak2)}
+.groen{color:var(--groen)}.oranje{color:var(--oranje)}
+
+/* A: dagbalk */
+.dagbalk{position:sticky;top:-24px;z-index:5;background:var(--kaart);border:1px solid var(--veld);border-radius:16px;padding:4px;margin-bottom:24px}
+.tel .dagbalk{top:-16px;margin-bottom:16px}
+.dagbalk.anders{border-color:var(--oranje);background:linear-gradient(var(--anders),var(--anders)),var(--kaart)}
+.dagbalk .r1{display:flex;align-items:center}
+.pijl{display:grid;place-items:center;width:48px;height:56px;border-radius:12px;flex:none}
+.pijl:hover:not(:disabled),.midden:hover,.cel:hover:not(:disabled),.dagknop:hover,.dagen button:hover{background:var(--vlak2)}
+.pijl:disabled{opacity:.35}
+.midden{position:relative;flex:1;min-width:0;min-height:56px;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:12px}
+.midden>svg{color:var(--goud)}.anders .midden>svg{color:var(--oranje)}
+.midden b{display:block;font-size:17px;line-height:1.3}.midden small{display:block;font-size:14px;color:var(--zacht);line-height:1.3}
+.midden select{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
+.midden:focus-within{outline:3px solid var(--goud)}
+.r2{display:flex;align-items:center;gap:12px;border-top:1px solid rgb(224 164 58/.35);margin-top:4px;padding:8px 4px 4px 12px}
+.r2 p{flex:1;font-size:14px;line-height:1.4}
+
+/* B: weekstrook */
+.week{margin-bottom:24px}
+.tel .week{margin-bottom:16px}
+.weekkop{display:flex;align-items:center;gap:0;min-height:48px;margin-bottom:8px}
+.weekkop .wat{flex:1;min-width:0}.weekkop b{display:block;font-size:17px;line-height:1.3}.weekkop small{font-size:14px;color:var(--zacht)}
+.weekkop .ic{color:var(--tekst)}.weekkop .ic.goud{color:var(--goud)}
+.weekkop .ic:hover{background:var(--vlak2)}.weekkop .ic:disabled{opacity:.35}
+.strook{display:grid;grid-template-columns:repeat(7,1fr);background:var(--kaart);border-radius:16px}
+.strook.mnd{grid-template-columns:repeat(6,1fr)}
+.cel{min-width:48px;height:80px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:13px;line-height:1;color:var(--zacht);border:2px solid transparent}
+.cel b{font-size:17px;color:var(--tekst)}.cel svg{width:16px;height:16px;stroke-width:2.5}
+.cel .st{height:16px;display:grid;place-items:center}
+.cel.nu-dag{border-color:var(--goud)}
+.cel[aria-pressed=true]{background:var(--tekst);color:#444}.cel[aria-pressed=true] b{color:#131313}.cel[aria-pressed=true] .groen{color:#1d6b43}.cel[aria-pressed=true] .oranje{color:#7a4f00}
+.cel:hover[aria-pressed=true]{background:var(--tekst)}
+.cel:disabled b,.cel:disabled{color:#6f6f6f}
+.week .let{display:flex;align-items:center;gap:12px;margin-top:8px;font-size:14px}
+.week .let p{flex:1}
+
+/* C: dag in de linkerkolom */
+.dagblok{border:1px solid var(--veld);border-radius:16px;background:var(--kaart);padding:4px;margin-bottom:12px}
+.dagblok.anders{border-color:var(--oranje);background:linear-gradient(var(--anders),var(--anders)),var(--kaart)}
+.dagknop{width:100%;min-height:56px;border-radius:12px;display:flex;align-items:center;gap:12px;padding:0 12px}
+.dagknop>svg:first-child{color:var(--goud)}.anders .dagknop>svg:first-child{color:var(--oranje)}
+.dagknop span{flex:1;min-width:0}.dagknop b{display:block;line-height:1.3}.dagknop small{font-size:14px;color:var(--zacht)}
+.dagknop svg:last-child{width:20px;color:var(--zacht)}
+.dagen{border-top:1px solid var(--rand);margin-top:4px;padding-top:4px}
+.dagen button{width:100%;min-height:48px;border-radius:12px;padding:4px 12px;display:flex;align-items:center;gap:8px}
+.dagen button span{flex:1}.dagen small{font-size:13px;color:var(--zacht)}.dagen small.groen{color:var(--groen)}
+.dagen button[aria-pressed=true]{background:var(--hier);font-weight:600}
+.dagblok .knop{width:100%;margin-top:4px}
+.dagregel{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--oranje);margin:0 0 16px}
+
+.nudk{display:flex;align-items:center;background:var(--kaart);border-radius:12px;width:100%}
+.nudk b{flex:1;text-align:center}.nudk span{width:48px;height:48px;display:grid;place-items:center}
+.kiesdatum{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;border:0;padding:0;bottom:0;left:50%}
+
+@media (max-width:1230px){.toestellen{flex-direction:column}.schuif{max-width:100%}}
+@media (max-width:800px){.pagina{padding:24px 16px 48px}.weeg{grid-template-columns:1fr}.nu{grid-template-columns:1fr}.pagina>header h1,.blok h2{font-size:28px}.keuze button{padding:0 12px;font-size:14px}.keuze>div{max-width:100%}.advies{padding:16px}
+.toestellen figure.f-tel{order:-1;margin:0 -16px;width:100vw;max-width:375px}.toestellen figure.f-tel figcaption{padding:0 16px}.tel{width:100%}}
+</style>
+</head>
+<body>
+<div class="pagina">
+<header class="tekst">
+  <h1>Voorstel: de dag kiezen</h1>
+  <p class="zacht" style="margin-top:12px">Voor Taken &amp; checklists en Registraties. Dit is een tekening, er is nog niets aan de app veranderd. Alle standen en namen zijn voorbeelden. In de tekening is het woensdag 30 december.</p>
+  <div class="advies">
+    <h2 style="font-size:20px;margin:0 0 8px">Advies: A, de dagbalk</h2>
+    <p>Eén brede balk boven de titel. Zit je niet op vandaag, dan kleurt de hele balk oranje en staat er een knop <b>Naar vandaag</b>. Dat lost het grootste probleem op, met het minste werk. Dezelfde balk past bij Registraties.</p>
+  </div>
+</header>
+
+<section class="blok">
+  <div class="tekst">
+    <h2>Wat nu onduidelijk is</h2>
+    <ul class="lijst">
+      <li><b>Plek.</b> Op een groot scherm staat de datum rechts naast de titel, op een tablet en telefoon eronder. Hij hoort zichtbaar nergens bij, terwijl de dag voor álle takenlijsten in de linkerkolom geldt.</li>
+      <li><b>Vorm.</b> Het blokje lijkt op een gewone kaart. Er is geen kalendertekentje, dus je ziet niet dat je op de datum kunt tikken.</li>
+      <li><b>Vandaag of niet.</b> Alleen het woord "Vandaag" valt weg; verder ziet alles er hetzelfde uit. Bij lijsten zonder afvinken staat er ook geen tekst dat je een andere dag bekijkt.</li>
+      <li><b>Terug naar vandaag.</b> Er is geen knop. Je moet per dag terugtikken of de kalender openen.</li>
+      <li><b>Is het af?</b> Je ziet pas of een lijst op een dag is afgerond als je die dag opent.</li>
+      <li><b>Verschil met Registraties.</b> Daar staat dezelfde kiezer, maar daar kun je een eerdere dag wél invullen. Dat staat er nergens bij, dus je vult makkelijk de verkeerde dag in. En is een dag al afgerond, dan opent de registratie zonder dagkiezer.</li>
+    </ul>
+  </div>
+  <div class="nu" aria-label="Zo is het nu">
+    <figure><figcaption>Nu, vandaag</figcaption><div class="nudk"><span>‹</span><b>Vandaag, wo 30 dec</b><span>›</span></div></figure>
+    <figure><figcaption>Nu, een andere dag</figcaption><div class="nudk"><span>‹</span><b>Vr 25 dec</b><span>›</span></div></figure>
+  </div>
+  <div class="tekst">
+    <h3>De regels blijven zoals ze zijn</h3>
+    <ul class="lijst">
+      <li>Takenlijst: alleen vandaag invullen. Eerdere en latere dagen kun je bekijken.</li>
+      <li>Registratie: vandaag en eerdere dagen invullen. Een latere dag kan niet.</li>
+      <li>De dag wisselt om middernacht.</li>
+      <li>Tijdens corrigeren kun je geen andere dag kiezen.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="blok" data-alt="A">
+  <div class="tekst"><h2>A. Dagbalk boven de titel</h2>
+  <p>Een vaste balk over de hele breedte: een dag terug, de datum met kalender, een dag verder. Blijft in beeld bij het scrollen.</p></div>
+  <div class="demo"></div>
+  <div class="weeg">
+    <div><h4>Voordelen</h4><ul class="lijst"><li>Oranje balk: je ziet meteen dat je niet op vandaag zit</li><li>Eén tik terug naar vandaag</li><li>Laag: vandaag kost hij één regel</li><li>Werkt hetzelfde op elk scherm en bij Registraties</li></ul></div>
+    <div><h4>Nadelen</h4><ul class="lijst"><li>Je ziet niet in één keer welke dagen af zijn</li><li>De titel schuift naar beneden</li><li>Bij lijsten met afvinken blijft ook de voortgang in beeld: samen neemt dat hoogte in</li></ul></div>
+    <div><h4>Werk: klein</h4><p>De bestaande dagkiezer krijgt een andere vorm en plek. Geen nieuwe gegevens nodig.</p></div>
+  </div>
+</section>
+
+<section class="blok" data-alt="B">
+  <div class="tekst"><h2>B. Weekstrook met stand per dag</h2>
+  <p>Zeven dagen naast elkaar, met per dag of het af is. Gouden rand is vandaag, wit is de dag die je bekijkt.</p></div>
+  <div class="demo"></div>
+  <div class="weeg">
+    <div><h4>Voordelen</h4><ul class="lijst"><li>In één blik zien welke dag niet is afgerond</li><li>Elke dag in de week is één tik</li></ul></div>
+    <div><h4>Nadelen</h4><ul class="lijst"><li>Neemt veel hoogte in, vooral op de telefoon</li><li>De meeste takenlijsten werken nu zonder afvinken: daar blijft de stand leeg</li><li>Op 375 zijn de dagen 49 breed: smaller kan niet</li></ul></div>
+    <div><h4>Werk: middel</h4><p>Nieuw onderdeel, en per week moet de stand van zeven dagen worden opgehaald, met controle van de rechten.</p></div>
+  </div>
+</section>
+
+<section class="blok" data-alt="C">
+  <div class="tekst"><h2>C. Dag in de linkerkolom</h2>
+  <p>Eerst de vestiging, dan de dag, dan de lijst. De dag klapt open tot een lijst met de laatste dagen. Op de telefoon staat hetzelfde blok boven de titel.</p></div>
+  <div class="demo"></div>
+  <div class="weeg">
+    <div><h4>Voordelen</h4><ul class="lijst"><li>Klopt het best: de dag geldt voor alle lijsten eronder</li><li>De inhoud zelf blijft rustig</li><li>Stand in woorden, niet alleen een teken</li></ul></div>
+    <div><h4>Nadelen</h4><ul class="lijst"><li>Is de kolom dicht, dan is de dagkiezer weg</li><li>Twee tikken voor gisteren in plaats van één</li><li>Op de telefoon een andere plek dan op de tablet</li></ul></div>
+    <div><h4>Werk: groot</h4><p>Linkerkolom van Taken én Registraties aanpassen, de dag meenemen tussen formulieren, stand per dag ophalen en een oplossing voor een dichte kolom.</p></div>
+  </div>
+</section>
+
+<section class="blok tekst">
+  <h2>Past het ook bij Registraties?</h2>
+  <p>Ja, één onderdeel voor beide. Alleen de tekst en de grens verschillen.</p>
+  <div class="tabel"><table>
+    <tr><th>Scherm</th><th>Je kiest</th><th>Niet op vandaag</th><th>Grens</th></tr>
+    <tr><td>Takenlijst</td><td>Een dag</td><td>Oranje: "Alleen bekijken"</td><td>Geen</td></tr>
+    <tr><td>Nieuwe registratie</td><td>Een dag</td><td>Oranje: "Je vult een eerdere dag in"</td><td>Tot en met vandaag</td></tr>
+    <tr><td>Afgeronde registratie</td><td>Een dag</td><td>Zelfde balk, zodat je verder kunt bladeren (nu ontbreekt hij)</td><td>Tot en met vandaag</td></tr>
+    <tr><td>Registratiegeschiedenis</td><td>Een maand, of de laatste registraties</td><td>Nooit oranje: terugkijken is hier normaal</td><td>Tot en met deze maand</td></tr>
+  </table></div>
+</section>
+
+<section class="blok tekst">
+  <h2>Waarom A</h2>
+  <ul class="lijst">
+    <li>Een vergelijkbare app voor voedselveiligheid doet het zo: bij een eerdere dag kleurt de balk bovenin en is er een knop terug naar vandaag (<a href="https://intercom.help/sfp/en/articles/12854171-completing-a-form-for-a-date-in-the-past">Safe Food Pro</a>). Die balk is rood; wij kiezen oranje, want rood betekent in onze app "fout".</li>
+    <li>Een kalender past bij dagen dichtbij, en het woord "vandaag" haalt twijfel weg (<a href="https://www.nngroup.com/articles/date-input/">Nielsen Norman Group</a>). De kalender blijft dus, maar nu met een teken erbij.</li>
+    <li>Bij weinig ruimte past een knop die de gekozen datum toont en een kalender opent, dicht bij de plek waar je hem nodig hebt (<a href="https://developer.apple.com/design/human-interface-guidelines/pickers">Apple</a>).</li>
+    <li>Een strook met dagen is goed voor een dag dichtbij en neemt daar één regel (<a href="https://www.shadcn.io/ui/mini-calendar">shadcn.io, Mini Calendar</a>). Bij ons levert de strook pas iets op als er echt een stand per dag is. Daarom nu niet, later kan hij alsnog.</li>
+    <li>Kleur is nooit het enige teken: er staat altijd tekst bij (<a href="https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html">W3C, WCAG 2.2</a>).</li>
+  </ul>
+</section>
+
+<section class="blok tekst">
+  <h2>Vragen aan jou</h2>
+  <ol class="lijst">
+    <li>Kies je A, B of C?</li>
+    <li>Wil je per dag zien of een lijst is afgerond? Dat heeft alleen zin bij lijsten met afvinken aan.</li>
+    <li>Is oranje goed voor "niet vandaag"? Rood houden we dan voor fouten.</li>
+  </ol>
+</section>
+</div>
+
+<script>
+const VANDAAG = Date.UTC(2026, 11, 30), DAG = 864e5;
+const d = (o) => new Date(VANDAAG + o * DAG);
+const fmt = (o, opt) => new Intl.DateTimeFormat("nl-NL", { ...opt, timeZone: "UTC" }).format(d(o));
+const hoofdl = (s) => s[0].toUpperCase() + s.slice(1);
+const lang = (o) => fmt(o, { weekday: "long", day: "numeric", month: "long" });
+const kort = (o) => fmt(o, { weekday: "short", day: "numeric", month: "short" });
+const rel = (o) => (o === 0 ? "Vandaag" : o === -1 ? "Gisteren" : o === 1 ? "Morgen" : o < 0 ? `${-o} dagen geleden` : `Over ${o} dagen`);
+const iso = (o) => d(o).toISOString().slice(0, 10);
+const maand = (m, opt = { month: "long", year: "numeric" }) => hoofdl(new Intl.DateTimeFormat("nl-NL", { ...opt, timeZone: "UTC" }).format(new Date(Date.UTC(2026, 11 + m, 1))));
+
+const P = { links: "M15 18l-6-6 6-6", rechts: "M9 18l6-6-6-6", neer: "M6 9l6 6 6-6", op: "M6 15l6-6 6 6", kal: "M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z", vink: "M5 12l5 5L20 7", kolom: "M9 3v18M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" };
+const ic = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+
+const TAKEN = ["Stofzuigen", "Dweilen", "Wastafel schoonmaken", "Tafels schoonmaken", "Kaarsen doven", "Menukaarten binnenzetten", "Deuren op slot"];
+/* Voorbeeldstanden. Taken: aantal klaar van 7 (7 = afgerond). Registratie: af / concept / geen. */
+const klaarOp = (o) => (o > 0 ? null : o === 0 ? 3 : [5, 9].includes(-o) ? 0 : -o === 3 ? 5 : 7);
+const regOp = (o) => (o > 0 ? null : o === 0 ? "geen" : -o === 2 ? "concept" : -o === 5 ? "geen" : "af");
+function stand(s, o) {
+  if (s.scherm === "taken") { const k = klaarOp(o); return k === null ? ["", "Nog niet aan de beurt"] : k === 7 ? ["af", "Afgerond"] : [`${k}/7`, `${k} van 7 klaar`]; }
+  const r = regOp(o); return r === null ? ["", "Kan nog niet"] : r === "af" ? ["af", "Afgerond"] : r === "concept" ? ["½", "Concept"] : ["", "Geen registratie"];
+}
+const uitleg = (s, o) => s.scherm === "taken"
+  ? (o < 0 ? `${stand(s, o)[0] === "af" ? "Afgerond." : "Niet afgerond."} Je kunt alleen bekijken.` : "Je kijkt vooruit. Invullen kan op de dag zelf.")
+  : regOp(o) === "af" ? "Deze dag is al afgerond." : "Let op: je vult een eerdere dag in.";
+const kiesveld = (s) => `<input class="kiesdatum" type="date" tabindex="-1" aria-hidden="true" value="${iso(s.dag)}" ${s.scherm === "taken" ? "" : `max="${iso(0)}"`}>`;
+const maxDag = (s) => (s.scherm === "taken" ? Infinity : 0);
+
+/* ---------- de drie kiezers ---------- */
+function kiezerA(s) {
+  if (s.scherm === "gesch") {
+    const m = s.maand;
+    const opties = [`<option value="alle" ${m === null ? "selected" : ""}>Laatste registraties</option>`, ...Array.from({ length: 12 }, (_, i) => `<option value="${-i}" ${m === -i ? "selected" : ""}>${maand(-i)}</option>`)].join("");
+    return `<div class="dagbalk" role="group" aria-label="Periode"><div class="r1">
+      <button class="pijl" data-k="m-" data-doe="maand" data-w="${m === null ? 0 : m - 1}" aria-label="Eerdere maand" ${m === -11 ? "disabled" : ""}>${ic("links")}</button>
+      <div class="midden">${ic("kal")}<span><b>${m === null ? "Laatste registraties" : maand(m)}</b><small>${m === null ? "Alle maanden" : m === 0 ? "Deze maand" : "Tik voor een andere maand"}</small></span><select data-k="msel" aria-label="Periode kiezen">${opties}</select></div>
+      <button class="pijl" data-k="m+" data-doe="maand" data-w="${m === 0 ? "alle" : m + 1}" aria-label="${m === 0 ? "Laatste registraties" : "Latere maand"}" ${m === null ? "disabled" : ""}>${ic("rechts")}</button></div></div>`;
+  }
+  const o = s.dag, anders = o !== 0;
+  return `<div class="dagbalk ${anders ? "anders" : ""}" role="group" aria-label="Dag"><div class="r1">
+    <button class="pijl" data-k="d-" data-doe="dag" data-w="${o - 1}" aria-label="Vorige dag">${ic("links")}</button>
+    <button class="midden" data-k="kal" data-doe="kalender" aria-label="${hoofdl(lang(o))}, ${rel(o).toLowerCase()}. Andere datum kiezen">${ic("kal")}<span><b>${anders ? hoofdl(lang(o)) : "Vandaag"}</b><small>${anders ? rel(o) : hoofdl(lang(o))}</small></span></button>
+    <button class="pijl" data-k="d+" data-doe="dag" data-w="${o + 1}" aria-label="Volgende dag" ${o >= maxDag(s) ? "disabled" : ""}>${ic("rechts")}</button></div>
+    ${anders ? `<div class="r2"><p>${uitleg(s, o)}</p><button class="knop" data-k="nu" data-doe="dag" data-w="0">Naar vandaag</button></div>` : ""}${kiesveld(s)}</div>`;
+}
+function kiezerB(s) {
+  if (s.scherm === "gesch") {
+    const cel = (m) => `<button class="cel ${m === 0 ? "nu-dag" : ""}" data-k="c${m}" data-doe="maand" data-w="${m}" aria-pressed="${s.maand === m}" aria-label="${maand(m)}, ${aantal(m)} registraties"><b>${maand(m, { month: "short" }).replace(".", "")}</b><span>${aantal(m)}</span></button>`;
+    return `<div class="week" role="group" aria-label="Periode"><div class="weekkop"><p class="wat"><b>${s.maand === null ? "Laatste registraties" : maand(s.maand)}</b><small>Aantal registraties per maand</small></p>${s.maand === null ? "" : `<button class="knop" data-k="alle" data-doe="maand" data-w="alle">Laatste</button>`}</div>
+      <div class="strook mnd">${[-5, -4, -3, -2, -1, 0].map(cel).join("")}</div></div>`;
+  }
+  const o = s.dag, ma = -2 + s.week * 7; /* 30 december is woensdag: maandag is twee dagen eerder */
+  const cel = (x) => { const [t, w] = stand(s, x); return `<button class="cel ${x === 0 ? "nu-dag" : ""}" data-k="c${x}" data-doe="dag" data-w="${x}" aria-pressed="${x === o}" ${x === 0 ? 'aria-current="date"' : ""} aria-label="${hoofdl(lang(x))}${x === 0 ? ", vandaag" : ""}, ${w}" ${x > maxDag(s) ? "disabled" : ""}><span>${fmt(x, { weekday: "short" }).replace(".", "")}</span><b>${d(x).getUTCDate()}</b><span class="st ${t === "af" ? "groen" : t && x < 0 ? "oranje" : ""}">${t === "af" ? ic("vink") : t || "–"}</span></button>`; };
+  return `<div class="week" role="group" aria-label="Dag"><div class="weekkop"><p class="wat"><b>${o === 0 ? "Vandaag" : hoofdl(kort(o))}</b><small>${o === 0 ? hoofdl(kort(0)) : rel(o)}</small></p>
+      <button class="ic goud" data-k="kal" data-doe="kalender" aria-label="Andere datum kiezen">${ic("kal")}</button>
+      <button class="ic" data-k="w-" data-doe="week" data-w="-1" aria-label="Vorige week">${ic("links")}</button>
+      <button class="ic" data-k="w+" data-doe="week" data-w="1" aria-label="Volgende week" ${s.scherm === "reg" && s.week >= 0 ? "disabled" : ""}>${ic("rechts")}</button></div>
+    <div class="strook">${[0, 1, 2, 3, 4, 5, 6].map((i) => cel(ma + i)).join("")}</div>
+    ${o === 0 ? "" : `<div class="let"><p class="oranje">${uitleg(s, o)}</p><button class="knop" data-k="nu" data-doe="dag" data-w="0">Naar vandaag</button></div>`}${kiesveld(s)}</div>`;
+}
+function kiezerC(s) {
+  if (s.scherm === "gesch") {
+    const naam = (m) => (m === null ? "Laatste registraties" : maand(m));
+    return `<div class="dagblok"><button class="dagknop" data-k="open" data-doe="open" aria-expanded="${s.open}">${ic("kal")}<span><b>${naam(s.maand)}</b><small>Periode</small></span>${ic(s.open ? "op" : "neer")}</button>
+      ${s.open ? `<div class="dagen">${[null, 0, -1, -2, -3, -4, -5].map((m) => `<button data-k="c${m}" data-doe="maand" data-w="${m === null ? "alle" : m}" aria-pressed="${m === s.maand}"><span>${naam(m)}</span>${m === null ? "" : `<small>${aantal(m)}</small>`}</button>`).join("")}</div>` : ""}</div>`;
+  }
+  const o = s.dag, dagen = [...(s.scherm === "taken" ? [1] : []), 0, -1, -2, -3, -4, -5, -6];
+  return `<div class="dagblok ${o ? "anders" : ""}"><button class="dagknop" data-k="open" data-doe="open" aria-expanded="${s.open}">${ic("kal")}<span><b>${o === 0 ? "Vandaag" : hoofdl(kort(o))}</b><small>${o === 0 ? hoofdl(kort(0)) : rel(o)}</small></span>${ic(s.open ? "op" : "neer")}</button>
+    ${s.open ? `<div class="dagen">${dagen.map((x) => `<button data-k="c${x}" data-doe="dag" data-w="${x}" aria-pressed="${x === o}" ${x === 0 ? 'aria-current="date"' : ""}><span>${Math.abs(x) < 2 ? rel(x) : hoofdl(kort(x))}</span><small class="${stand(s, x)[0] === "af" ? "groen" : ""}">${x > 0 ? "" : stand(s, x)[1]}</small></button>`).join("")}<button data-k="kal" data-doe="kalender"><span>Andere datum…</span></button></div>` : o ? `<button class="knop" data-k="nu" data-doe="dag" data-w="0">Naar vandaag</button>` : ""}${kiesveld(s)}</div>`;
+}
+const KIEZER = { A: kiezerA, B: kiezerB, C: kiezerC };
+const aantal = (m) => (m === 0 ? 28 : [30, 29, 31, 30, 27][-m - 1] ?? 30);
+
+/* ---------- het scherm eromheen ---------- */
+function inhoud(s) {
+  if (s.scherm === "taken") {
+    const k = klaarOp(s.dag), vast = s.dag !== 0;
+    return `<p class="titel">Sluitlijst voorkant</p><p class="sub">Front of house</p>
+      <p class="klein zacht">${k ?? 0} van 7 klaar</p><div class="voort"><i style="width:${((k ?? 0) / 7) * 100}%"></i></div>
+      <div class="kaart ${vast ? "vast" : ""}">${TAKEN.map((t, i) => `<div class="regel"><span class="vink ${i < (k ?? 0) ? "aan" : ""}">${i < (k ?? 0) ? ic("vink") : ""}</span>${t}</div>`).join("")}</div>`;
+  }
+  if (s.scherm === "reg") {
+    if (regOp(s.dag) === "af") return `<p class="titel">FOH-logboek</p><p class="sub">Heerhugowaard</p><div class="kaart"><div class="regel"><span class="groen">${ic("vink")}</span><span>Afgerond om 23:10 door Test Manager HHW</span></div><div class="regel">Ingevulde registratie…</div></div>`;
+    return `<p class="titel">${regOp(s.dag) === "concept" ? "Registratie afmaken" : "Nieuwe registratie"}</p><p class="sub">FOH-logboek · Heerhugowaard</p>
+      <div class="kaart"><div class="veld"><b>Naam</b><i></i></div><div class="veld"><b>Bijzonderheden</b><i style="height:96px"></i></div><div class="veld"><b>Auto A</b><i></i></div></div>`;
+  }
+  const m = s.maand ?? 0, laatste = m === 0 ? 29 : new Date(Date.UTC(2026, 12 + m, 0)).getUTCDate();
+  return `<div class="kaart">${[0, 1, 2, 3, 4, 5].map((i) => `<div class="regel"><span style="flex:1"><b>${hoofdl(new Intl.DateTimeFormat("nl-NL", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(Date.UTC(2026, 11 + m, laatste - i))))}</b><br><span class="klein zacht">Test Manager HHW</span></span><span class="zacht">${ic("rechts")}</span></div>`).join("")}</div>`;
+}
+function kolom(s, alt) {
+  const kies = alt === "C" ? KIEZER.C(s) : "";
+  const vest = `<div class="vest"><span>Heerhugowaard</span><span>Heiloo</span></div>`;
+  if (s.scherm === "taken") {
+    const k = klaarOp(s.dag), st = k === null ? "" : k === 7 ? `<small class="groen">✓ Afgerond</small>` : `<small>${k} van 7</small>`;
+    return `${vest}${kies}<div class="rij kop"><span>Front of house</span><span class="zacht">${ic("op")}</span></div><div class="rij"><span>Openlijst voorkant</span></div><div class="rij hier"><span>Sluitlijst voorkant</span>${st}</div><div class="rij kop"><span>Keuken</span><span class="zacht">${ic("neer")}</span></div>`;
+  }
+  return `${vest}${kies}<div class="rij kop"><span>FOH-logboek</span><span class="zacht">${ic("op")}</span></div><div class="rij ${s.scherm === "reg" ? "hier" : ""}"><span>Nieuwe registratie</span></div><div class="rij ${s.scherm === "gesch" ? "hier" : ""}"><span>Registratiegeschiedenis</span></div><div class="rij kop"><span>Kastelling</span><span class="zacht">${ic("neer")}</span></div>`;
+}
+function app(s, alt, tel) {
+  const naam = s.scherm === "taken" ? "Taken & checklists" : "Registraties";
+  const boven = alt !== "C" || tel ? KIEZER[alt](s) : s.scherm !== "gesch" && s.dag !== 0 ? `<p class="dagregel">${ic("kal")}${hoofdl(kort(s.dag))}. ${uitleg(s, s.dag)}</p>` : "";
+  const kop = s.scherm === "gesch" ? `<p class="titel" style="margin-bottom:16px">Registratiegeschiedenis</p>` : "";
+  const invul = s.scherm === "taken" ? s.dag === 0 : s.scherm === "reg" && regOp(s.dag) !== "af";
+  const voet = invul ? `<div class="voet"><p>Wat je invult, wordt automatisch bewaard</p><span class="hoofd">Afronden</span></div>` : "";
+  return `<div class="balk"><div class="links" style="display:flex;align-items:center"><span class="merk">OS</span><span class="ic">${ic("links")}</span><span class="ic">${ic("kolom")}</span></div><span class="naam" ${tel ? 'style="font-size:17px"' : 'style="margin-left:32px"'}>${naam}</span><span class="wie">TB</span></div>
+    <div class="onder">${tel ? "" : `<div class="kolom">${kolom(s, alt)}</div>`}<div style="flex:1;min-width:0;display:flex;flex-direction:column"><div class="inhoud">${kop}${boven}${inhoud(s)}</div>${voet}</div></div>`;
+}
+
+/* ---------- bediening van de tekening ---------- */
+for (const sectie of document.querySelectorAll("[data-alt]")) {
+  const alt = sectie.dataset.alt, demo = sectie.querySelector(".demo");
+  const s = { scherm: "taken", dag: 0, week: 0, maand: null, open: false };
+  demo.innerHTML = `<div class="keuze"><div role="group" aria-label="Scherm"></div><div role="group" aria-label="Dag in de tekening"></div></div><p class="sr" aria-live="polite"></p>
+    <div class="toestellen"><figure class="schuif"><figcaption>Tablet, 768 breed, naast de linkerkolom (op een smal scherm: schuif opzij)</figcaption><div class="app tab" data-t="tab"></div></figure><figure class="f-tel"><figcaption>Telefoon, 375 breed</figcaption><div class="app tel" data-t="tel"></div></figure></div>`;
+  const [schermen, dagen] = demo.querySelectorAll(".keuze>div");
+  const teken = () => {
+    const f = document.activeElement, sleutel = f?.dataset?.k, waar = f?.closest?.("[data-t]")?.dataset.t ?? "keuze", binnen = demo.contains(f);
+    const stand0 = [...demo.querySelectorAll(".inhoud,.kolom")].map((e) => e.scrollTop);
+    schermen.innerHTML = [["taken", "Takenlijst"], ["reg", "Registratie"], ["gesch", "Geschiedenis"]].map(([k, n]) => `<button data-k="s${k}" data-doe="scherm" data-w="${k}" aria-pressed="${s.scherm === k}">${n}</button>`).join("");
+    dagen.hidden = s.scherm === "gesch";
+    dagen.style.display = s.scherm === "gesch" ? "none" : "";
+    dagen.innerHTML = `<button data-k="t0" data-doe="dag" data-w="0" aria-pressed="${s.dag === 0}">Vandaag</button><button data-k="t1" data-doe="dag" data-w="-5" aria-pressed="${s.dag !== 0}">Andere dag</button>`;
+    demo.querySelector('[data-t="tab"]').innerHTML = app(s, alt, false);
+    demo.querySelector('[data-t="tel"]').innerHTML = app(s, alt, true);
+    [...demo.querySelectorAll(".inhoud,.kolom")].forEach((e, i) => (e.scrollTop = stand0[i] ?? 0));
+    if (binnen && sleutel) {
+      const vak = waar === "keuze" ? demo.querySelector(".keuze") : demo.querySelector(`[data-t="${waar}"]`);
+      (vak.querySelector(`[data-k="${sleutel}"]:not(:disabled)`) ?? vak.querySelector('[data-k="kal"],[data-k="open"],[data-k="msel"]'))?.focus({ preventScroll: true });
+    }
+  };
+  const naarDag = (o) => {
+    s.dag = Math.min(o, maxDag(s));
+    s.week = Math.floor((s.dag + 2) / 7);
+    s.open = false;
+    demo.querySelector("[aria-live]").textContent = `${hoofdl(lang(s.dag))}, ${rel(s.dag).toLowerCase()}`;
+  };
+  demo.addEventListener("click", (e) => {
+    const k = e.target.closest("[data-doe]");
+    if (!k) return;
+    const w = k.dataset.w;
+    if (k.dataset.doe === "kalender") {
+      const veld = k.closest("[data-t]").querySelector(".kiesdatum");
+      try { veld.showPicker(); } catch { veld.focus(); }
+      return;
+    }
+    if (k.dataset.doe === "scherm") { s.scherm = w; s.open = false; naarDag(s.dag); }
+    if (k.dataset.doe === "dag") naarDag(+w);
+    if (k.dataset.doe === "week") s.week += +w;
+    if (k.dataset.doe === "maand") { s.maand = w === "alle" ? null : +w; s.open = false; }
+    if (k.dataset.doe === "open") s.open = !s.open;
+    teken();
+  });
+  demo.addEventListener("change", (e) => {
+    if (e.target.matches(".kiesdatum") && e.target.value) naarDag(Math.round((Date.parse(e.target.value) - VANDAAG) / DAG));
+    else if (e.target.matches("select")) s.maand = e.target.value === "alle" ? null : +e.target.value;
+    else return;
+    teken();
+  });
+  teken();
+}
+</script>
+</body>
+</html>

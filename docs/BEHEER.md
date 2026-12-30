@@ -47,7 +47,7 @@ Alleen via omgevingsvariabelen (lokaal: `.env.local`, nooit in Git). Overzicht i
 
 ## Gebruikers (Beheer)
 
-- Alleen beheerder: `Beheer → Gebruikers`. **Nieuwe gebruiker** → naam, e-mail, rol, vestiging → persoonlijke link kopiëren en zelf doorsturen (er gaat geen e-mail uit). De link werkt één keer, 7 dagen.
+- Alleen beheerder: `Beheer → Gebruikers`, ingedeeld in Beheerders en daarna per vestiging Managers en Medewerkers. **Nieuwe gebruiker** → naam, e-mail, rol, vestiging → persoonlijke link kopiëren en zelf doorsturen (er gaat geen e-mail uit). De link werkt één keer, 7 dagen.
 - Wachtwoord vergeten: open de gebruiker → **Nieuwe link maken**. Nieuwe telefoon bij tweestapsverificatie: **Tweestapsverificatie resetten**.
 - Vertrek: **Account uitzetten** (meteen uitgelogd, historie blijft). Je eigen rol of account kan alleen een andere beheerder wijzigen; er blijft altijd een actieve beheerder.
 - Wijzigingen aan accounts staan in de tabel `logboek` (nog geen scherm; in- en uitloggen wordt nog niet vastgelegd).
@@ -79,11 +79,11 @@ Alleen via omgevingsvariabelen (lokaal: `.env.local`, nooit in Git). Overzicht i
 ## Beheer: overzicht
 
 - Alles staat onder `Beheer` (rechtsboven): Handboek, Taken & checklists, Registraties, Startscherm (beheerder). Bovenaan staat wat aandacht nodig heeft (zichtbare lijsten zonder normen, ontbrekende inkloklinks); concepten staan als telling bij Handboek.
-- Weghalen = **verbergen** (oogje) of **uitzetten**; archiveren bestaat niet meer. Handboek beheer heeft zoeken, een filter Concepten en alles openklappen. Werklijsten: Selecteren (verbergen, afvinken aan/uit) en Volgorde.
+- Weghalen = **verbergen** (oogje) of **uitzetten**; archiveren bestaat niet meer. Elke lijst heeft bovenaan zoeken en een filter (Verborgen, Verwijderd, Concepten). Hoofdstukken en vestigingen klap je uit, één tegelijk. Onder de drie puntjes van een regel: Wijzigen, Volgorde wijzigen (slepen of pijltjes, geldt meteen, met Ongedaan maken), Meerdere selecteren en Verwijderen. Publiceren vraagt altijd eerst om bevestiging.
 
 ## Startscherm (Beheer)
 
-- Alleen beheerder: `Beheer → Startscherm`. Per tegel (Inklokken, Handboek, Taken & checklists, Registraties) per rol een oogje: verborgen = tegel weg én onderdeel dicht voor die rol. De beheerder ziet altijd alles.
+- Alleen beheerder: `Beheer → Startscherm`. Tegels per vestiging (en voor beheerders) op hun plek slepen, daarna **Bewaren**; **Herstel** zet de bewaarde volgorde terug. Per tegel (Inklokken, Handboek, Taken & checklists, Registraties) per rol een schakelaar: uit = tegel weg én onderdeel dicht voor die rol. De beheerder ziet altijd alles.
 - Inklokken: vul per vestiging de Nostradamus-link in (begint met `https://`) en kies Bewaren. Leeg = knop "binnenkort". Iedereen ziet de link van de eigen vestiging.
 
 ## Online zetten bij Scalingo

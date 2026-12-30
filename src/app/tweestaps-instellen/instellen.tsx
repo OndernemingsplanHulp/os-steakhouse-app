@@ -53,7 +53,7 @@ export function TweeStapsInstellen() {
     return (
       <form action={start} className="flex w-full flex-col gap-4">
         <p className="text-muted-foreground">
-          Voor jouw account is tweestapsverificatie verplicht. Bevestig eerst je wachtwoord.
+          Voor jou is tweestapsverificatie verplicht. Bevestig eerst je wachtwoord.
         </p>
         <div className="flex flex-col gap-2">
           <Label htmlFor="wachtwoord">Wachtwoord</Label>

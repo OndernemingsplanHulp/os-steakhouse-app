@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { vereisGebruiker } from "@/kern/auth/sessie";
 import { Inhoudsvlak, Paginakop } from "@/kern/ui/kop";
+import { Leeg } from "@/kern/ui/melding";
 import { isLeeswijzer } from "@/modules/handboek/nummering";
 import { HandboekWerkbalk } from "./handboek-werkbalk";
 import { haalNavigatie } from "./navigatie";
@@ -18,7 +19,7 @@ export default async function Handboek() {
       <HandboekWerkbalk terug="/" titel="Handboek" />
       <Inhoudsvlak>
         <Paginakop titel="Handboek" />
-        <p className="text-muted-foreground">Het handboek wordt nog gevuld.</p>
+        <Leeg>Het handboek wordt nog gevuld.</Leeg>
       </Inhoudsvlak>
     </>
   );

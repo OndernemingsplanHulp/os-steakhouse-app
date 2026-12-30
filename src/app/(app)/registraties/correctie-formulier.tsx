@@ -1,13 +1,16 @@
 "use client";
 /** Correctie op een afgeronde registratie: nieuwe versie met verplichte reden; het origineel blijft. */
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
-import { Button } from "@/kern/ui/button";
+import { Button, buttonVariants } from "@/kern/ui/button";
 import { useGehydrateerd } from "@/kern/ui/gehydrateerd";
+import { Melding } from "@/kern/ui/melding";
 import { useVerlaatWaarschuwing } from "@/kern/ui/verlaten";
 import type { Definitie, Waarde, Waarden } from "@/modules/registraties/definitie";
 import { bereken } from "@/modules/registraties/rekenen";
 import { corrigeerActie } from "./acties";
+import { BalkKnoppen, BalkTekst, Invulbalk, probeer, RedenVeld } from "./invulbalk";
 import { FormulierVelden, opschonen } from "./velden";
 
 export function CorrectieFormulier(p: {
@@ -36,53 +39,36 @@ export function CorrectieFormulier(p: {
       return nieuw;
     });
 
+  const bewaar = () =>
+    start(async () => {
+      setFout(null);
+      const r = await probeer(corrigeerActie({ vorigeId: p.vorigeId, waardenJson: JSON.stringify(opschonen(p.definitie, waarden)), reden }));
+      if (!r.ok) return setFout(r.fout);
+      router.push(`${p.basisUrl}/registratie/${r.data.id}`);
+    });
+
   return (
-    <form
-      className="flex flex-col gap-4"
-      onSubmit={(e) => {
-        e.preventDefault();
-        start(async () => {
-          setFout(null);
-          const r = await corrigeerActie({
-            vorigeId: p.vorigeId,
-            waardenJson: JSON.stringify(opschonen(p.definitie, waarden)),
-            reden,
-          });
-          if (!r.ok) return setFout(r.fout);
-          router.push(`${p.basisUrl}/registratie/${r.data.id}`);
-        });
-      }}
-    >
-      <fieldset disabled={!klaar} className="contents">
+    <>
+      <fieldset disabled={!klaar || bezig} className="contents">
         <FormulierVelden definitie={p.definitie} waarden={waarden} zet={zet} uitkomsten={uitkomsten} meldingen={meldingen} namen={[]} />
+        <RedenVeld reden={reden} zet={setReden} />
       </fieldset>
-      <section className="rounded-2xl border border-messing/50 bg-card p-4 sm:p-6">
-        <label htmlFor="reden" className="mb-2 block text-base font-semibold">
-          Reden van de correctie <span className="text-messing">*</span>
-        </label>
-        <textarea
-          id="reden"
-          required
-          disabled={!klaar}
-          maxLength={1000}
-          value={reden}
-          onChange={(e) => setReden(e.target.value)}
-          className="min-h-24 w-full rounded-lg border border-input bg-background px-3 py-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-        />
-      </section>
-      <div className="flex flex-wrap items-center gap-3">
+      <Invulbalk>
         {fout && (
-          <p role="alert" className="flex-1 text-destructive">
+          <Melding soort="fout" className="w-full">
             {fout}
-          </p>
+          </Melding>
         )}
-        <Button type="button" variant="ghost" onClick={() => router.back()}>
-          Annuleren
-        </Button>
-        <Button type="submit" disabled={bezig}>
-          Correctie opslaan
-        </Button>
-      </div>
-    </form>
+        <BalkTekst>Het origineel blijft bewaard</BalkTekst>
+        <BalkKnoppen>
+          <Button type="button" bezig={bezig} disabled={!reden.trim()} onClick={bewaar}>
+            Correctie bewaren
+          </Button>
+          <Link href={`${p.basisUrl}/registratie/${p.vorigeId}`} className={buttonVariants({ variant: "ghost" })}>
+            Annuleren
+          </Link>
+        </BalkKnoppen>
+      </Invulbalk>
+    </>
   );
 }

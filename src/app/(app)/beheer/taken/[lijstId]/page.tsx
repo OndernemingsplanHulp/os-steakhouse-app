@@ -17,7 +17,7 @@ export default async function LijstBeheren({ params }: PageProps<"/beheer/taken/
   const l = data.lijst;
   return (
     <>
-      <Werkbalk terug={`/beheer/taken${l.vestigingCode ? `?vestiging=${l.vestigingCode.toLowerCase()}` : ""}`} titel={`Beheer · ${l.naam}`} />
+      <Werkbalk terug={`/beheer/taken${l.vestigingCode ? `?vestiging=${l.vestigingCode.toLowerCase()}` : ""}`} titel={`Beheer – ${l.naam}`} />
       <Inhoudsvlak breed>
         <Paginakop
           titel={l.naam}
@@ -30,7 +30,7 @@ export default async function LijstBeheren({ params }: PageProps<"/beheer/taken/
           }
         />
         <WeeklijstEditor
-          key={data.versie.nummer}
+          key={l.id}
           lijstId={l.id}
           naam={l.naam}
           gearchiveerd={l.gearchiveerd}

@@ -214,7 +214,6 @@ export async function takenLijst(gebruikerId: string, code: string, lijstId: str
     return {
       vestiging: v,
       lijst: { id: f.id, naam: versie!.naam, versieId: versie!.id, ...lijst, afvinken: f.afvinken, verborgen: f.verborgen },
-      magBeheren: magLijstBeheren(t, f.vestigingId),
       datum: dag,
       vandaag: nu,
       regels: regelsVoorDag(lijst, d),
@@ -246,15 +245,15 @@ async function voorbereiden(tx: Tx, gebruikerId: string, doel: Doel) {
   const { t, beheerder } = await context(tx, gebruikerId);
   if (!kan(t, "registraties.invoeren", doel.vestigingId)) throw new GeenToegangFout();
   const f = await lijstVoorVestiging(tx, doel.lijstId, doel.vestigingId, beheerder);
-  if (doel.datum !== vandaag()) throw new GebruikersFout("Alleen de lijsten van vandaag zijn in te vullen.");
+  if (doel.datum !== vandaag()) throw new GebruikersFout("Alleen de takenlijsten van vandaag zijn in te vullen.");
   const versie = await huidigeVersie(tx, f.id);
-  if (versie.id !== doel.versieId) throw new GebruikersFout("De lijst is intussen aangepast. Herlaad de pagina; wat je al hebt ingevuld blijft bewaard.");
+  if (versie.id !== doel.versieId) throw new GebruikersFout("De takenlijst is intussen gewijzigd. Laad de pagina opnieuw; wat je al hebt ingevuld blijft bewaard.");
   const [klaar] = await tx
     .select({ id: registratie.id })
     .from(registratie)
     .where(and(eq(registratie.formulierId, f.id), eq(registratie.vestigingId, doel.vestigingId), eq(registratie.datum, doel.datum)))
     .limit(1);
-  if (klaar) throw new GebruikersFout("Deze lijst is vandaag al afgerond.");
+  if (klaar) throw new GebruikersFout("Deze takenlijst is vandaag al afgerond.");
   return { f, versie, lijst: leesLijst(versie.definitie) };
 }
 
@@ -291,7 +290,7 @@ export async function bewaarTaakRegel(gebruikerId: string, invoer: Doel & { rege
   return withGebruiker(gebruikerId, async (tx) => {
     const { f, lijst } = await voorbereiden(tx, gebruikerId, i);
     const regel = regelsVoorDag(lijst, dagIndex(i.datum)).find((r) => r.id === i.regelId);
-    if (!regel) throw new GebruikersFout("Deze regel staat vandaag niet op de lijst.");
+    if (!regel) throw new GebruikersFout("Deze regel staat vandaag niet op de takenlijst.");
     const w = schoonInvoer(regelType(lijst, regel), i.waarde);
     if (w.tePompen !== undefined && tePompen(regel.norm, 0) !== null) delete w.tePompen; // rekent de app zelf
     if (!f.afvinken) delete w.klaar; // afvinken uit: alleen de invulvelden
@@ -328,7 +327,7 @@ export async function rondTaakAf(gebruikerId: string, invoer: Doel & { toelichti
   const i = doelInvoer.extend({ toelichting: z.string().max(2000).optional() }).parse(invoer);
   return withGebruiker(gebruikerId, async (tx) => {
     const { f, versie, lijst } = await voorbereiden(tx, gebruikerId, i);
-    if (!f.afvinken) throw new GebruikersFout("Afvinken staat uit voor deze lijst; afronden is niet nodig.");
+    if (!f.afvinken) throw new GebruikersFout("Afvinken staat uit voor deze takenlijst; afronden is niet nodig.");
     const d = dagIndex(i.datum);
     const [c] = await tx
       .select()
@@ -352,7 +351,7 @@ export async function rondTaakAf(gebruikerId: string, invoer: Doel & { toelichti
         });
       });
     } catch (fout) {
-      if (isUniekFout(fout)) throw new GebruikersFout("Deze lijst is vandaag al afgerond.");
+      if (isUniekFout(fout)) throw new GebruikersFout("Deze takenlijst is vandaag al afgerond.");
       throw fout;
     }
     await tx
@@ -382,7 +381,7 @@ export async function corrigeerTaak(gebruikerId: string, invoer: z.input<typeof 
     const [f] = await tx.select().from(registratieFormulier).where(eq(registratieFormulier.id, vorige.formulierId));
     if (f?.soort !== "taak" || (f.verborgen && !isBeheerder(t))) throw new GeenToegangFout();
     const [opvolger] = await tx.select({ id: registratie.id }).from(registratie).where(eq(registratie.vorigeId, vorige.id));
-    if (opvolger) throw new GebruikersFout("Er is intussen al een nieuwere versie. Open de lijst opnieuw.");
+    if (opvolger) throw new GebruikersFout("Er is intussen al een nieuwere versie. Open de takenlijst opnieuw.");
     const [versie] = await tx.select().from(registratieFormulierVersie).where(eq(registratieFormulierVersie.id, vorige.formulierVersieId));
     const lijst = leesLijst(versie!.definitie);
     const d = dagIndex(vorige.datum);
@@ -413,7 +412,7 @@ export async function corrigeerTaak(gebruikerId: string, invoer: z.input<typeof 
         });
       });
     } catch (fout) {
-      if (isUniekFout(fout)) throw new GebruikersFout("Er is intussen al een nieuwere versie. Open de lijst opnieuw.");
+      if (isUniekFout(fout)) throw new GebruikersFout("Er is intussen al een nieuwere versie. Open de takenlijst opnieuw.");
       throw fout;
     }
     return { id: nieuwId };
@@ -483,7 +482,7 @@ export async function lijstVoorBeheer(gebruikerId: string, lijstId: string) {
   });
 }
 
-const naamSchema = z.string().trim().min(1, "Geef de lijst een naam.").max(80);
+const naamSchema = z.string().trim().min(1, "Geef de takenlijst een naam.").max(80);
 
 /**
  * Afvinken aan/uit of verbergen voor een of meer lijsten (SPEC §13.28). Beheerder: alle lijsten;
@@ -563,7 +562,7 @@ export async function publiceerLijst(gebruikerId: string, lijstId: string, invoe
     const [f] = await tx.select().from(registratieFormulier).where(eq(registratieFormulier.id, p.data));
     if (!f || f.soort !== "taak" || !magLijstBeheren(t, f.vestigingId)) throw new GeenToegangFout();
     const vorige = await huidigeVersie(tx, f.id);
-    if (vorige.versienummer !== i.basisVersie) throw new GebruikersFout("Iemand anders heeft deze lijst intussen aangepast. Herlaad de pagina.");
+    if (vorige.versienummer !== i.basisVersie) throw new GebruikersFout("Iemand anders heeft deze takenlijst intussen gewijzigd. Laad de pagina opnieuw.");
     // Bron-ID's horen bij de import en blijven bewaard, ook als de editor ze niet meestuurt.
     const bron = new Map(leesLijst(vorige.definitie).regels.map((r) => [r.id, r.bron]));
     const definitie: Lijst = { ...i.definitie, regels: i.definitie.regels.map((r) => ({ ...r, bron: bron.get(r.id) ?? r.bron })) };

@@ -27,7 +27,7 @@ export async function RegistratiesSchil({
   if (!data) return null;
   return (
     <Schil
-      label="Formulieren"
+      label="Registraties"
       zijbalk={
         <RegistratiesZijbalk
           key={`${data.vestiging.code}-${formulier.id}`}

@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { vereisGebruiker } from "@/kern/auth/sessie";
-import { Inhoudsvlak } from "@/kern/ui/kop";
+import { Inhoudsvlak, TITEL } from "@/kern/ui/kop";
 import { registratieDetail } from "@/modules/registraties/service";
 import { RegistratiesSchil } from "../../../../../registraties-schil";
 import { CorrectieFormulier } from "../../../../../correctie-formulier";
@@ -25,22 +25,20 @@ export default async function Corrigeren({
       actief="eerder"
       terug={`${basis}/registratie/${v.id}`}
     >
-      <Inhoudsvlak>
-        <div className="flex w-full flex-col gap-4">
-          <h1 className="text-[28px] leading-tight font-bold tracking-tight sm:text-[34px]">
-            Correctie {data.formulier.naam}
-            <span className="block text-base font-normal text-muted-foreground">
-              {dagNaam(data.datum)} · {data.vestiging.naam}. Het origineel blijft bewaard.
-            </span>
-          </h1>
-          <CorrectieFormulier
-            basisUrl={basis}
-            vorigeId={v.id}
-            rekenmodel={data.formulier.rekenmodel}
-            definitie={v.definitie}
-            waarden={v.waarden}
-          />
-        </div>
+      <Inhoudsvlak className="pb-0">
+        <h1 className={TITEL}>
+          Correctie {data.formulier.naam}
+          <span className="mt-2 block text-sm font-normal tracking-normal text-muted-foreground">
+            {dagNaam(data.datum)} · {data.vestiging.naam}. Het origineel blijft bewaard.
+          </span>
+        </h1>
+        <CorrectieFormulier
+          basisUrl={basis}
+          vorigeId={v.id}
+          rekenmodel={data.formulier.rekenmodel}
+          definitie={v.definitie}
+          waarden={v.waarden}
+        />
       </Inhoudsvlak>
     </RegistratiesSchil>
   );

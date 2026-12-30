@@ -409,7 +409,7 @@ function geldigeInhoud(inhoud: InhoudNode, titel: string): InhoudNode {
   } catch (fout) {
     if (fout instanceof ZodError)
       throw new GebruikersFout(
-        `De pagina "${titel}" kan niet worden opgeslagen. Er is niets geïmporteerd.`,
+        `De pagina "${titel}" kan niet worden bewaard. Er is niets geïmporteerd.`,
       );
     throw fout;
   }

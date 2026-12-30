@@ -33,8 +33,6 @@ import {
   slaPaginaOp,
   trekIn,
   uploadAfbeelding,
-  verplaatsHoofdstuk,
-  verplaatsPagina,
   versieBekijken,
   versies,
   vestigingenVoorBereik,
@@ -42,9 +40,11 @@ import {
   wijzigPaginaInstellingen,
   zetHoofdstukGearchiveerd,
   zetHoofdstukVerborgen,
+  zetHoofdstukVolgorde,
   verwijder,
   zetPaginaGearchiveerd,
   zetPaginaVerborgen,
+  zetPaginaVolgorde,
   zoek,
 } from "@/modules/handboek/service";
 import { maakBasis, type Basis } from "../helpers/database";
@@ -224,12 +224,14 @@ describe("manager: algemeen, andere vestiging en hoofdstukken mag niet (code)", 
     const acties: (() => Promise<unknown>)[] = [
       () => maakHoofdstuk(m, { naam: "X", icoon: "boek" }),
       () => wijzigHoofdstuk(m, hoofdstuk, { naam: "X", icoon: "boek" }),
-      () => verplaatsHoofdstuk(m, hoofdstuk, "omlaag"),
+      () => zetHoofdstukVolgorde(m, [hoofdstuk]),
       () => zetHoofdstukGearchiveerd(m, hoofdstuk, true),
       () => maakPagina(m, { hoofdstukId: hoofdstuk, vestigingId: null, titel: "X" }),
       () => maakPagina(m, { hoofdstukId: hoofdstuk, vestigingId: b.hei, titel: "X" }),
       // Volgorde van pagina's is gedeeld: alleen beheerder, ook voor de eigen vestiging.
-      () => verplaatsPagina(m, paginaHhw, "omhoog"),
+      () => zetPaginaVolgorde(m, [paginaHhw]),
+      () => zetPaginaVolgorde(m, [algemeen, paginaHhw]),
+      () => zetPaginaVolgorde(m, [paginaHei]),
       // Eigen pagina naar algemeen of een andere vestiging verplaatsen.
       () => wijzigPaginaInstellingen(m, paginaHhw, { hoofdstukId: hoofdstuk, vestigingId: null }),
       () => wijzigPaginaInstellingen(m, paginaHhw, { hoofdstukId: hoofdstuk, vestigingId: b.hei }),
@@ -686,6 +688,67 @@ describe("verwijderen (alleen beheerder)", () => {
       await zetHoofdstukGearchiveerd(b.beheerder, h.id, false);
       for (const p of h.paginas) await zetPaginaGearchiveerd(b.beheerder, p.id, false);
     }
+  });
+});
+
+describe("volgorde wijzigen", () => {
+  it("beheerder zet hoofdstukken en pagina's op volgorde; wat er niet bij staat houdt zijn plek", async () => {
+    const [h1, h2, h3] = [
+      await maakHoofdstuk(b.beheerder, { naam: "Volgorde 1", icoon: "boek" }),
+      await maakHoofdstuk(b.beheerder, { naam: "Volgorde 2", icoon: "boek" }),
+      await maakHoofdstuk(b.beheerder, { naam: "Volgorde 3", icoon: "boek" }),
+    ].map((h) => h.id) as [string, string, string];
+    try {
+      const paginas: string[] = [];
+      for (const vestigingId of [null, b.hhw, b.hei]) {
+        paginas.push((await maakPagina(b.beheerder, { hoofdstukId: h1, vestigingId, titel: "Testvolgorde" })).id);
+      }
+      const [p1, p2, p3] = paginas as [string, string, string];
+      const nu = async () => (await handboekBeheer(b.beheerder, true))!.hoofdstukken;
+      const hoofdstukken3 = async () => (await nu()).map((h) => h.id).filter((x) => [h1, h2, h3].includes(x));
+      const paginas3 = async () => (await nu()).find((h) => h.id === h1)!.paginas.map((p) => p.id);
+
+      // Het middelste is verwijderd en staat niet in de lijst: het blijft in het midden.
+      await verwijder(b.beheerder, { hoofdstukken: [h2], paginas: [p2] });
+      await zetHoofdstukVolgorde(b.beheerder, [h3, h1]);
+      expect(await hoofdstukken3()).toEqual([h3, h2, h1]);
+      await zetPaginaVolgorde(b.beheerder, [p3, p1]);
+      expect(await paginas3()).toEqual([p3, p2, p1]);
+
+      // Mag niet: andere rollen, een pagina uit een ander hoofdstuk, onbekende of dubbele ids. Er verandert niets.
+      for (const wie of [b.managerHhw, b.managerHei, b.zonderRol]) {
+        await expect(zetHoofdstukVolgorde(wie, [h1, h3])).rejects.toThrow(GeenToegangFout);
+        for (const p of [p1, p2, p3]) await expect(zetPaginaVolgorde(wie, [p])).rejects.toThrow(GeenToegangFout);
+        await expect(zetPaginaVolgorde(wie, [p1, p3])).rejects.toThrow(GeenToegangFout);
+      }
+      await expect(zetPaginaVolgorde(b.beheerder, [p1, algemeen, p3])).rejects.toThrow(GeenToegangFout);
+      await expect(zetHoofdstukVolgorde(b.beheerder, [h1, p1])).rejects.toThrow(GeenToegangFout);
+      for (const fout of [[], [h1, h1], ["geen-uuid"]]) {
+        await expect(zetHoofdstukVolgorde(b.beheerder, fout)).rejects.toThrow(ZodError);
+        await expect(zetPaginaVolgorde(b.beheerder, fout)).rejects.toThrow(ZodError);
+      }
+      expect(await hoofdstukken3()).toEqual([h3, h2, h1]);
+      expect(await paginas3()).toEqual([p3, p2, p1]);
+    } finally {
+      await verwijder(b.beheerder, { hoofdstukken: [h1, h2, h3] });
+    }
+  });
+
+  it("RLS-vangnet: manager wijzigt ook in SQL geen volgorde van hoofdstukken, algemene of andere vestigingspagina's", async () => {
+    const n = await withGebruiker(b.managerHhw, async (tx) => [
+      await tx.update(handboekHoofdstuk).set({ volgorde: 1 }).returning(),
+      await tx.update(handboekPagina).set({ volgorde: 1 }).where(inArray(handboekPagina.id, [algemeen, paginaHei])).returning(),
+    ]);
+    expect(n).toEqual([[], []]);
+  });
+
+  it("verwijderde onderdelen: alleen de beheerder, en alleen als erom gevraagd wordt", async () => {
+    const h = await maakHoofdstuk(b.beheerder, { naam: "Verwijderd hoofdstuk", icoon: "boek" });
+    await verwijder(b.beheerder, { hoofdstukken: [h.id] });
+    const ids = async (wie: string, met?: boolean) => (await handboekBeheer(wie, met))!.hoofdstukken.map((x) => x.id);
+    expect(await ids(b.beheerder, true)).toContain(h.id);
+    expect(await ids(b.beheerder)).not.toContain(h.id);
+    expect(await ids(b.managerHhw, true)).not.toContain(h.id);
   });
 });
 

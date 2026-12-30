@@ -351,6 +351,8 @@ const invulInvoer = z.object({
   versieId: id,
   datum: z.string(),
   waarden: z.unknown(),
+  /** Stand van het concept waarop deze invoer voortbouwt (null = er was nog geen). Zonder: geen controle op botsing. */
+  basis: z.date().nullable().optional(),
 });
 export type InvulInvoer = z.input<typeof invulInvoer>;
 
@@ -360,40 +362,77 @@ async function voorbereiden(tx: Tx, gebruikerId: string, invoer: InvulInvoer, st
   if (!kan(t, "registraties.invoeren", i.vestigingId)) throw new GeenToegangFout();
   const f = await formulierVoorVestiging(tx, i.formulierId, i.vestigingId, t);
   const versie = await huidigeVersie(tx, f.id);
-  if (versie.id !== i.versieId) {
-    throw new GebruikersFout("Het formulier is intussen aangepast. Herlaad de pagina; je ingevulde gegevens blijven bewaard als je eerst opslaat als concept.");
-  }
   const definitie = leesDefinitie(versie);
   const datum = controleerDatum(i.datum);
-  const waarden = controleerWaarden(definitie, i.waarden, streng);
-  return { i, f, versie, definitie, datum, waarden, t };
+  // Formulier intussen gewijzigd: een concept bewaren mag nog (gecontroleerd met de versie op het scherm), afronden niet.
+  const verouderd = versie.id !== i.versieId;
+  let schermDefinitie = definitie;
+  if (verouderd) {
+    if (streng) throw new GebruikersFout("Het registratieformulier is intussen gewijzigd. Laad de pagina opnieuw; wat je hebt ingevuld is bewaard.");
+    const [oud] = await tx
+      .select()
+      .from(registratieFormulierVersie)
+      .where(and(eq(registratieFormulierVersie.id, i.versieId), eq(registratieFormulierVersie.formulierId, f.id)));
+    if (!oud) throw new GeenToegangFout();
+    schermDefinitie = leesDefinitie(oud);
+  }
+  const waarden = controleerWaarden(schermDefinitie, i.waarden, streng);
+  // Vergrendeld tot het einde van de transactie: opslaan en afronden wachten op elkaar.
+  const concept = await leesConcept(tx, f.id, i.vestigingId, datum);
+  const botst = !!concept && i.basis !== undefined && concept.bijgewerktOp.getTime() !== i.basis?.getTime();
+  return { i, f, versie, definitie, datum, waarden, verouderd, concept, botst };
 }
 
-/** Bewaart (of werkt bij) het concept van deze dag. Verplichte velden hoeven nog niet ingevuld. */
-export async function slaConceptOp(gebruikerId: string, invoer: InvulInvoer) {
+async function leesConcept(tx: Tx, formulierId: string, vestigingId: string, datum: string) {
+  const [c] = await tx
+    .select({ waarden: registratieConcept.waarden, bijgewerktOp: registratieConcept.bijgewerktOp, door: gebruiker.name })
+    .from(registratieConcept)
+    .innerJoin(gebruiker, eq(gebruiker.id, registratieConcept.bijgewerktDoor))
+    .where(and(eq(registratieConcept.formulierId, formulierId), eq(registratieConcept.vestigingId, vestigingId), eq(registratieConcept.datum, datum)))
+    .for("update", { of: registratieConcept });
+  return c;
+}
+
+/** Het concept is intussen door iemand anders bewaard: dit staat er nu. */
+export type Botsing = { waarden: Waarden; bijgewerktOp: Date; door: string };
+export type Bewaard = { bijgewerktOp: Date; verouderd: boolean; botsing?: undefined } | { botsing: Botsing };
+
+/**
+ * Bewaart (of werkt bij) het concept van deze dag. Verplichte velden hoeven nog niet ingevuld.
+ * Is het concept sinds `basis` door een ander gewijzigd, dan wordt er niets overschreven (`botsing`).
+ */
+export async function slaConceptOp(gebruikerId: string, invoer: InvulInvoer): Promise<Bewaard> {
   return withGebruiker(gebruikerId, async (tx) => {
-    const { i, f, versie, datum, waarden } = await voorbereiden(tx, gebruikerId, invoer, false);
+    const { i, f, versie, definitie, datum, waarden: nieuw, verouderd, concept, botst } = await voorbereiden(tx, gebruikerId, invoer, false);
     const [bestaand] = await tx
       .select({ id: registratie.id })
       .from(registratie)
       .where(and(eq(registratie.formulierId, f.id), eq(registratie.vestigingId, i.vestigingId), eq(registratie.datum, datum), isNull(registratie.vorigeId)));
     if (bestaand) throw new GebruikersFout("Voor deze dag is al een registratie afgerond.");
+    const botsing = (c: Omit<Botsing, "waarden"> & { waarden: unknown }) => ({ botsing: { ...c, waarden: passendeWaarden(definitie, c.waarden) } });
+    if (concept && botst) return botsing(concept);
+    const waarden = verouderd ? passendeWaarden(definitie, { ...(concept?.waarden as Waarden), ...nieuw }) : nieuw;
+    const stand = { waarden, formulierVersieId: versie.id, bijgewerktDoor: gebruikerId, bijgewerktOp: new Date() };
     const [rij] = await tx
       .insert(registratieConcept)
-      .values({ formulierId: f.id, formulierVersieId: versie.id, vestigingId: i.vestigingId, datum, waarden, bijgewerktDoor: gebruikerId })
+      .values({ formulierId: f.id, vestigingId: i.vestigingId, datum, ...stand })
       .onConflictDoUpdate({
         target: [registratieConcept.formulierId, registratieConcept.vestigingId, registratieConcept.datum],
-        set: { waarden, formulierVersieId: versie.id, bijgewerktDoor: gebruikerId, bijgewerktOp: new Date() },
+        set: stand,
+        // Was er net nog geen concept, dan heeft een ander het tegelijk aangemaakt: niet overschrijven.
+        setWhere: concept ? undefined : sql`false`,
       })
       .returning({ bijgewerktOp: registratieConcept.bijgewerktOp });
-    return { bijgewerktOp: rij!.bijgewerktOp };
+    if (!rij) return botsing((await leesConcept(tx, f.id, i.vestigingId, datum))!);
+    return { bijgewerktOp: rij.bijgewerktOp, verouderd };
   });
 }
 
 /** Rondt de registratie af: controleert alles, rekent door en legt hem onveranderbaar vast. */
 export async function rondAf(gebruikerId: string, invoer: InvulInvoer) {
   return withGebruiker(gebruikerId, async (tx) => {
-    const { i, f, versie, definitie, datum, waarden } = await voorbereiden(tx, gebruikerId, invoer, true);
+    const { i, f, versie, definitie, datum, waarden, concept, botst } = await voorbereiden(tx, gebruikerId, invoer, true);
+    if (botst) throw new GebruikersFout(`Deze registratie is intussen gewijzigd door ${concept!.door}. Laad de pagina opnieuw.`);
     const { uitkomsten } = bereken(f.rekenmodel, definitie, waarden);
     const nieuwId = randomUUID();
     try {
@@ -558,6 +597,7 @@ export async function corrigeer(gebruikerId: string, invoer: z.input<typeof corr
 export type BeheerRegel = {
   id: string;
   naam: string;
+  vestigingId: string | null;
   vestigingNaam: string | null;
   gearchiveerd: boolean;
   verborgen: boolean;
@@ -616,7 +656,7 @@ export async function formulierVoorBeheer(gebruikerId: string, formulierId: stri
   });
 }
 
-const naamSchema = z.string().trim().min(1, "Geef het formulier een naam.").max(80);
+const naamSchema = z.string().trim().min(1, "Geef het registratieformulier een naam.").max(80);
 
 /** Nieuw formulier (zonder berekening) voor een vestiging of algemeen, met één lege sectie. */
 export async function maakFormulier(gebruikerId: string, invoer: { naam: string; vestigingId: string | null }) {
@@ -662,7 +702,7 @@ export async function publiceerFormulier(
     if (!f || f.soort !== "formulier" || !magFormulierBeheren(t, f.vestigingId)) throw new GeenToegangFout();
     const vorige = await huidigeVersie(tx, f.id);
     if (vorige.versienummer !== i.basisVersie) {
-      throw new GebruikersFout("Iemand anders heeft dit formulier intussen aangepast. Herlaad de pagina.");
+      throw new GebruikersFout("Iemand anders heeft dit registratieformulier intussen gewijzigd. Laad de pagina opnieuw.");
     }
     const fout = controleerRekenmodel(f.rekenmodel, leesDefinitie(vorige), i.definitie);
     if (fout) throw new GebruikersFout(fout);
