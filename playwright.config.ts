@@ -14,7 +14,6 @@ export const E2E_OMGEVING: Record<string, string> = {
   BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET ?? "",
   // Alleen in test: elke test krijgt een eigen IP, zodat de inloglimiet per test telt.
   AUTH_IP_HEADER: "x-forwarded-for",
-  OPSLAG_MAP: "./opslag/e2e",
   NEXT_DIST_DIR: ".next-e2e",
 };
 

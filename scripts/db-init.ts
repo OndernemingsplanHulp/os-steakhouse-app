@@ -90,7 +90,6 @@ async function main() {
     BETTER_AUTH_URL: "http://localhost:3000",
     SMTP_HOST: "localhost",
     SMTP_PORT: "1025",
-    OPSLAG_MAP: "./opslag",
   });
   console.log("Database-inrichting klaar (os_dev, os_test; rollen os_beheer, os_app).");
   if (toegevoegd.length) console.log(`Toegevoegd aan .env.local: ${toegevoegd.join(", ")}`);

@@ -1,27 +1,44 @@
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import path from "node:path";
-import { afterAll, describe, expect, it } from "vitest";
-import { lokaleOpslag } from "@/kern/opslag";
+/** Bestanden in de database: afgeschermd per vestiging, ook bij rechtstreekse SQL (SPEC §8). */
+import { eq } from "drizzle-orm";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { pool } from "@/kern/db/client";
+import { handboekBestand, handboekBijlage } from "@/kern/db/schema";
+import { withGebruiker } from "@/kern/db/withGebruiker";
+import { standaardOpslag } from "@/kern/opslag";
+import { haalBestand, maakHoofdstuk, maakPagina, uploadAfbeelding } from "@/modules/handboek/service";
+import { maakBasis, type Basis } from "../helpers/database";
 
-const map = await mkdtemp(path.join(tmpdir(), "os-opslag-"));
-afterAll(() => rm(map, { recursive: true, force: true }));
+const PNG = Uint8Array.from(Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64"));
+let b: Basis;
+let sleutel: string;
+let bestandId: string;
 
-describe("lokale opslag", () => {
-  const opslag = lokaleOpslag(map);
-  const sleutel = "3f2b8c1e-0000-4000-8000-000000000001";
+beforeAll(async () => {
+  b = await maakBasis();
+  const h = await maakHoofdstuk(b.beheerder, { naam: "Test", icoon: "info", omschrijving: "" });
+  const p = await maakPagina(b.beheerder, { hoofdstukId: h.id, titel: "Test HEI", vestigingId: b.hei });
+  bestandId = (await uploadAfbeelding(b.beheerder, p.id, { naam: "x.png", type: "image/png", data: PNG })).url.split("/").pop()!;
+  const [r] = await withGebruiker(b.beheerder, (tx) => tx.select({ s: handboekBijlage.opslagSleutel }).from(handboekBijlage).where(eq(handboekBijlage.id, bestandId)));
+  sleutel = r!.s;
+});
+afterAll(() => pool.end());
 
-  it("bewaart en leest terug", async () => {
-    await opslag.bewaar(sleutel, new Uint8Array([1, 2, 3]));
-    expect([...(await opslag.lees(sleutel))]).toEqual([1, 2, 3]);
+describe("bestanden in de database", () => {
+  it("komt byte voor byte terug", async () => {
+    expect(Buffer.from((await haalBestand(b.managerHei, bestandId)).data).equals(Buffer.from(PNG))).toBe(true);
   });
 
-  it("overschrijft nooit een bestaand bestand", async () => {
-    await expect(opslag.bewaar(sleutel, new Uint8Array([9]))).rejects.toThrow();
+  it("andere vestiging en gebruiker zonder rol lezen niets, ook niet met de sleutel", async () => {
+    for (const wie of [b.managerHhw, b.zonderRol]) {
+      expect(await withGebruiker(wie, (tx) => tx.select().from(handboekBestand))).toHaveLength(0);
+      await expect(withGebruiker(wie, (tx) => standaardOpslag.lees(tx, sleutel))).rejects.toThrow();
+    }
   });
 
-  it("weigert sleutels met padtekens", async () => {
-    await expect(opslag.lees("../.env.local")).rejects.toThrow("Ongeldige opslagsleutel.");
-    await expect(opslag.bewaar("..\\x", new Uint8Array())).rejects.toThrow("Ongeldige opslagsleutel.");
+  it("nooit overschrijven, wijzigen, wissen of los toevoegen", async () => {
+    await expect(withGebruiker(b.beheerder, (tx) => standaardOpslag.bewaar(tx, sleutel, new Uint8Array([9])))).rejects.toThrow();
+    await expect(withGebruiker(b.beheerder, (tx) => tx.update(handboekBestand).set({ data: new Uint8Array([9]) }))).rejects.toThrow();
+    await expect(withGebruiker(b.beheerder, (tx) => tx.delete(handboekBestand))).rejects.toThrow();
+    await expect(withGebruiker(b.beheerder, (tx) => standaardOpslag.bewaar(tx, "onbekend", new Uint8Array([9])))).rejects.toThrow();
   });
 });

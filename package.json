@@ -17,7 +17,8 @@
     "db:migrate:test": "tsx scripts/db-migrate.ts --test",
     "db:seed": "tsx --conditions=react-server scripts/seed.ts",
     "registraties:installeren": "tsx --conditions=react-server scripts/registraties-installeren.ts",
-    "taken:importeren": "tsx --conditions=react-server scripts/taken-importeren.ts"
+    "taken:importeren": "tsx --conditions=react-server scripts/taken-importeren.ts",
+    "online:vullen": "tsx --conditions=react-server scripts/online-vullen.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -65,6 +66,6 @@
   },
   "packageManager": "pnpm@12.26.0",
   "engines": {
-    "node": ">=24"
+    "node": "26.x"
   }
 }

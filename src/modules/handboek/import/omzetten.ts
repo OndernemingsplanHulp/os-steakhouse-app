@@ -11,9 +11,7 @@ import { createHash } from "node:crypto";
 import { getSchema } from "@tiptap/core";
 import Image from "@tiptap/extension-image";
 import { TableKit } from "@tiptap/extension-table";
-import { generateJSON } from "@tiptap/html/server";
 import StarterKit from "@tiptap/starter-kit";
-import mammoth from "mammoth";
 import { handboekExtensies } from "../extensies";
 import type { InhoudNode } from "../inhoud";
 import { platteTekst } from "./tekst";
@@ -111,6 +109,8 @@ export async function leesWord(
   const algemeen: string[] = [];
   let teller = 0;
 
+  // Pas laden bij gebruik: dit zijn de zwaarste onderdelen van de app en ze zijn zelden nodig.
+  const [{ default: mammoth }, { generateJSON }] = await Promise.all([import("mammoth"), import("@tiptap/html/server")]);
   const resultaat = await mammoth.convertToHtml(
     { buffer: Buffer.from(data) },
     {

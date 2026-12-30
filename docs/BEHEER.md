@@ -5,7 +5,7 @@ Praktische informatie voor beheer en overdracht. Wordt per mijlpaal aangevuld; s
 ## Accounts en eigendom
 
 - **Git-repository:** tot de oplevering privé onder een GitHub-organisatie van BPC; bij M5 overdragen aan een organisatie van Os (SPEC §9.9, besluit 2026-12-07).
-- **Hosting, database, opslag, e-mail:** *(M5)*. Accounts staan op naam van Os.
+- **Hosting en database:** Scalingo (Frankrijk), op naam van Os. Foto's staan in de database; een aparte opslag- of e-maildienst is niet nodig.
 - **Contactpersonen:** *nog in te vullen* (eigenaren als beheerder van de app; technisch contactpersoon).
 
 ## Omgevingen
@@ -36,7 +36,7 @@ Alleen via omgevingsvariabelen (lokaal: `.env.local`, nooit in Git). Overzicht i
 | `BETTER_AUTH_URL` | Publieke basis-URL van de app; staat ook in de persoonlijke links |
 | `TWEESTAPS_VERPLICHT` | `ja` = tweestapsverificatie verplicht voor iedereen; leeg = uit |
 | `AUTH_IP_HEADER` | Alleen zetten achter een vertrouwde proxy (bijv. `x-forwarded-for`); anders delen alle bezoekers één inloglimiet. In te vullen bij de hostingkeuze *(M5)*. |
-| `OPSLAG_MAP` | Lokale bestandsopslag (dev/test). Online: S3-compatibele opslag *(M5)*. |
+| `GEHEUGEN_MB` | Alleen online: geheugen voor de app zelf. Leeg = 160 (container S); bij container M: `400` |
 | `SMTP_HOST` / `SMTP_PORT` | E-mail (lokaal Mailpit) |
 
 ## Inloggen en beveiliging
@@ -86,9 +86,52 @@ Alleen via omgevingsvariabelen (lokaal: `.env.local`, nooit in Git). Overzicht i
 - Alleen beheerder: `Beheer → Startscherm`. Per tegel (Inklokken, Handboek, Taken & checklists, Registraties) per rol een oogje: verborgen = tegel weg én onderdeel dicht voor die rol. De beheerder ziet altijd alles.
 - Inklokken: vul per vestiging de Nostradamus-link in (begint met `https://`) en kies Bewaren. Leeg = knop "binnenkort". Iedereen ziet de link van de eigen vestiging.
 
-## Deploy *(M5)*
+## Online zetten bij Scalingo
 
-## Back-up en herstel *(M5)*
+Voorbereid en lokaal geoefend op 2026-12-23; nog niet bij Scalingo zelf uitgevoerd. Prijs (excl. btw, 2026-12-23): app S € 7,20 of M € 14,40, database € 7,20 per maand. S is krap (gemeten piek ± 230–245 MB van 256 MB); voor dagelijks gebruik M.
+
+**1. Account (Os zelf).** Account aanmaken op scalingo.com, betaalgegevens en btw-nummer invullen, technisch beheerder uitnodigen als medewerker (collaborator).
+
+**2. App en database.** Nieuwe app in regio `osc-fr1` (Frankrijk). Add-on **PostgreSQL**, plan Starter 512M; kies versie 17 of nieuwer als dat kan. Zet bij de database **Force TLS** aan.
+
+**3. Databasegebruiker voor de app.** Database → Settings → Database users → *Add a database user*: naam precies `os_app`, **Write** aan. Bewaar het wachtwoord. Doe dit vóór de eerste uitrol.
+
+**4. Instellingen (Environment).**
+
+| Sleutel | Waarde |
+|---|---|
+| `DATABASE_URL_APP` | Kopie van `SCALINGO_POSTGRESQL_URL`, met gebruiker `os_app` en diens wachtwoord |
+| `BETTER_AUTH_SECRET` | Nieuw geheim van minstens 32 tekens (niet het lokale) |
+| `BETTER_AUTH_URL` | Het adres van de app, `https://…`, zonder schuine streep aan het eind |
+| `AUTH_IP_HEADER` | `x-real-ip` (Scalingo overschrijft deze header zelf) |
+| `GEHEUGEN_MB` | Leeg bij container S, `400` bij M |
+
+De app gebruikt nooit `SCALINGO_POSTGRESQL_URL` (de eigenaar); alleen de uitrolstap doet dat.
+
+**5. Uitrollen.** Koppel de GitHub-repository (Deploy → GitHub, branch `main`) en start de uitrol. Na het bouwen draait `scripts/online.mjs`: migraties plus controle dat `os_app` niet te veel mag. Klopt er iets niet, dan stopt de uitrol (*hook-error*) met een uitleg en blijft de oude versie draaien. De melding "os_app mag tabellen aanmaken" is een waarschuwing, geen fout.
+
+**6. Gegevens overzetten (één keer, vanaf de computer met de lokale app).** Installeer de Scalingo-CLI en open de tunnel: `scalingo --app <naam> db-tunnel SCALINGO_POSTGRESQL_URL` (blijft open staan, poort 10000). Maak `.env.online` (komt nooit in Git):
+
+```
+ONLINE_DATABASE_URL=postgres://<eigenaar>:<wachtwoord>@127.0.0.1:10000/<database>?sslmode=no-verify
+ONLINE_DATABASE_URL_APP=postgres://os_app:<wachtwoord>@127.0.0.1:10000/<database>?sslmode=no-verify
+ONLINE_URL=https://<adres van de app>
+```
+
+Draai `pnpm online:vullen`. Vraagt naam en e-mail van de eerste beheerder en geeft een persoonlijke link. Mee gaan: handboek (alle versies en foto's), lijsten, formulieren en instellingen. Niet mee: wachtwoorden, rollen, registraties en ingevulde lijsten. De lokale (test)accounts staan online uit, alleen voor "gewijzigd door". Het script weigert een database die al gegevens bevat. Verwijder daarna `.env.online`.
+
+**7. Nalopen.** Link openen, wachtwoord kiezen, inloggen; foto in het handboek; lijst openen en printen op de iPad; tweede beheerder en een manager aanmaken; als manager controleren dat de andere vestiging niet te zien is.
+
+**Vanaf dan is online de echte versie.** Wijzigingen in de lokale app gaan niet meer vanzelf mee.
+
+**Nieuwe versie:** wijziging naar `main`, daarna uitrollen (handmatig of automatisch).
+
+**Eigen adres:** in Scalingo bij Domains toevoegen en bij de domeinbeheerder een CNAME zetten; daarna `BETTER_AUTH_URL` aanpassen en opnieuw starten.
+
+## Back-up en herstel
+
+- Scalingo maakt dagelijks een back-up van de database (Starter: laatste 10 bewaard). Omdat ook de foto's in de database staan, zit alles erin.
+- *Nog te doen na het online zetten:* één keer een herstel oefenen (SPEC §9.5).
 
 ## Export *(M5)*
 

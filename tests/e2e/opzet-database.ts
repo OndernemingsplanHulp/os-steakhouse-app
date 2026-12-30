@@ -1,5 +1,5 @@
 /** Zie global-setup.ts. Draait met de omgeving van de e2e-server (testdatabase). */
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
@@ -15,7 +15,6 @@ async function main() {
   await migrate(drizzle(pool), { migrationsFolder: "./drizzle" });
   await pool.end();
 
-  rmSync(process.env.OPSLAG_MAP!, { recursive: true, force: true });
   const seed = await zaaiBasis(beheerUrl, { opnieuw: true, extraGebruikers: E2E_EXTRA_GEBRUIKERS });
 
   const { auth } = await import("../../src/kern/auth/auth");

@@ -22,6 +22,7 @@ import { GebruikersFout } from "@/kern/fouten";
 import { standaardOpslag, type Opslag } from "@/kern/opslag";
 import { GeenToegangFout, isBeheerder } from "@/kern/rechten";
 import { rolToewijzingen } from "@/kern/rechten/toewijzingen";
+import { icoonBijTitel } from "../iconen";
 import { inhoudSchema, type InhoudNode } from "../inhoud";
 import { hernummer } from "../service";
 import {
@@ -388,7 +389,7 @@ async function bewaarAfbeeldingen(
             geuploadDoor: gebruikerId,
           })
           .returning({ id: handboekBijlage.id });
-        await opslag.bewaar(sleutel, afb.data);
+        await opslag.bewaar(tx, sleutel, afb.data);
         url = `/api/handboek/bestanden/${b!.id}`;
         perHash.set(afb.hash, url);
       }
@@ -425,7 +426,7 @@ export async function bevestigImport(
   bestand: ImportBestand,
   keuzes: ImportKeuzes,
   controlesom: string,
-  opslag: Opslag = standaardOpslag(),
+  opslag: Opslag = standaardOpslag,
 ): Promise<ImportResultaat> {
   const b = bestandSchema.parse(bestand);
   const k = keuzesSchema.parse(keuzes);
@@ -459,7 +460,7 @@ export async function bevestigImport(
       } else {
         const [n] = await tx
           .insert(handboekHoofdstuk)
-          .values({ naam: h.naam, icoon: "boek", volgorde: i + 1 })
+          .values({ naam: h.naam, icoon: icoonBijTitel(h.naam), volgorde: i + 1 })
           .returning({ id: handboekHoofdstuk.id });
         hoofdstukId.set(h.naam, n!.id);
         nieuweHoofdstukken++;

@@ -7,6 +7,7 @@
 import { sql } from "drizzle-orm";
 import {
   boolean,
+  customType,
   foreignKey,
   index,
   integer,
@@ -154,3 +155,17 @@ export const handboekBijlage = pgTable(
   },
   (t) => [index("handboek_bijlage_pagina_idx").on(t.paginaId)],
 );
+
+const bytes = customType<{ data: Uint8Array; driverData: Buffer }>({
+  dataType: () => "bytea",
+  toDriver: (d) => Buffer.from(d),
+  fromDriver: (d) => new Uint8Array(d),
+});
+
+/** Inhoud van een bestand; apart van handboek_bijlage zodat gewone queries hem nooit meelezen. */
+export const handboekBestand = pgTable("handboek_bestand", {
+  sleutel: text()
+    .primaryKey()
+    .references(() => handboekBijlage.opslagSleutel, { onDelete: "cascade" }),
+  data: bytes().notNull(),
+});

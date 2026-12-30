@@ -28,6 +28,8 @@ const nextConfig: NextConfig = {
     },
   },
   experimental: {
+    // Schermen pas laden als iemand ze opent: scheelt geheugen op een kleine server.
+    preloadEntriesOnStart: false,
     serverActions: { bodySizeLimit: "21mb" },
   },
   async headers() {
